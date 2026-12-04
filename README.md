@@ -67,6 +67,32 @@ Section schema, renderer আর settings panel — তিনটাই `lib/secti
 
 ---
 
+## Map (Map Points screen)
+
+`nickel_bros/app/dashboard/map-points/` — admin listing বেছে map-এ click করে pin
+বসায়; pin হলো House-এর `currentLocation.lat/lng`, website পড়বে `GET /houses/map` থেকে।
+
+Map দুটো engine-এ চলে, একই pin/cluster/popup design (`components/map/mapShared.ts`):
+
+| Env (`nickel_bros/.env.local` + Vercel) | ফল |
+|---|---|
+| `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` খালি | OpenStreetMap (Leaflet) — free, key লাগে না |
+| Key আছে, `NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID` খালি | Google Maps, Google-এর সাধারণ look |
+| Key + Map ID | Google Maps, Nickel Bros style |
+
+**Google Maps setup, একবার:**
+
+1. Google Cloud-এ project → billing → **Maps JavaScript API** enable
+2. API key বানাও → *Application restrictions* = Websites: `localhost:3000/*`, `nickel-bros.vercel.app/*`, পরে website-এর domain
+3. **Map Styles** → Create style → *Import JSON* → `nickel_bros/lib/map-style.json` paste করো → save
+4. **Map Management** → Create Map ID (JavaScript, Vector) → ঐ style-টা এর সাথে যুক্ত করো
+5. দুটো value `.env.local`-এ বসাও, Vercel-এও দাও, তারপর **redeploy** (`NEXT_PUBLIC_*` build-এ bake হয়)
+
+Map-এর রঙ পরে বদলাতে code ছুঁতে হয় না — Cloud Console-এ style edit করলেই admin আর
+website দুটোতেই বদলে যায়।
+
+---
+
 ## কাজ করার আগে
 
 - `npm test` চালাও `server/`-এ, API বদলালে।

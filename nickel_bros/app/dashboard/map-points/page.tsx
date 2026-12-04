@@ -5,21 +5,26 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Check, Crosshair, Loader2, MapPin, MapPinOff, Search, X } from "lucide-react";
 import Swal from "sweetalert2";
-import type { LatLng } from "@/components/map/HouseMap";
+import { hasPin, type LatLng } from "@/components/map/mapShared";
 import { api, ApiError, fileUrl } from "@/lib/api";
 import { useCollection } from "@/lib/useCollection";
 import { House, formatMoney, text as localText } from "@/lib/types";
 
-// Leaflet touches `window` on import, so the map only ever renders in the browser.
-const HouseMap = dynamic(() => import("@/components/map/HouseMap"), {
-  ssr: false,
-  loading: () => (
-    <div className="flex h-full items-center justify-center bg-slate-50">
-      <Loader2 className="h-5 w-5 animate-spin text-slate-400" />
-      <span className="sr-only">Loading map</span>
-    </div>
-  ),
-});
+const MapLoading = () => (
+  <div className="flex h-full items-center justify-center bg-slate-50">
+    <Loader2 className="h-5 w-5 animate-spin text-slate-400" />
+    <span className="sr-only">Loading map</span>
+  </div>
+);
+
+/*
+ * Google Maps when a key is configured, otherwise the free OpenStreetMap
+ * fallback — so the screen works before the key exists and never breaks if
+ * it is removed. Both only render in the browser.
+ */
+const HouseMap = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY
+  ? dynamic(() => import("@/components/map/GoogleHouseMap"), { ssr: false, loading: MapLoading })
+  : dynamic(() => import("@/components/map/LeafletHouseMap"), { ssr: false, loading: MapLoading });
 
 type Filter = "all" | "placed" | "unplaced";
 type SaveState = { kind: "idle" } | { kind: "saving" } | { kind: "saved" } | { kind: "error"; message: string };
@@ -30,9 +35,6 @@ interface GeocodeResult {
   lat: string;
   lon: string;
 }
-
-const hasPin = (house: House) =>
-  house.currentLocation?.lat != null && house.currentLocation?.lng != null;
 
 const cityLine = (house: House) =>
   [house.currentLocation?.city, house.currentLocation?.province].filter(Boolean).join(", ");

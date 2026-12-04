@@ -1,7 +1,8 @@
 "use client";
 
 /**
- * Leaflet map of residential listings, driven imperatively.
+ * Leaflet map of residential listings — the fallback when no Google Maps key
+ * is configured. Driven imperatively.
  *
  * Leaflet owns its own DOM, so this component mounts the map once and then
  * syncs markers from props in effects rather than rendering them through
@@ -17,101 +18,34 @@ import { useEffect, useRef } from "react";
 import L from "leaflet";
 import { MarkerClusterGroup } from "leaflet.markercluster";
 import "leaflet/dist/leaflet.css";
-import { fileUrl } from "@/lib/api";
-import { House, formatMoney, text as localText } from "@/lib/types";
-
-export interface LatLng {
-  lat: number;
-  lng: number;
-}
-
-interface HouseMapProps {
-  /** Listings that have a pin. Listings without coordinates are left out. */
-  houses: House[];
-  selectedId: string | null;
-  /** While true, a click on the map places the selected listing there. */
-  placing: boolean;
-  onSelect: (id: string) => void;
-  onPlace: (point: LatLng) => void;
-  /** The selected pin was dragged to a new spot. */
-  onMove: (id: string, point: LatLng) => void;
-  /** Bump `key` to move the camera (address search, "show on map"). */
-  focus?: { key: number; point: LatLng; zoom: number } | null;
-}
-
-const NAVY = "#141b2d";
-const AMBER = "#fca311";
-
-/** Western Canada — where the yards are — until real pins give us bounds. */
-const DEFAULT_CENTER: L.LatLngTuple = [52.5, -110];
-const DEFAULT_ZOOM = 4;
+import {
+  DEFAULT_CENTER,
+  DEFAULT_ZOOM,
+  HouseMapProps,
+  PIN_SIZE,
+  clusterHtml,
+  clusterSize,
+  hasPin,
+  pinPoint,
+  pinSvg,
+  popupHtml,
+} from "./mapShared";
+import { House, text as localText } from "@/lib/types";
 
 const pinIcon = (selected: boolean) =>
   L.divIcon({
     className: "nb-pin",
-    iconSize: [30, 40],
-    iconAnchor: [15, 39],
+    iconSize: [PIN_SIZE.width, PIN_SIZE.height],
+    iconAnchor: [PIN_SIZE.width / 2, PIN_SIZE.height - 1],
     popupAnchor: [0, -36],
-    html: `<svg width="30" height="40" viewBox="0 0 30 40" aria-hidden="true">
-      <path d="M15 1C7.3 1 1 7.2 1 14.9 1 25.3 15 39 15 39s14-13.7 14-24.1C29 7.2 22.7 1 15 1Z"
-        fill="${selected ? AMBER : NAVY}" stroke="#fff" stroke-width="2"/>
-      <circle cx="15" cy="15" r="4.5" fill="${selected ? NAVY : "#fff"}"/>
-    </svg>`,
+    html: pinSvg(selected),
   });
 
 const clusterIcon = (cluster: L.MarkerCluster) => {
   const count = cluster.getChildCount();
-  // Size steps with magnitude so 694 reads heavier than 7 at a glance.
-  const size = count < 10 ? 34 : count < 100 ? 40 : 48;
-  return L.divIcon({
-    className: "nb-cluster",
-    iconSize: [size, size],
-    html: `<span style="width:${size}px;height:${size}px">${count > 999 ? "999+" : count}</span>`,
-  });
+  const size = clusterSize(count);
+  return L.divIcon({ className: "nb-cluster", iconSize: [size, size], html: clusterHtml(count) });
 };
-
-const escapeHtml = (value: string) =>
-  value.replace(/[&<>"']/g, (char) =>
-    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]!
-  );
-
-const address = (house: House) =>
-  [house.currentLocation?.line1, house.currentLocation?.city, house.currentLocation?.province]
-    .filter(Boolean)
-    .join(", ");
-
-/** One listing row inside a popup — the same card the website map will show. */
-const cardHtml = (house: House) => {
-  const photo = fileUrl(house.thumbnail?.thumbnailUrl || house.thumbnail?.url);
-  const specs = [
-    house.bedrooms ? `${house.bedrooms} bd` : "",
-    house.bathrooms ? `${house.bathrooms} ba` : "",
-    house.squareFeet ? `${house.squareFeet.toLocaleString("en-CA")} sqft` : "",
-  ]
-    .filter(Boolean)
-    .join(" · ");
-
-  return `<button type="button" class="nb-card" data-house-id="${house._id}">
-    ${
-      photo
-        ? `<img src="${escapeHtml(photo)}" alt="" loading="lazy" />`
-        : `<span class="nb-card-noimg"></span>`
-    }
-    <span class="nb-card-body">
-      <span class="nb-card-price">${escapeHtml(formatMoney(house.price, house.currency))}</span>
-      <span class="nb-card-title">${escapeHtml(localText(house.title))}</span>
-      ${address(house) ? `<span class="nb-card-meta">${escapeHtml(address(house))}</span>` : ""}
-      ${specs ? `<span class="nb-card-meta">${specs}</span>` : ""}
-      ${house.status !== "published" ? `<span class="nb-card-flag">Not on website — ${house.status}</span>` : ""}
-    </span>
-  </button>`;
-};
-
-const popupHtml = (houses: House[]) =>
-  `<div class="nb-popup">
-    <div class="nb-popup-head">${houses.length} ${houses.length === 1 ? "Listing" : "Listings"}</div>
-    <div class="nb-popup-list">${houses.map(cardHtml).join("")}</div>
-  </div>`;
 
 export default function HouseMap({
   houses,
@@ -140,7 +74,7 @@ export default function HouseMap({
     if (!containerRef.current || mapRef.current) return;
 
     const map = L.map(containerRef.current, {
-      center: DEFAULT_CENTER,
+      center: [DEFAULT_CENTER.lat, DEFAULT_CENTER.lng],
       zoom: DEFAULT_ZOOM,
       zoomControl: false,
       worldCopyJump: true,
@@ -226,14 +160,12 @@ export default function HouseMap({
     cluster.clearLayers();
     selectedLayer.clearLayers();
 
-    const placed = houses.filter(
-      (house) => house.currentLocation?.lat != null && house.currentLocation?.lng != null
-    );
+    const placed = houses.filter(hasPin);
 
     const markers: L.Marker[] = [];
     for (const house of placed) {
       const isSelected = house._id === selectedId;
-      const marker = L.marker([house.currentLocation!.lat!, house.currentLocation!.lng!], {
+      const marker = L.marker(pinPoint(house), {
         icon: pinIcon(isSelected),
         draggable: isSelected,
         keyboard: true,
@@ -263,7 +195,7 @@ export default function HouseMap({
     if (!fittedRef.current && placed.length) {
       fittedRef.current = true;
       const bounds = L.latLngBounds(
-        placed.map((house) => [house.currentLocation!.lat!, house.currentLocation!.lng!])
+        placed.map((house) => [pinPoint(house).lat, pinPoint(house).lng])
       );
       map.fitBounds(bounds, { padding: [48, 48], maxZoom: 12 });
     }

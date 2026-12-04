@@ -75,7 +75,11 @@ export function editorValueToHousePayload(
     bedrooms: toNumber(value.bedrooms),
     bathrooms: toNumber(value.bathrooms),
     squareFeet: toNumber(value.squareFootage),
-    currentLocation: { city: city ?? "", province: province ?? "" },
+    // Dotted paths, not a `currentLocation` object: an object would replace
+    // the whole sub-document and silently drop the map pin (lat/lng) that the
+    // Map Points screen set. Mongoose accepts these on create and update.
+    "currentLocation.city": city ?? "",
+    "currentLocation.province": province ?? "",
     specs: {
       dimensions: value.dimensions.trim(),
       style: value.style.trim(),

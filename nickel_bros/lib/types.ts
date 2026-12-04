@@ -73,6 +73,9 @@ export interface House extends ContentBase {
     province?: string;
     country?: string;
     postalCode?: string;
+    /** Map pin. Both absent (or null) means the listing is not on the map. */
+    lat?: number | null;
+    lng?: number | null;
   };
   thumbnail?: FileRef;
   gallery?: FileRef[];

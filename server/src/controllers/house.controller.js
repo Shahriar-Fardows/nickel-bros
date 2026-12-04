@@ -15,7 +15,7 @@ export const getMapPins = asyncHandler(async (req, res) => {
   if (req.query.region) filter.region = req.query.region;
 
   const houses = await House.find(filter).select(
-    'title slug price currency bedrooms bathrooms squareFeet houseStatus thumbnail region currentLocation.lat currentLocation.lng currentLocation.city'
+    'title slug price currency bedrooms bathrooms squareFeet houseStatus thumbnail region currentLocation createdAt updatedAt'
   );
 
   return sendResponse(res, {

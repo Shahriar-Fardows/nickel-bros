@@ -14,6 +14,7 @@ import {
   ChevronDown,
   LogOut,
   Landmark,
+  MapPin,
   Image as ImageIcon,
   UserCheck,
   Users,
@@ -97,6 +98,7 @@ export default function Sidebar({ open = false, onClose }: SidebarProps) {
       title: "RESIDENTIAL",
       items: [
         { name: "Residential Listing", href: "/dashboard/residential-listing", icon: Home },
+        { name: "Map Points", href: "/dashboard/map-points", icon: MapPin },
         { name: "Region Management", href: "/dashboard/region-management", icon: Settings },
         { name: "Print Sheet", href: "/dashboard/print-sheet", icon: Printer },
         { name: "Banner Tags", href: "/dashboard/banner-tags", icon: Tag },

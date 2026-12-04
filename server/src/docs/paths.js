@@ -643,7 +643,10 @@ const housePaths = {
       summary: 'Map pins',
       description:
         'Light payload for the listings map: only published houses that are available or ' +
-        'reserved and have coordinates.',
+        'reserved and have coordinates. Each pin carries what a map popup card shows — ' +
+        'title, slug, price, beds/baths/sqft, thumbnail, the full `currentLocation` ' +
+        '(address + lat/lng) and `createdAt`/`updatedAt`. Pins are placed from the admin ' +
+        'Map Points screen, which writes `currentLocation.lat`/`lng` via `PATCH /houses/:id`.',
       parameters: [{ name: 'region', in: 'query', schema: { type: 'string' } }],
       responses: { 200: ok('Pins', ref('House'), { list: true }) },
     },

@@ -46,12 +46,26 @@ export const pinSvg = (selected: boolean) =>
     <circle cx="15" cy="15" r="4.5" fill="${selected ? NAVY : "#fff"}"/>
   </svg>`;
 
-/** Size steps with magnitude so 694 reads heavier than 7 at a glance. */
-export const clusterSize = (count: number) => (count < 10 ? 34 : count < 100 ? 40 : 48);
+/**
+ * A cluster is the same teardrop as a single pin, with the count in its head
+ * instead of the dot — one shape language for everything on the map. It
+ * grows a step with the count so 694 reads heavier than 7 at a glance.
+ */
+export const clusterPinSize = (count: number) => {
+  const width = count < 10 ? 32 : count < 100 ? 38 : 46;
+  return { width, height: Math.round((width * 4) / 3) };
+};
 
 export const clusterHtml = (count: number) => {
-  const size = clusterSize(count);
-  return `<span style="width:${size}px;height:${size}px">${count > 999 ? "999+" : count}</span>`;
+  const { width, height } = clusterPinSize(count);
+  const label = count > 999 ? "999+" : String(count);
+  return `<span class="nb-cluster-pin" style="width:${width}px;height:${height}px">
+    <svg width="${width}" height="${height}" viewBox="0 0 30 40" aria-hidden="true">
+      <path d="M15 1C7.3 1 1 7.2 1 14.9 1 25.3 15 39 15 39s14-13.7 14-24.1C29 7.2 22.7 1 15 1Z"
+        fill="${NAVY}" stroke="#fff" stroke-width="1.6"/>
+    </svg>
+    <span class="nb-cluster-count" style="height:${Math.round(width * 0.97)}px">${label}</span>
+  </span>`;
 };
 
 export const hasPin = (house: House) =>

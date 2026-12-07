@@ -24,7 +24,7 @@ import {
   HouseMapProps,
   PIN_SIZE,
   clusterHtml,
-  clusterSize,
+  clusterPinSize,
   hasPin,
   pinPoint,
   pinSvg,
@@ -43,8 +43,14 @@ const pinIcon = (selected: boolean) =>
 
 const clusterIcon = (cluster: L.MarkerCluster) => {
   const count = cluster.getChildCount();
-  const size = clusterSize(count);
-  return L.divIcon({ className: "nb-cluster", iconSize: [size, size], html: clusterHtml(count) });
+  const { width, height } = clusterPinSize(count);
+  // Anchored at the tip, like a single pin, so a cluster points at its spot.
+  return L.divIcon({
+    className: "nb-cluster",
+    iconSize: [width, height],
+    iconAnchor: [width / 2, height - 1],
+    html: clusterHtml(count),
+  });
 };
 
 export default function HouseMap({

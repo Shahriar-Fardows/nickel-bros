@@ -275,14 +275,16 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 .nb-pin svg { display: block; filter: drop-shadow(0 1px 1.5px rgb(15 23 42 / 0.35)); }
 
 .nb-cluster { background: none; border: 0; }
-.nb-cluster span {
+.nb-cluster-pin { position: relative; display: block; cursor: pointer; }
+.nb-cluster-pin svg { display: block; filter: drop-shadow(0 1px 1.5px rgb(15 23 42 / 0.35)); }
+.nb-cluster-pin:hover path { fill: #283248; }
+/* The count sits in the pin's round head (the top ~3/4 of the width). */
+.nb-cluster-count {
+  position: absolute; inset: 0 0 auto 0;
   display: flex; align-items: center; justify-content: center;
-  border-radius: 9999px; background: #141b2d; color: #fff;
-  border: 2px solid #fff; box-shadow: 0 1px 3px rgb(15 23 42 / 0.35);
-  font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums;
-  cursor: pointer;
+  color: #fff; font-size: 12px; font-weight: 700; line-height: 1;
+  font-variant-numeric: tabular-nums; letter-spacing: -0.01em;
 }
-.nb-cluster span:hover { background: #283248; }
 
 .nb-leaflet-popup .leaflet-popup-content-wrapper { border-radius: 8px; padding: 0; overflow: hidden; }
 .nb-leaflet-popup .leaflet-popup-content { margin: 0; width: auto !important; }

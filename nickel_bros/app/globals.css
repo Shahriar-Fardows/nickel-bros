@@ -313,3 +313,6 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 .nb-map .gm-style .gm-style-iw-d { overflow: hidden !important; }
 .nb-map .gm-style .gm-style-iw-tc::after { background: #fff; }
 .nb-map .gm-style { font-family: inherit; }
+
+/* Google Places address search, sized to sit with the toolbar's controls. */
+.nb-place-search { display: block; width: 100%; color-scheme: light; font-family: inherit; }

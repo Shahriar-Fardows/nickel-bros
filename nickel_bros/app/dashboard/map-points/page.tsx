@@ -22,9 +22,16 @@ const MapLoading = () => (
  * fallback — so the screen works before the key exists and never breaks if
  * it is removed. Both only render in the browser.
  */
-const HouseMap = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY
+const USE_GOOGLE = Boolean(process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY);
+
+const HouseMap = USE_GOOGLE
   ? dynamic(() => import("@/components/map/GoogleHouseMap"), { ssr: false, loading: MapLoading })
   : dynamic(() => import("@/components/map/LeafletHouseMap"), { ssr: false, loading: MapLoading });
+
+/** Google Places address search; only loaded when the Google engine is on. */
+const GooglePlaceSearch = dynamic(() => import("@/components/map/GooglePlaceSearch"), {
+  ssr: false,
+});
 
 type Filter = "all" | "placed" | "unplaced";
 type SaveState = { kind: "idle" } | { kind: "saving" } | { kind: "saved" } | { kind: "error"; message: string };
@@ -195,7 +202,7 @@ export default function MapPointsPage() {
             onStartPlacing={() => setPlacing(true)}
             onCancelPlacing={() => setPlacing(false)}
             onRemove={() => void removePin()}
-            onJump={(point) => flyTo(point, 15)}
+            onJump={(point, zoom) => flyTo(point, zoom ?? 15)}
           />
           <div className="relative min-h-0 flex-1">
             <HouseMap
@@ -285,13 +292,17 @@ function MapToolbar({
   onStartPlacing: () => void;
   onCancelPlacing: () => void;
   onRemove: () => void;
-  onJump: (point: LatLng) => void;
+  onJump: (point: LatLng, zoom?: number) => void;
 }) {
   const name = selected ? localText(selected.title) : "";
 
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-slate-200 bg-white px-3 py-2.5">
-      <AddressSearch onJump={onJump} />
+      {USE_GOOGLE ? (
+        <GooglePlaceSearch onJump={onJump} fallback={<AddressSearch onJump={onJump} />} />
+      ) : (
+        <AddressSearch onJump={onJump} />
+      )}
 
       <div className="ml-auto flex min-w-0 items-center gap-2 text-sm" aria-live="polite">
         <SaveStatus save={save} />
@@ -381,7 +392,8 @@ function SaveStatus({ save }: { save: SaveState }) {
 }
 
 /**
- * Address lookup through OpenStreetMap's Nominatim. It only moves the camera;
+ * Address lookup through OpenStreetMap's Nominatim — the search for the
+ * Leaflet map, and the fallback if Google Places is not enabled on the key. It only moves the camera;
  * the pin is still set by a click, so a fuzzy match never lands a listing in
  * the wrong town unseen. Nominatim asks for at most one request a second,
  * hence search-on-submit rather than on every keystroke.

@@ -13,7 +13,6 @@
  */
 
 import { useEffect, useRef, useState } from "react";
-import { importLibrary, setOptions } from "@googlemaps/js-api-loader";
 import { MarkerClusterer, type Cluster } from "@googlemaps/markerclusterer";
 import {
   DEFAULT_CENTER,
@@ -26,12 +25,8 @@ import {
   popupHtml,
 } from "./mapShared";
 import { House, text as localText } from "@/lib/types";
+import { GOOGLE_MAP_ID, loadGoogle } from "./googleLoader";
 
-export const GOOGLE_MAPS_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? "";
-const MAP_ID = process.env.NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID || "DEMO_MAP_ID";
-
-/** `setOptions` may only run once per page; the loader warns on a second call. */
-let configured = false;
 
 /** Google calls this global when the key is rejected (wrong key, wrong referrer, no billing). */
 declare global {
@@ -81,11 +76,6 @@ export default function GoogleHouseMap({
     window.gm_authFailure = () =>
       setFailure("Google rejected the Maps API key. Check the key, its allowed websites, and billing.");
 
-    if (!configured) {
-      setOptions({ key: GOOGLE_MAPS_KEY, v: "weekly" });
-      configured = true;
-    }
-
     // Cards in a popup are plain HTML; one delegated listener selects them.
     const onCardClick = (event: MouseEvent) => {
       const card = (event.target as HTMLElement).closest<HTMLElement>("[data-house-id]");
@@ -95,14 +85,14 @@ export default function GoogleHouseMap({
     };
     container.addEventListener("click", onCardClick);
 
-    Promise.all([importLibrary("maps"), importLibrary("marker")])
+    Promise.all([loadGoogle("maps"), loadGoogle("marker")])
       .then(([{ Map, InfoWindow }]) => {
         if (cancelled) return;
 
         const map = new Map(container, {
           center: DEFAULT_CENTER,
           zoom: DEFAULT_ZOOM,
-          mapId: MAP_ID,
+          mapId: GOOGLE_MAP_ID,
           disableDefaultUI: true,
           zoomControl: true,
           zoomControlOptions: { position: google.maps.ControlPosition.RIGHT_BOTTOM },

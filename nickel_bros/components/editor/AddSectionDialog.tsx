@@ -386,6 +386,19 @@ function Thumb({ kind }: { kind?: SectionDef["thumb"] }) {
             <div className="bg-slate-300" />
           </div>
         );
+      case "form":
+        return (
+          <div className="grid h-full grid-cols-2 content-center gap-x-2 gap-y-2 p-3">
+            {[0, 1, 2, 3].map((i) => (
+              <span key={i} className="space-y-1">
+                <span className={`block h-1 w-2/3 ${dim}`} />
+                <span className="block h-px w-full bg-white/25" />
+              </span>
+            ))}
+            <span className="col-span-2 mt-1 h-3 w-20 rounded-full bg-[#fca311]" />
+          </div>
+        );
+
       case "richtext":
       default:
         return (

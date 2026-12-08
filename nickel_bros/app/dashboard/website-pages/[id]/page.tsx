@@ -25,6 +25,9 @@ import {
   Undo2,
   ArrowUp,
   ArrowDown,
+  ExternalLink,
+  Layers,
+  Link2,
   Sparkles,
   X,
 } from "lucide-react";
@@ -47,6 +50,13 @@ import SectionRenderer from "@/components/site/SectionRenderer";
 import { FileRef, SitePage, text as localText } from "@/lib/types";
 import { primeSitePages } from "@/lib/sitePages";
 import { pageTemplate, sectionName } from "@/lib/pageTemplates";
+import {
+  ITEM_SOURCE,
+  ItemRecord,
+  itemKindFor,
+  linkedValues,
+  useItemRecords,
+} from "@/lib/itemPreview";
 import {
   PagePatch,
   SettingsFields,
@@ -98,6 +108,8 @@ export default function PageEditor() {
   const [confirmPublish, setConfirmPublish] = useState(false);
   /** The "made from a template" banner, until the admin closes it. */
   const [showTemplateNote, setShowTemplateNote] = useState(true);
+  /** Which record an item template is being previewed with. */
+  const [previewId, setPreviewId] = useState<string | null>(null);
 
   const switcherRef = useRef<HTMLDivElement>(null);
   const editor = useEditorState([]);
@@ -380,6 +392,51 @@ export default function PageEditor() {
     const image = hero?.data?.backgroundImage;
     return image && typeof image === "object" ? (image as FileRef) : null;
   })();
+
+  /*
+   * An item template is one page design used by every record, so it is only
+   * honest to look at next to a real one. The first record stands in until
+   * the admin picks another — an empty template says nothing about the
+   * title that wraps or the project with no photos.
+   */
+  const itemKind = page?.pageType === "item_template" ? itemKindFor(page) : null;
+  const records = useItemRecords(itemKind);
+  const previewRecord: ItemRecord | null =
+    records.find((r) => r._id === previewId) ?? records[0] ?? null;
+  const itemSource = itemKind ? ITEM_SOURCE[itemKind] : null;
+
+  /*
+   * Where a collection page gets its rows. Both collections Nickel Bros
+   * lists are managed on their own dashboard screen, so this says which,
+   * and offers the door rather than describing where to find it.
+   */
+  const collectionSource = (() => {
+    if (page?.pageType !== "collection") return null;
+    return page.surface === "residential"
+      ? ITEM_SOURCE.house
+      : ITEM_SOURCE.project;
+  })();
+
+  const kindNote =
+    collectionSource
+      ? {
+          tone: "sky" as const,
+          Icon: Layers,
+          title: "Collection page",
+          body: `Lists every ${collectionSource.noun} from ${collectionSource.label}. New ones appear here automatically.`,
+          sourceLabel: collectionSource.label,
+          href: collectionSource.href,
+        }
+      : itemSource
+        ? {
+            tone: "violet" as const,
+            Icon: Link2,
+            title: "Item template",
+            body: `One page design, used by every ${itemSource.noun}. Fields marked with a link come from the ${itemSource.noun} itself.`,
+            sourceLabel: itemSource.label,
+            href: itemSource.href,
+          }
+        : null;
 
   /** The header this page shows, which the preview and the tree both use. */
   const pageHeaderId =
@@ -696,6 +753,32 @@ export default function PageEditor() {
           )}
         </div>
 
+        {/*
+          An item template draws itself from a record, so the editor has to
+          say which one — and let the admin swap it, because the layout
+          that survives a short title is not the one that survives a long
+          one. It changes nothing on the page; it only changes the example.
+        */}
+        {itemKind && records.length > 0 && (
+          <label className="hidden items-center gap-2 xl:flex">
+            <span className="shrink-0 text-xs font-normal text-gray-400">
+              Preview with
+            </span>
+            <select
+              value={previewRecord?._id ?? ""}
+              onChange={(e) => setPreviewId(e.target.value)}
+              aria-label={`Preview this template with a ${ITEM_SOURCE[itemKind].noun}`}
+              className="h-8 max-w-[200px] cursor-pointer rounded-[5px] border border-white/15 bg-white/10 px-2 text-xs font-semibold text-white focus:outline-none [&>option]:text-slate-900"
+            >
+              {records.map((record) => (
+                <option key={record._id} value={record._id}>
+                  {record.title}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+
         {/* Device toggle */}
         <div className="ml-auto hidden items-center gap-0.5 rounded-[5px] bg-white/10 p-0.5 lg:flex">
           {(
@@ -871,6 +954,53 @@ export default function PageEditor() {
           </div>
 
           <div className="min-h-0 flex-1 overflow-y-auto custom-scrollbar">
+            {tab === "sections" && kindNote && (
+              /*
+               * What kind of page this is, said before the tree rather than
+               * discovered from the fields: a collection page and an item
+               * template both look like ordinary pages here, and the
+               * difference decides where the content is actually edited.
+               */
+              <div
+                className={`m-3 rounded-[5px] border px-3 py-2.5 ${
+                  kindNote.tone === "violet"
+                    ? "border-violet-200 bg-violet-50/70"
+                    : "border-sky-200 bg-sky-50/70"
+                }`}
+              >
+                <p
+                  className={`flex items-center gap-1.5 text-xs font-bold ${
+                    kindNote.tone === "violet"
+                      ? "text-violet-900"
+                      : "text-sky-900"
+                  }`}
+                >
+                  <kindNote.Icon className="h-3.5 w-3.5 shrink-0" />
+                  {kindNote.title}
+                </p>
+                <p
+                  className={`mt-1 text-[11px] leading-snug ${
+                    kindNote.tone === "violet"
+                      ? "text-violet-800/80"
+                      : "text-sky-800/80"
+                  }`}
+                >
+                  {kindNote.body}
+                </p>
+                <a
+                  href={kindNote.href}
+                  className={`mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-[5px] bg-white px-3 py-1.5 text-[11px] font-bold ring-1 transition-colors ${
+                    kindNote.tone === "violet"
+                      ? "text-violet-700 ring-violet-200 hover:bg-violet-50"
+                      : "text-sky-700 ring-sky-200 hover:bg-sky-50"
+                  }`}
+                >
+                  <span>Open {kindNote.sourceLabel}</span>
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              </div>
+            )}
+
             {tab === "settings" ? (
               <SettingsNav view={settingsView} onSelect={setSettingsView} />
             ) : (
@@ -879,6 +1009,10 @@ export default function PageEditor() {
               selectedKey={editor.selectedKey}
               onSelect={(key) => {
                 editor.setSelectedKey(key);
+                /* Picking the section itself steps back out of a block or
+                   form field that was open inside it, which is what the
+                   row above the open one means on every other tree. */
+                editor.setOpenItem(null);
                 setSelectedGlobal(null);
                 setPanel("settings");
               }}
@@ -1052,6 +1186,7 @@ export default function PageEditor() {
                 <PreviewSection
                   key={section.key}
                   section={section}
+                  record={previewRecord}
                   selected={section.key === editor.selectedKey}
                   activeItem={
                     section.key === editor.selectedKey ? editor.openItem : null
@@ -1168,6 +1303,36 @@ export default function PageEditor() {
               def={def}
               section={editor.selected}
               heading={sectionName(editor.selected, def.label, def.type)}
+              /* Only an item-scoped section has linked fields to resolve. */
+              linked={
+                /* null, not {}, when nothing is being previewed: an empty
+                   slot then means "pick a record", not "this one is blank". */
+                def.scope !== "item"
+                  ? undefined
+                  : previewRecord
+                    ? linkedValues(def.type, previewRecord)
+                    : null
+              }
+              linkSource={itemSource ?? undefined}
+              badge={
+                def.scope === "item" &&
+                def.fields.some((f) => f.kind === "linked")
+                  ? "Linked"
+                  : def.type === "contact_form"
+                    ? "Form"
+                    : def.scope === "collection"
+                      ? "Collection"
+                      : undefined
+              }
+              /* A section with no linked fields on an item template is the
+                 dangerous one: it looks like page content and is not. */
+              notice={
+                itemSource &&
+                def.scope === "item" &&
+                !def.fields.some((f) => f.kind === "linked")
+                  ? `This section belongs to the template. Changes appear on every ${itemSource.noun} page.`
+                  : undefined
+              }
               onChange={(field, value) =>
                 editor.updateField(editor.selected!.key, field, value)
               }
@@ -1386,6 +1551,7 @@ function SwitcherLabel({ children }: { children: React.ReactNode }) {
 /** A section in the preview, with the toolbar that appears once selected. */
 function PreviewSection({
   section,
+  record,
   selected,
   activeItem,
   canMoveUp,
@@ -1398,6 +1564,8 @@ function PreviewSection({
   onAddBelow,
 }: {
   section: PageSectionData;
+  /** The record an item template is drawn with, if this is one. */
+  record: ItemRecord | null;
   selected: boolean;
   /** The repeater row open in the panel, outlined inside this section. */
   activeItem: number | null;
@@ -1421,8 +1589,12 @@ function PreviewSection({
     >
       {selected && (
         <>
-          <span className="absolute left-0 top-0 z-20 -translate-y-full bg-[#fca311] px-1.5 py-0.5 text-[10px] font-bold text-slate-900">
-            {def?.label ?? section.type}
+          <span className="absolute left-0 top-0 z-20 flex -translate-y-full items-center gap-1 bg-[#fca311] px-1.5 py-0.5 text-[10px] font-bold text-slate-900">
+            {def?.scope === "item" &&
+              def.fields.some((f) => f.kind === "linked") && (
+                <Link2 className="h-2.5 w-2.5" aria-hidden />
+              )}
+            {sectionName(section, def?.label, section.type)}
           </span>
 
           <div
@@ -1464,7 +1636,11 @@ function PreviewSection({
         </>
       )}
 
-      <SectionRenderer section={section} activeItem={activeItem} />
+      <SectionRenderer
+        section={section}
+        activeItem={activeItem}
+        record={record}
+      />
 
       {/*
         The + between sections. Adding where you are looking beats scrolling

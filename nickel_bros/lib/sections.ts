@@ -20,6 +20,9 @@ export type FieldKind =
   | "select"
   | "toggle"
   | "page"
+  | "chips"
+  | "email"
+  | "linked"
   | "portfolio"
   | "repeater";
 
@@ -53,8 +56,18 @@ export interface FieldDef {
   max?: number;
   step?: number;
   unit?: string;
-  /** `select` only. `swatch` draws the colour the option stands for. */
-  options?: { value: string; label: string; swatch?: string }[];
+  /**
+   * `select` and `chips`. `swatch` draws the colour the option stands for;
+   * `note` is the second line a chip or option carries.
+   */
+  options?: { value: string; label: string; swatch?: string; note?: string }[];
+  /**
+   * `linked` only — which field of the collection item feeds this one, as
+   * the admin knows it: "Sector", "Cover image". The editor shows the
+   * previewed item's value and refuses to edit it, because the place to
+   * change it is the item, not the page it happens to be rendered on.
+   */
+  linkedFrom?: string;
   /**
    * `repeater` only — the fields each row carries. A row field may itself be
    * a repeater: a checklist column holds a list of items.
@@ -89,7 +102,14 @@ export interface FieldDef {
    * `whenUnset` says what to do before that field has ever been written,
    * which is the same as saying which option is the default.
    */
-  showWhen?: { field: string; equals: string | boolean; whenUnset?: boolean };
+  showWhen?: {
+    field: string;
+    /** A list means any one of them. */
+    equals: string | boolean | string[];
+    whenUnset?: boolean;
+  };
+  /** Which of `SectionDef.tabs` this field sits under. */
+  tab?: string;
   help?: string;
 }
 
@@ -100,8 +120,23 @@ export interface SectionDef {
   /** One line in the "Add section" library. */
   description: string;
   fields: FieldDef[];
-  /** Where this section may be used. */
-  scope: "template" | "global";
+  /**
+   * Where this section may be used.
+   *
+   * `template` is the ordinary page body, and the only scope the Add
+   * section library offers. The rest are placed by the kind of page they
+   * belong to: `global` on the header and footer, `collection` on a page
+   * that lists records, `item` on the one page design every record of a
+   * collection renders in.
+   */
+  scope: "template" | "global" | "collection" | "item";
+  /**
+   * Which of the panel's tabs a field belongs to. A section declares tabs
+   * only when its settings genuinely split — a form's wording, where its
+   * submissions go, and how it looks are three different jobs, and
+   * stacking all three in one scroll buries the middle one.
+   */
+  tabs?: { id: string; label: string }[];
   /** Which Add-section category this layout sits under. */
   category?: SectionCategory;
   /**
@@ -124,6 +159,10 @@ export interface SectionDef {
     | "links"
     | "statement"
     | "map"
+    | "search"
+    | "grid"
+    | "form"
+    | "gallery"
     | "richtext";
 }
 
@@ -1211,6 +1250,921 @@ const MAP_COVERAGE: SectionDef = {
   ],
 };
 
+/* ------------------------------------------------------------------ */
+/* Collection sections                                                 */
+/* ------------------------------------------------------------------ */
+
+/*
+ * A collection page does not hold content — it shows records that live
+ * elsewhere in the dashboard. So its one section has no copy to write:
+ * every setting here is about which records appear and how they are
+ * shown, and the records themselves are edited where they are managed.
+ */
+
+const LISTINGS_SEARCH: SectionDef = {
+  type: "listings_search",
+  label: "Listings search & map",
+  description: "Every home for sale, searchable, with a map beside it.",
+  scope: "collection",
+  thumb: "search",
+  fields: [
+    {
+      name: "source",
+      label: "Show homes from",
+      kind: "select",
+      group: "Source",
+      options: [{ value: "residential_listing", label: "Residential Listing" }],
+      help: "New listings appear here automatically.",
+    },
+    {
+      name: "which",
+      label: "Which homes",
+      kind: "select",
+      group: "Source",
+      display: "segmented",
+      options: [
+        { value: "all", label: "All" },
+        { value: "new", label: "New only" },
+        { value: "region", label: "By region" },
+      ],
+    },
+    {
+      name: "sort",
+      label: "Default sort",
+      kind: "select",
+      group: "Source",
+      options: [
+        { value: "newest", label: "Newest" },
+        { value: "price_asc", label: "Price — low to high" },
+        { value: "price_desc", label: "Price — high to low" },
+        { value: "beds", label: "Most bedrooms" },
+      ],
+    },
+
+    {
+      /*
+       * Shown as chips rather than a stack of switches: there are seven of
+       * them, they are all the same kind of decision, and the row of them
+       * is a readable picture of the search bar the visitor will get.
+       */
+      name: "filters",
+      label: "Search bar filters",
+      kind: "chips",
+      group: "Search bar filters",
+      help: "Shown above the results. Click to turn one on or off.",
+      options: [
+        { value: "keyword", label: "Keyword" },
+        { value: "region", label: "Region" },
+        { value: "price", label: "Price" },
+        { value: "bedrooms", label: "Bedrooms" },
+        { value: "advanced", label: "Advanced filter" },
+        { value: "sqft", label: "Square footage" },
+        { value: "year", label: "Year built" },
+      ],
+    },
+
+    {
+      name: "bands",
+      label: "Map price bands",
+      kind: "repeater",
+      group: "Map price bands",
+      maxItems: 4,
+      itemNoun: "band",
+      itemTitleField: "label",
+      expand: "inline",
+      itemFields: [
+        {
+          name: "label",
+          label: "Band name",
+          kind: "text",
+          group: "Band",
+          maxLength: 24,
+        },
+        {
+          name: "colour",
+          label: "Pin colour",
+          kind: "select",
+          group: "Band",
+          display: "segmented",
+          options: [
+            { value: "light", label: "Light", swatch: "#f1f5f9" },
+            { value: "amber", label: "Amber", swatch: "#fca311" },
+            { value: "ink", label: "Dark", swatch: "#141b2d" },
+          ],
+        },
+        {
+          name: "range",
+          label: "Price range",
+          kind: "text",
+          group: "Band",
+          placeholder: "Under $100k",
+          maxLength: 24,
+        },
+      ],
+    },
+    {
+      name: "showMap",
+      label: "Show the map",
+      kind: "toggle",
+      group: "Map price bands",
+      help: "Pins group together when zoomed out.",
+    },
+
+    {
+      name: "showNew",
+      label: 'Show "New" badge',
+      kind: "toggle",
+      group: "Listing cards",
+      help: "For listings added in the last 14 days.",
+    },
+    {
+      name: "showPdf",
+      label: "Show PDF button",
+      kind: "toggle",
+      group: "Listing cards",
+    },
+    {
+      name: "viewLabel",
+      label: "View button label",
+      kind: "text",
+      group: "Listing cards",
+      placeholder: "View",
+      maxLength: 20,
+    },
+    {
+      name: "showBulkPrint",
+      label: "Show Bulk Print Listing",
+      kind: "toggle",
+      group: "Listing cards",
+      help: "Prints every listing in the current results.",
+    },
+  ],
+};
+
+const PROJECT_GRID: SectionDef = {
+  type: "project_grid",
+  label: "Project grid",
+  description: "Every project in the portfolio, filtered by industry.",
+  scope: "collection",
+  thumb: "grid",
+  fields: [
+    {
+      name: "source",
+      label: "Show items from",
+      kind: "select",
+      group: "Source",
+      options: [{ value: "industrial_portfolio", label: "Industrial Portfolio" }],
+      help: "New projects appear here automatically.",
+    },
+    {
+      name: "which",
+      label: "Which projects",
+      kind: "select",
+      group: "Source",
+      display: "segmented",
+      options: [
+        /* The group heading already says "Which projects", so the options
+           do not repeat the noun — at this width it only truncates them. */
+        { value: "all", label: "All" },
+        { value: "featured", label: "Featured" },
+        { value: "picked", label: "Chosen" },
+      ],
+    },
+    {
+      name: "projects",
+      label: "Chosen projects",
+      kind: "portfolio",
+      group: "Source",
+      maxItems: 12,
+      itemNoun: "project",
+      addLabel: "Select projects",
+      showWhen: { field: "which", equals: "picked" },
+    },
+    {
+      name: "sort",
+      label: "Sort by",
+      kind: "select",
+      group: "Source",
+      options: [
+        { value: "newest", label: "Newest first" },
+        { value: "oldest", label: "Oldest first" },
+        { value: "weight", label: "Heaviest first" },
+        { value: "az", label: "A to Z" },
+      ],
+    },
+
+    {
+      name: "showIndustry",
+      label: "Show industry filter",
+      kind: "toggle",
+      group: "Filters",
+      help: "The buttons come from the sectors used in the portfolio.",
+    },
+    {
+      name: "filterLabel",
+      label: "Filter label",
+      kind: "text",
+      group: "Filters",
+      placeholder: "FILTER BY",
+      maxLength: 24,
+      showWhen: { field: "showIndustry", equals: true, whenUnset: true },
+    },
+    {
+      name: "showAll",
+      label: 'Show "All Projects" option',
+      kind: "toggle",
+      group: "Filters",
+      showWhen: { field: "showIndustry", equals: true, whenUnset: true },
+    },
+
+    {
+      name: "layout",
+      label: "Layout",
+      kind: "select",
+      group: "Cards",
+      display: "segmented",
+      options: [
+        { value: "list", label: "List" },
+        { value: "two", label: "2 columns" },
+        { value: "three", label: "3 columns" },
+      ],
+    },
+    {
+      name: "perPage",
+      label: "Projects per page",
+      kind: "select",
+      group: "Cards",
+      options: [
+        { value: "6", label: "6" },
+        { value: "9", label: "9" },
+        { value: "12", label: "12" },
+        { value: "all", label: "Show all" },
+      ],
+    },
+    {
+      name: "showSolution",
+      label: "Show solution text",
+      kind: "toggle",
+      group: "Cards",
+    },
+    {
+      name: "linkText",
+      label: "Link text",
+      kind: "text",
+      group: "Cards",
+      placeholder: "READ MORE",
+      maxLength: 24,
+    },
+
+    {
+      name: "emptyMessage",
+      label: "Message when no projects match",
+      kind: "text",
+      group: "Empty state",
+      placeholder: "No projects in this industry yet.",
+      maxLength: 80,
+      collapsedByDefault: true,
+    },
+  ],
+};
+
+/* ------------------------------------------------------------------ */
+/* Form                                                                */
+/* ------------------------------------------------------------------ */
+
+const FORM_FIELD_TYPES = [
+  { value: "short", label: "Short text" },
+  { value: "email", label: "Email" },
+  { value: "phone", label: "Phone" },
+  { value: "dropdown", label: "Dropdown" },
+  { value: "checkboxes", label: "Checkboxes" },
+  { value: "long", label: "Long text" },
+  { value: "file", label: "File upload" },
+];
+
+const CONTACT_FORM: SectionDef = {
+  type: "contact_form",
+  label: "Contact form",
+  description: "Fields a visitor fills in, and where the answers go.",
+  scope: "template",
+  category: "Calls to action",
+  thumb: "form",
+  /*
+   * Three jobs, three tabs. What the form asks, where the answers land and
+   * how it looks are edited at different times by different people, and a
+   * single scroll would bury the one that matters least often — which is
+   * the routing, and also the one that silently loses enquiries.
+   */
+  tabs: [
+    { id: "fields", label: "Fields" },
+    { id: "submissions", label: "Submissions" },
+    { id: "style", label: "Style" },
+  ],
+  fields: [
+    { name: "eyebrow", label: "Eyebrow", kind: "text", group: "Content", tab: "fields" },
+    {
+      name: "heading",
+      label: "Heading",
+      kind: "text",
+      group: "Content",
+      tab: "fields",
+      maxLength: 60,
+    },
+    {
+      name: "intro",
+      label: "Intro",
+      kind: "textarea",
+      group: "Content",
+      tab: "fields",
+      maxLength: 200,
+    },
+
+    {
+      name: "formFields",
+      label: "Form fields",
+      kind: "repeater",
+      group: "Form fields",
+      tab: "fields",
+      maxItems: 12,
+      itemNoun: "field",
+      itemTitleField: "label",
+      expand: "inline",
+      addLabel: "Add field",
+      itemFields: [
+        {
+          name: "type",
+          label: "Field type",
+          kind: "select",
+          group: "Field",
+          options: FORM_FIELD_TYPES,
+        },
+        { name: "label", label: "Label", kind: "text", group: "Field", maxLength: 40 },
+        {
+          name: "options",
+          label: "Options",
+          kind: "repeater",
+          group: "Field",
+          itemNoun: "option",
+          itemTitleField: "label",
+          expand: "inline",
+          showWhen: { field: "type", equals: ["dropdown", "checkboxes"] },
+          itemFields: [
+            { name: "label", label: "Option", kind: "text", group: "Option" },
+          ],
+        },
+        {
+          name: "width",
+          label: "Width",
+          kind: "select",
+          group: "Field",
+          display: "segmented",
+          options: [
+            { value: "half", label: "Half width" },
+            { value: "full", label: "Full width" },
+          ],
+        },
+        { name: "required", label: "Required", kind: "toggle", group: "Field" },
+      ],
+    },
+
+    {
+      name: "submitLabel",
+      label: "Button label",
+      kind: "text",
+      group: "Submit button",
+      tab: "fields",
+      placeholder: "Send Message",
+      maxLength: 24,
+    },
+
+    {
+      name: "delivery",
+      label: "Delivery",
+      kind: "select",
+      group: "Send submissions to",
+      tab: "submissions",
+      display: "segmented",
+      options: [
+        { value: "one", label: "One inbox" },
+        { value: "route", label: "Route by answer" },
+      ],
+    },
+    {
+      name: "inbox",
+      label: "Inbox",
+      kind: "email",
+      group: "Send submissions to",
+      tab: "submissions",
+      placeholder: "enquiries@nickelbros.com",
+      showWhen: { field: "delivery", equals: "one", whenUnset: true },
+    },
+    {
+      name: "routeField",
+      label: "Route by field",
+      kind: "text",
+      group: "Send submissions to",
+      tab: "submissions",
+      placeholder: "Region",
+      showWhen: { field: "delivery", equals: "route" },
+      help: "The label of the dropdown whose answer decides the inbox.",
+    },
+    {
+      name: "routes",
+      label: "Where each answer goes",
+      kind: "repeater",
+      group: "Send submissions to",
+      tab: "submissions",
+      itemNoun: "route",
+      itemTitleField: "answer",
+      expand: "inline",
+      addLabel: "Add a route",
+      showWhen: { field: "delivery", equals: "route" },
+      itemFields: [
+        { name: "answer", label: "Answer", kind: "text", group: "Route" },
+        { name: "email", label: "Send to", kind: "email", group: "Route" },
+      ],
+    },
+    {
+      name: "alwaysCopy",
+      label: "Always copy",
+      kind: "email",
+      group: "Send submissions to",
+      tab: "submissions",
+      placeholder: "enquiries@nickelbros.com",
+      help: "Gets every submission, whichever answer is chosen.",
+    },
+
+    {
+      name: "then",
+      label: "Then",
+      kind: "select",
+      group: "After someone submits",
+      tab: "submissions",
+      display: "segmented",
+      options: [
+        { value: "message", label: "Show a message" },
+        { value: "page", label: "Go to a page" },
+      ],
+    },
+    {
+      name: "successMessage",
+      label: "Success message",
+      kind: "textarea",
+      group: "After someone submits",
+      tab: "submissions",
+      maxLength: 200,
+      showWhen: { field: "then", equals: "message", whenUnset: true },
+    },
+    {
+      name: "successPage",
+      label: "Thank-you page",
+      kind: "page",
+      group: "After someone submits",
+      tab: "submissions",
+      showWhen: { field: "then", equals: "page" },
+    },
+    {
+      name: "autoReply",
+      label: "Email the visitor a copy",
+      kind: "toggle",
+      group: "After someone submits",
+      tab: "submissions",
+      help: "Sends a short auto-reply from the inbox above.",
+    },
+
+    {
+      name: "spamProtection",
+      label: "Spam protection",
+      kind: "toggle",
+      group: "Spam & storage",
+      tab: "submissions",
+      help: "Invisible check, with no puzzle for visitors.",
+    },
+    {
+      name: "saveSubmissions",
+      label: "Save submissions in the dashboard",
+      kind: "toggle",
+      group: "Spam & storage",
+      tab: "submissions",
+      help: "Visible under Management › Form Submissions.",
+    },
+
+    {
+      name: "background",
+      label: "Background",
+      kind: "select",
+      group: "Style",
+      tab: "style",
+      display: "segmented",
+      options: [
+        { value: "light", label: "Light", swatch: "#e9edf1" },
+        { value: "ink", label: "Dark", swatch: "#141b2d" },
+      ],
+    },
+    {
+      name: "columns",
+      label: "Layout",
+      kind: "select",
+      group: "Style",
+      tab: "style",
+      display: "segmented",
+      options: [
+        { value: "split", label: "Text beside form" },
+        { value: "stacked", label: "Stacked" },
+      ],
+    },
+  ],
+};
+
+/* ------------------------------------------------------------------ */
+/* Item template sections                                              */
+/* ------------------------------------------------------------------ */
+
+/*
+ * One page design, used by every record of a collection.
+ *
+ * Two kinds of field live side by side here, and the difference matters
+ * more than anything else on the screen: a `linked` field is filled in by
+ * the record and is read-only, because the place to change it is the
+ * record; everything else is written once and appears on all of them.
+ * Grouping them apart, and naming the groups after that difference, is
+ * what stops an admin editing one project and changing a hundred.
+ */
+
+const PROJECT_HERO: SectionDef = {
+  type: "project_hero",
+  label: "Hero",
+  description: "The project's cover photo, title and client line.",
+  scope: "item",
+  thumb: "hero",
+  fields: [
+    {
+      name: "eyebrow",
+      label: "Eyebrow",
+      kind: "linked",
+      group: "Content from the project",
+      linkedFrom: "Sector",
+    },
+    {
+      name: "heading",
+      label: "Heading",
+      kind: "linked",
+      group: "Content from the project",
+      linkedFrom: "Project title",
+    },
+    {
+      name: "detailsLine",
+      label: "Details line",
+      kind: "linked",
+      group: "Content from the project",
+      linkedFrom: "Client · Location · Years",
+    },
+    {
+      name: "backgroundImage",
+      label: "Background image",
+      kind: "linked",
+      group: "Content from the project",
+      linkedFrom: "Cover image",
+    },
+    {
+      name: "overlay",
+      label: "Image overlay",
+      kind: "slider",
+      group: "Layout (all project pages)",
+      min: 0,
+      max: 80,
+      step: 5,
+      unit: "%",
+    },
+    {
+      name: "showSector",
+      label: "Show sector",
+      kind: "toggle",
+      group: "Layout (all project pages)",
+    },
+    {
+      name: "showDetails",
+      label: "Show client, location and years",
+      kind: "toggle",
+      group: "Layout (all project pages)",
+    },
+  ],
+};
+
+const PROJECT_CHALLENGE: SectionDef = {
+  type: "project_challenge",
+  label: "Challenge & Solution",
+  description: "The two cards that carry the story of the move.",
+  scope: "item",
+  thumb: "split",
+  fields: [
+    {
+      name: "challenge",
+      label: "Challenge text",
+      kind: "linked",
+      group: "Content from the project",
+      linkedFrom: "Challenge",
+    },
+    {
+      name: "solution",
+      label: "Solution text",
+      kind: "linked",
+      group: "Content from the project",
+      linkedFrom: "Solution",
+    },
+    {
+      name: "challengeLabel",
+      label: "Challenge heading",
+      kind: "text",
+      group: "Layout (all project pages)",
+      placeholder: "The Challenge",
+      maxLength: 40,
+    },
+    {
+      name: "solutionLabel",
+      label: "Solution heading",
+      kind: "text",
+      group: "Layout (all project pages)",
+      placeholder: "The Solution",
+      maxLength: 40,
+    },
+  ],
+};
+
+const PROJECT_STATS: SectionDef = {
+  type: "project_stats",
+  label: "Project stats",
+  description: "The numbers band under the challenge and solution.",
+  scope: "item",
+  thumb: "stats",
+  fields: [
+    {
+      name: "stats",
+      label: "Stats",
+      kind: "linked",
+      group: "Content from the project",
+      linkedFrom: "Project stats",
+    },
+    {
+      name: "background",
+      label: "Background",
+      kind: "select",
+      group: "Layout (all project pages)",
+      display: "segmented",
+      options: [
+        { value: "ink", label: "Dark", swatch: "#141b2d" },
+        { value: "amber", label: "Yellow", swatch: "#fca311" },
+      ],
+    },
+  ],
+};
+
+const PROJECT_GALLERY: SectionDef = {
+  type: "project_gallery",
+  label: "Photo gallery",
+  description: "Every photo attached to the project.",
+  scope: "item",
+  thumb: "gallery",
+  fields: [
+    {
+      name: "photos",
+      label: "Photos",
+      kind: "linked",
+      group: "Content from the project",
+      linkedFrom: "Gallery",
+    },
+    {
+      name: "columns",
+      label: "Photos per row",
+      kind: "select",
+      group: "Layout (all project pages)",
+      display: "segmented",
+      options: [
+        { value: "two", label: "2" },
+        { value: "three", label: "3" },
+      ],
+    },
+  ],
+};
+
+const HOME_SUMMARY: SectionDef = {
+  type: "home_summary",
+  label: "Gallery & summary",
+  description: "The photo wall, the asking price and the details grid.",
+  scope: "item",
+  thumb: "gallery",
+  fields: [
+    {
+      name: "photos",
+      label: "Photos",
+      kind: "linked",
+      group: "From the listing",
+      linkedFrom: "Gallery",
+    },
+    {
+      name: "title",
+      label: "Title",
+      kind: "linked",
+      group: "From the listing",
+      linkedFrom: "Listing name",
+    },
+    {
+      name: "price",
+      label: "Price",
+      kind: "linked",
+      group: "From the listing",
+      linkedFrom: "Price",
+    },
+    {
+      name: "details",
+      label: "Details grid",
+      kind: "linked",
+      group: "From the listing",
+      linkedFrom: "Listing details",
+    },
+    {
+      name: "priceNote",
+      label: "Price note",
+      kind: "textarea",
+      group: "Same on every home",
+      maxLength: 200,
+      help: "Shown under the price on every listing.",
+    },
+    {
+      name: "mainButton",
+      label: "Main button",
+      kind: "link",
+      group: "Same on every home",
+      help: "Links to the Purchase Offer form, with the home pre-filled.",
+    },
+    {
+      name: "showPrint",
+      label: "Show Print Listing",
+      kind: "toggle",
+      group: "Same on every home",
+    },
+    {
+      name: "showContact",
+      label: "Show Contact Us link",
+      kind: "toggle",
+      group: "Same on every home",
+    },
+  ],
+};
+
+const HOME_VIDEO: SectionDef = {
+  type: "home_video",
+  label: "House video",
+  description: "The walkthrough video, where a listing has one.",
+  scope: "item",
+  thumb: "hero",
+  fields: [
+    {
+      name: "video",
+      label: "Video",
+      kind: "linked",
+      group: "From the listing",
+      linkedFrom: "Video link",
+    },
+    {
+      name: "heading",
+      label: "Heading",
+      kind: "text",
+      group: "Same on every home",
+      placeholder: "House Video",
+      maxLength: 40,
+    },
+    {
+      name: "hideWhenEmpty",
+      label: "Hide on homes with no video",
+      kind: "toggle",
+      group: "Same on every home",
+    },
+  ],
+};
+
+const HOME_ABOUT: SectionDef = {
+  type: "home_about",
+  label: "About the Home",
+  description: "The listing's written description and its spec sheet.",
+  scope: "item",
+  thumb: "richtext",
+  fields: [
+    {
+      name: "body",
+      label: "Description",
+      kind: "linked",
+      group: "From the listing",
+      linkedFrom: "Description",
+    },
+    {
+      name: "specs",
+      label: "Spec sheet",
+      kind: "linked",
+      group: "From the listing",
+      linkedFrom: "Specs",
+    },
+    {
+      name: "heading",
+      label: "Heading",
+      kind: "text",
+      group: "Same on every home",
+      placeholder: "About The Home",
+      maxLength: 40,
+    },
+  ],
+};
+
+const HOME_LOCATION: SectionDef = {
+  type: "home_location",
+  label: "Home Location",
+  description: "Where the house stands today, on a map.",
+  scope: "item",
+  thumb: "map",
+  fields: [
+    {
+      name: "location",
+      label: "Location",
+      kind: "linked",
+      group: "From the listing",
+      linkedFrom: "Current location",
+    },
+    {
+      name: "heading",
+      label: "Heading",
+      kind: "text",
+      group: "Same on every home",
+      placeholder: "Home Location",
+      maxLength: 40,
+    },
+    {
+      name: "showMap",
+      label: "Show the map",
+      kind: "toggle",
+      group: "Same on every home",
+    },
+  ],
+};
+
+/*
+ * The CTA at the foot of every item page.
+ *
+ * A near-twin of the ordinary CTA banner, and deliberately not the same
+ * section: the one thing it adds — handing the record's name to the form
+ * it links to — has nothing to answer on a page that is not an item.
+ */
+const ITEM_CTA: SectionDef = {
+  type: "item_cta",
+  label: "Get Started CTA",
+  description: "Closing band with one button into an enquiry form.",
+  scope: "item",
+  thumb: "cta",
+  fields: [
+    { name: "eyebrow", label: "Eyebrow", kind: "text", group: "Content" },
+    {
+      name: "heading",
+      label: "Heading",
+      kind: "text",
+      group: "Content",
+      maxLength: 60,
+    },
+    {
+      name: "subtext",
+      label: "Subtext",
+      kind: "text",
+      group: "Content",
+      placeholder: "Optional",
+      maxLength: 120,
+    },
+    {
+      name: "buttonLabel",
+      label: "Button label",
+      kind: "text",
+      group: "Button",
+      maxLength: 30,
+    },
+    { name: "buttonAction", label: "Link to", kind: "page", group: "Button" },
+    {
+      name: "prefill",
+      label: "Pre-fill the name in the form",
+      kind: "toggle",
+      group: "Button",
+      help: "The enquiry form shows which page the visitor came from.",
+    },
+    {
+      name: "background",
+      label: "Background",
+      kind: "select",
+      group: "Style",
+      display: "segmented",
+      options: [
+        { value: "amber", label: "Yellow", swatch: "#fca311" },
+        { value: "ink", label: "Dark", swatch: "#141b2d" },
+      ],
+    },
+  ],
+};
+
 export const SECTION_LIBRARY: SectionDef[] = [
   HERO,
   TEXT_IMAGE,
@@ -1228,6 +2182,21 @@ export const SECTION_LIBRARY: SectionDef[] = [
   SPLIT_CTA,
   CTA_BANNER,
   RICH_TEXT,
+  CONTACT_FORM,
+
+  /* Placed by the kind of page, not offered in the Add section library. */
+  LISTINGS_SEARCH,
+  PROJECT_GRID,
+  PROJECT_HERO,
+  PROJECT_CHALLENGE,
+  PROJECT_STATS,
+  PROJECT_GALLERY,
+  HOME_SUMMARY,
+  HOME_VIDEO,
+  HOME_ABOUT,
+  HOME_LOCATION,
+  ITEM_CTA,
+
   HEADER,
   FOOTER,
 ];
@@ -1273,7 +2242,11 @@ export function isInlineList(field: FieldDef): boolean {
 export function blankItem(fields: FieldDef[] = []): SectionItem {
   const row: SectionItem = {};
   fields.forEach((field) => {
-    if (field.kind === "repeater" || field.kind === "portfolio")
+    if (
+      field.kind === "repeater" ||
+      field.kind === "portfolio" ||
+      field.kind === "chips"
+    )
       row[field.name] = [] as never;
     else if (field.kind === "image" || field.kind === "file")
       row[field.name] = undefined;
@@ -1293,8 +2266,15 @@ export function blankSection(type: string, order: number): PageSectionData {
   const data: Record<string, unknown> = {};
 
   def?.fields.forEach((field) => {
-    if (field.kind === "repeater" || field.kind === "portfolio")
+    if (
+      field.kind === "repeater" ||
+      field.kind === "portfolio" ||
+      field.kind === "chips"
+    )
       data[field.name] = [];
+    // A linked field holds nothing: its value is the record's, read at
+    // render time, and a copy here would be a copy that goes stale.
+    else if (field.kind === "linked") data[field.name] = null;
     else if (field.kind === "slider") data[field.name] = field.min ?? 0;
     else if (field.kind === "link") data[field.name] = { mode: "page" };
     else if (field.kind === "image" || field.kind === "file") data[field.name] = null;
@@ -1466,6 +2446,78 @@ const SAMPLES: Record<string, Record<string, unknown>> = {
     heading: "Section heading",
     body: "<p>Write the page copy here. Headings, links and lists all work.</p>",
   },
+  listings_search: {
+    source: "residential_listing",
+    which: "all",
+    sort: "newest",
+    filters: ["keyword", "region", "price", "bedrooms", "advanced"],
+    bands: [
+      { label: "Affordable", colour: "light", range: "Under $100k" },
+      { label: "Moderate", colour: "amber", range: "$100k – $250k" },
+      { label: "High cost", colour: "ink", range: "Over $250k" },
+    ],
+    viewLabel: "View",
+  },
+  project_grid: {
+    source: "industrial_portfolio",
+    which: "all",
+    sort: "newest",
+    filterLabel: "FILTER BY",
+    layout: "two",
+    perPage: "6",
+    linkText: "READ MORE",
+    emptyMessage: "No projects in this industry yet.",
+  },
+  contact_form: {
+    eyebrow: "GOT ANY QUESTIONS?",
+    heading: "Contact Us",
+    intro:
+      "Have a structure that needs moving, a home you're interested in, or a general question? Here's how to reach the right team.",
+    formFields: [
+      { type: "short", label: "Name", width: "half", required: true },
+      { type: "email", label: "Email", width: "half", required: true },
+      { type: "phone", label: "Phone", width: "half", required: false },
+      {
+        type: "dropdown",
+        label: "Region",
+        width: "half",
+        required: true,
+        options: [
+          { label: "Greater Vancouver" },
+          { label: "Vancouver Island" },
+          { label: "Washington" },
+        ],
+      },
+      { type: "long", label: "Message", width: "full", required: true },
+    ],
+    submitLabel: "Send Message",
+    delivery: "one",
+    then: "message",
+    successMessage:
+      "Thanks! Your message is on its way to the right team. We'll be in touch within one business day.",
+    background: "light",
+    columns: "split",
+  },
+  project_hero: { overlay: 45 },
+  project_challenge: {
+    challengeLabel: "The Challenge",
+    solutionLabel: "The Solution",
+  },
+  project_stats: { background: "ink" },
+  project_gallery: { columns: "two" },
+  home_summary: {
+    priceNote:
+      "The house, local delivery, and lowering onto the foundation. Price may vary based on final location, site accessibility, utility line work, or barging requirements.",
+  },
+  home_video: { heading: "House Video" },
+  home_about: { heading: "About The Home" },
+  home_location: { heading: "Home Location" },
+  item_cta: {
+    eyebrow: "GET STARTED",
+    heading: "Have A Similar Project?",
+    buttonLabel: "Talk To Our Engineers",
+    background: "amber",
+  },
 };
 
 /** A new section pre-filled with sample content for the admin to replace. */
@@ -1491,6 +2543,43 @@ export const repeaterField = (
   );
 
 /** Whether a field's `showWhen` condition is met by the section's data. */
+/**
+ * Fields a change implies, merged in alongside it.
+ *
+ * Routing a form by answer means one inbox per answer, and the answers are
+ * already written down in the dropdown. Asking the admin to retype them is
+ * asking for a typo that silently sends nobody the enquiry, so the rows
+ * arrive filled in and they only fill in the addresses.
+ */
+export function derivedData(
+  type: string,
+  data: Record<string, unknown>,
+  field: string,
+  value: unknown
+): Record<string, unknown> | null {
+  if (type !== "contact_form" || field !== "delivery" || value !== "route") {
+    return null;
+  }
+  if (Array.isArray(data.routes) && data.routes.length > 0) return null;
+
+  const formFields = Array.isArray(data.formFields)
+    ? (data.formFields as Record<string, unknown>[])
+    : [];
+  const dropdown = formFields.find((f) => f.type === "dropdown");
+  if (!dropdown) return null;
+
+  const options = Array.isArray(dropdown.options)
+    ? (dropdown.options as Record<string, unknown>[])
+    : [];
+  const routes = options
+    .map((o) => String(o.label ?? "").trim())
+    .filter(Boolean)
+    .map((answer) => ({ answer, email: "" }));
+  if (!routes.length) return null;
+
+  return { routeField: String(dropdown.label ?? "").trim(), routes };
+}
+
 export function visible(field: FieldDef, data?: Record<string, unknown>): boolean {
   if (!field.showWhen) return true;
   const current = data?.[field.showWhen.field];
@@ -1498,5 +2587,8 @@ export function visible(field: FieldDef, data?: Record<string, unknown>): boolea
   // each condition states what that is rather than this guessing at it.
   if (current === undefined || current === "")
     return field.showWhen.whenUnset ?? false;
-  return current === field.showWhen.equals;
+  const { equals } = field.showWhen;
+  return Array.isArray(equals)
+    ? equals.includes(current as string)
+    : current === equals;
 }

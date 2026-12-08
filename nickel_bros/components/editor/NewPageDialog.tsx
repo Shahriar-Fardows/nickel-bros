@@ -17,6 +17,7 @@ import {
   PageTemplateDef,
   pageTemplate,
   templateSections,
+  templateSlots,
 } from "@/lib/pageTemplates";
 import { PageSectionData, sectionDef } from "@/lib/sections";
 import {
@@ -153,7 +154,7 @@ export default function NewPageDialog({
 
   /* What the page will be built from, whichever starting point was picked. */
   const slotNames: string[] = template
-    ? template.slots.map((slot) => slot.name)
+    ? templateSlots(template, surface).map((slot) => slot.name)
     : start === DUPLICATE && source
       ? (source.sections ?? []).map(
           (section, index) =>
@@ -188,7 +189,7 @@ export default function NewPageDialog({
           ? []
           : start === DUPLICATE
             ? ((source?.sections ?? []) as unknown as PageSectionData[])
-            : templateSections(start, title.trim());
+            : templateSections(start, title.trim(), surface);
 
       const pageType: PageType =
         template?.pageType ?? source?.pageType ?? "content";
@@ -373,6 +374,7 @@ export default function NewPageDialog({
 
               <StartingFrom
                 template={template}
+                surface={surface}
                 start={start}
                 source={source}
                 pages={content}
@@ -514,7 +516,11 @@ function StartingPoints({
             title={t.label}
             badge={`${t.slots.length} sections`}
             description={t.description}
-            art={<TemplateThumb slots={t.slots.map((s) => s.type)} />}
+            art={
+              <TemplateThumb
+                slots={templateSlots(t, surface).map((s) => s.type)}
+              />
+            }
           />
         ))}
 
@@ -756,6 +762,7 @@ function Wireframe({ type }: { type: string }) {
 /** What the page is being built from, kept in view while it is named. */
 function StartingFrom({
   template,
+  surface,
   start,
   source,
   pages,
@@ -764,6 +771,7 @@ function StartingFrom({
   onChange,
 }: {
   template?: PageTemplateDef;
+  surface: PageSurface;
   start: string;
   source?: SitePage;
   pages: SitePage[];
@@ -779,7 +787,9 @@ function StartingFrom({
 
       {template && (
         <span className="block h-[92px] w-full">
-          <TemplateThumb slots={template.slots.map((s) => s.type)} />
+          <TemplateThumb
+            slots={templateSlots(template, surface).map((s) => s.type)}
+          />
         </span>
       )}
 

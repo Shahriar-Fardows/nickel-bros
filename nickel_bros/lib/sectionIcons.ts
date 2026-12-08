@@ -3,6 +3,9 @@ import {
   BarChart3,
   Columns2,
   GalleryHorizontalEnd,
+  Images,
+  Mail,
+  Search,
   Image,
   LayoutGrid,
   Link2,
@@ -46,6 +49,10 @@ export const SECTION_ICONS: Record<
   links: Link2,
   statement: Quote,
   map: Map,
+  search: Search,
+  grid: LayoutGrid,
+  form: Mail,
+  gallery: Images,
   richtext: Type,
 
   /* The two globals draw nothing of their own, so they are named here

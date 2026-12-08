@@ -5,6 +5,7 @@ import {
   PageSectionData,
   SectionItem,
   blankItem,
+  derivedData,
   repeaterField,
   sampleSection,
   sectionDef,
@@ -105,7 +106,13 @@ export function useEditorState(initial: PageSectionData[]) {
             ? {
                 ...section,
                 sample: false,
-                data: { ...section.data, [field]: value },
+                data: {
+                  ...section.data,
+                  [field]: value,
+                  /* Some choices carry their own consequences; the schema
+                     says which, so the state hook stays general. */
+                  ...derivedData(section.type, section.data, field, value),
+                },
               }
             : section
         )

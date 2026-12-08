@@ -3,7 +3,8 @@
 import React from "react";
 import { ArrowRight, Check, ChevronDown, Download } from "lucide-react";
 import { fileUrl } from "@/lib/api";
-import { FileRef } from "@/lib/types";
+import { FileRef, House, Project } from "@/lib/types";
+import { ItemRecord } from "@/lib/itemPreview";
 import { LinkValue, PageSectionData } from "@/lib/sections";
 import { ICONS, IconValue, isUploadedIcon } from "@/lib/icons";
 import { projectsByIds, useProjects } from "@/lib/portfolio";
@@ -65,6 +66,11 @@ interface SectionProps {
   data: Record<string, unknown>;
   /** Which repeater row the panel has open, if this section is selected. */
   activeItem?: number | null;
+  /**
+   * The record an item template is being previewed with. Only item-scoped
+   * sections read it; everything else is page content and ignores it.
+   */
+  record?: ItemRecord | null;
 }
 
 /** Section headings use the brand display face, like the rest of the site. */
@@ -1223,6 +1229,703 @@ function MapCoverage({ data, activeItem = null }: SectionProps) {
   );
 }
 
+/* ------------------------------------------------------------------ */
+/* Collection sections                                                 */
+/* ------------------------------------------------------------------ */
+
+/**
+ * The Homes for Sale screen: a search bar, a column of cards, a map.
+ *
+ * Nothing here is page content — every card stands for a record in
+ * Residential Listing. The preview draws placeholders at the real
+ * proportions rather than real listings, because what the admin is judging
+ * is the shape of the page and which controls it offers.
+ */
+function ListingsSearch({ data }: SectionProps) {
+  const filters = Array.isArray(data.filters) ? (data.filters as string[]) : [];
+  const bands = rows(data.bands);
+  const showMap = data.showMap !== false;
+  const label = (key: string, fallback: string) =>
+    filters.includes(key) ? fallback : null;
+
+  const chips = [
+    label("region", "Region"),
+    label("price", "Price"),
+    label("bedrooms", "Bedrooms"),
+    label("advanced", "Advanced Filter"),
+    label("sqft", "Square footage"),
+    label("year", "Year built"),
+  ].filter(Boolean) as string[];
+
+  return (
+    <section className="bg-white px-4 py-5 @2xl/page:px-6">
+      {(filters.includes("keyword") || chips.length > 0) && (
+        <div className="flex flex-wrap items-center gap-2">
+          {filters.includes("keyword") && (
+            <span className="min-w-[140px] flex-1 rounded-full border border-slate-200 px-3 py-1.5 text-[11px] text-slate-400">
+              Type Keyword
+            </span>
+          )}
+          {chips.map((chip) => (
+            <span
+              key={chip}
+              className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-semibold ${
+                chip === "Advanced Filter"
+                  ? "bg-[#141b2d] text-white"
+                  : "border border-slate-200 text-slate-600"
+              }`}
+            >
+              {chip}
+              <ChevronDown className="h-3 w-3" />
+            </span>
+          ))}
+        </div>
+      )}
+
+      <div className="mt-4 flex items-center justify-between">
+        <span className="text-xs font-bold text-slate-800">
+          Results: every home for sale
+        </span>
+        <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 px-3 py-1 text-[11px] text-slate-600">
+          Sort By: {sortLabel(str(data.sort))}
+          <ChevronDown className="h-3 w-3" />
+        </span>
+      </div>
+
+      <div
+        className={`mt-3 grid gap-3 ${showMap ? "@2xl/page:grid-cols-2" : ""}`}
+      >
+        <div className="space-y-2">
+          {[0, 1, 2].map((i) => (
+            <div
+              key={i}
+              className="flex gap-2.5 rounded-lg border border-slate-200 p-2"
+            >
+              <span className="h-14 w-20 shrink-0 rounded bg-slate-200" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[11px] font-bold text-slate-800">
+                  Listing Name
+                </span>
+                <span className="block text-[11px] text-slate-500">
+                  $120,000
+                </span>
+                <span className="mt-1 flex items-center gap-1.5">
+                  {data.showNew !== false && i < 2 && (
+                    <span className="rounded bg-[#141b2d] px-1.5 py-0.5 text-[9px] font-bold text-white">
+                      New
+                    </span>
+                  )}
+                  {data.showPdf !== false && (
+                    <span className="rounded border border-slate-200 px-1.5 py-0.5 text-[9px] font-semibold text-slate-600">
+                      PDF
+                    </span>
+                  )}
+                  <span className="rounded bg-[#fca311] px-2 py-0.5 text-[9px] font-bold text-slate-900">
+                    {str(data.viewLabel) || "View"}
+                  </span>
+                </span>
+              </span>
+            </div>
+          ))}
+
+          {data.showBulkPrint !== false && (
+            <span className="block rounded-lg bg-[#fca311] py-2 text-center text-[11px] font-bold text-slate-900">
+              Bulk Print Listing
+            </span>
+          )}
+        </div>
+
+        {showMap && (
+          <div className="relative min-h-[180px] overflow-hidden rounded-lg bg-[#e8eef3]">
+            {bands.length > 0 && (
+              <span className="absolute left-2 top-2 flex flex-wrap gap-1.5 rounded-full bg-white/90 px-2 py-1">
+                {bands.map((band, i) => (
+                  <span
+                    key={i}
+                    className="inline-flex items-center gap-1 text-[9px] font-semibold text-slate-700"
+                  >
+                    <span
+                      className="h-2 w-2 rounded-full ring-1 ring-black/10"
+                      style={{ background: bandColour(str(band.colour)) }}
+                    />
+                    {str(band.label)}
+                  </span>
+                ))}
+              </span>
+            )}
+            <span className="absolute inset-0 flex items-center justify-center text-[11px] font-semibold text-slate-400">
+              Map of every listing
+            </span>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+const bandColour = (value: string) =>
+  value === "amber" ? AMBER : value === "ink" ? "#141b2d" : "#f1f5f9";
+
+const sortLabel = (value: string) =>
+  value === "price_asc"
+    ? "Price — low to high"
+    : value === "price_desc"
+      ? "Price — high to low"
+      : value === "beds"
+        ? "Most bedrooms"
+        : "Newest";
+
+/** The portfolio grid: one card per project, filtered by industry. */
+function ProjectGrid({ data }: SectionProps) {
+  const columns =
+    str(data.layout) === "list"
+      ? "grid-cols-1"
+      : str(data.layout) === "three"
+        ? "@2xl/page:grid-cols-3"
+        : "@md/page:grid-cols-2";
+  const perPage = str(data.perPage);
+  const cards = perPage === "all" ? 6 : Number(perPage) || 6;
+
+  return (
+    <section className="px-6 py-10 @2xl/page:px-10" style={{ background: INK }}>
+      {data.showIndustry !== false && (
+        <div className="mb-5 flex flex-wrap items-center gap-2">
+          <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/40">
+            {str(data.filterLabel) || "FILTER BY"}
+          </span>
+          {[
+            data.showAll !== false ? "All Projects" : null,
+            "Mining & Forestry",
+            "Energy",
+            "Marine",
+            "Infrastructure",
+          ]
+            .filter(Boolean)
+            .map((name, i) => (
+              <span
+                key={name as string}
+                className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                  i === 0
+                    ? "bg-[#fca311] text-slate-900"
+                    : "border border-white/15 text-white/60"
+                }`}
+              >
+                {name}
+              </span>
+            ))}
+        </div>
+      )}
+
+      <div className={`grid gap-4 ${columns}`}>
+        {Array.from({ length: Math.min(cards, 6) }).map((_, i) => (
+          <article key={i} className="overflow-hidden rounded-sm bg-[#161a22]">
+            <span className="block aspect-16/10 w-full bg-white/10" />
+            <div className="space-y-2 p-4">
+              <span className="block text-[9px] font-bold uppercase tracking-[0.16em] text-white/35">
+                Client | Location | Year
+              </span>
+              <Display className="text-lg font-extrabold text-white">
+                Project name
+              </Display>
+              {data.showSolution !== false && (
+                <>
+                  <span className="block text-[9px] font-bold uppercase tracking-[0.16em] text-[#fca311]">
+                    Solution
+                  </span>
+                  <p className="text-[11px] leading-relaxed text-white/55">
+                    The one-line summary written on the project in Industrial
+                    Portfolio.
+                  </p>
+                </>
+              )}
+              <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#fca311]">
+                {str(data.linkText) || "READ MORE"}
+                <ArrowRight className="h-3 w-3" />
+              </span>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Form                                                                */
+/* ------------------------------------------------------------------ */
+
+function ContactForm({ data, activeItem = null }: SectionProps) {
+  const fields = rows(data.formFields);
+  const dark = str(data.background) === "ink";
+  const split = str(data.columns) !== "stacked";
+
+  return (
+    <section
+      className={`px-6 py-10 @2xl/page:px-10 @2xl/page:py-14 ${
+        dark ? "" : "bg-white"
+      }`}
+      style={dark ? { background: "#141b2d" } : undefined}
+    >
+      <div className={`grid gap-8 ${split ? "@2xl/page:grid-cols-2" : ""}`}>
+        <div>
+          <span
+            className={`block text-[10px] font-bold uppercase tracking-[0.18em] ${
+              dark ? "text-white/45" : "text-slate-400"
+            }`}
+          >
+            {str(data.eyebrow)}
+          </span>
+          <Display
+            className={`mt-2 text-3xl font-extrabold @2xl/page:text-4xl ${
+              dark ? "text-white" : "text-slate-900"
+            }`}
+          >
+            {str(data.heading) || "Untitled heading"}
+          </Display>
+          <p
+            className={`mt-3 max-w-[46ch] text-sm leading-relaxed ${
+              dark ? "text-white/60" : "text-slate-600"
+            }`}
+          >
+            {str(data.intro)}
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 gap-x-4 gap-y-5">
+          {fields.map((field, index) => (
+            <label
+              key={index}
+              className={`block ${
+                str(field.width) === "full" ? "col-span-2" : "col-span-1"
+              } ${itemOutline(index, activeItem)}`}
+            >
+              <span
+                className={`block text-[10px] font-bold uppercase tracking-wide ${
+                  dark ? "text-white/50" : "text-slate-500"
+                }`}
+              >
+                {str(field.label) || "Untitled field"}
+                {field.required ? " *" : ""}
+              </span>
+              <span
+                className={`mt-1.5 flex items-center justify-between border-b pb-1.5 text-[11px] ${
+                  dark
+                    ? "border-white/20 text-white/35"
+                    : "border-slate-200 text-slate-400"
+                } ${str(field.type) === "long" ? "pb-8" : ""}`}
+              >
+                <span>{fieldHint(str(field.type), field)}</span>
+                {str(field.type) === "dropdown" && (
+                  <ChevronDown className="h-3 w-3" />
+                )}
+              </span>
+            </label>
+          ))}
+
+          <span className="col-span-2">
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full px-5 py-2 text-[11px] font-bold ${
+                dark ? "bg-[#fca311] text-slate-900" : "bg-[#141b2d] text-white"
+              }`}
+            >
+              {str(data.submitLabel) || "Send Message"}
+              <ArrowRight className="h-3 w-3" />
+            </span>
+          </span>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const fieldHint = (type: string, field: Record<string, unknown>) => {
+  if (type === "dropdown") {
+    const first = rows(field.options)[0];
+    return first ? str(first.label) : "Choose one";
+  }
+  if (type === "checkboxes") return "Tick what applies";
+  if (type === "file") return "Attach a file";
+  if (type === "long") return "";
+  return "";
+};
+
+/* ------------------------------------------------------------------ */
+/* Item template sections                                              */
+/* ------------------------------------------------------------------ */
+
+/**
+ * The violet outline around content the record supplies.
+ *
+ * A different colour from section selection (amber) and from the open row
+ * (blue), because it answers a different question: not "what am I editing"
+ * but "what can I not edit here".
+ */
+function Linked({
+  children,
+  className = "",
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <span
+      className={`block rounded-[3px] outline-1 outline-dashed outline-offset-2 outline-violet-400/70 ${className}`}
+    >
+      {children}
+    </span>
+  );
+}
+
+function ProjectHero({ data, record }: SectionProps) {
+  const project = record?.kind === "project" ? (record.raw as Project) : null;
+  const overlay = typeof data.overlay === "number" ? data.overlay : 45;
+  const cover = project?.heroImage ?? project?.thumbnail ?? null;
+  const details = project
+    ? [project.client, project.location, project.year ? String(project.year) : ""]
+        .filter(Boolean)
+        .join(" | ")
+    : "";
+
+  return (
+    <section className="relative isolate overflow-hidden" style={{ background: INK }}>
+      {cover?.url ? (
+        /* eslint-disable-next-line @next/next/no-img-element */
+        <img
+          src={fileUrl(cover.url)}
+          alt=""
+          className="absolute inset-0 -z-10 h-full w-full object-cover"
+        />
+      ) : null}
+      <div
+        className="absolute inset-0 -z-10 bg-black"
+        style={{ opacity: overlay / 100 }}
+      />
+
+      <div className="space-y-3 px-6 py-16 @2xl/page:px-10 @2xl/page:py-24">
+        {data.showSector !== false && (
+          <Linked className="w-fit">
+            <span className="block px-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[#fca311]">
+              {project?.sector || "Sector"}
+            </span>
+          </Linked>
+        )}
+
+        <Linked className="w-fit">
+          <Display className="px-1 text-4xl font-extrabold text-white @2xl/page:text-5xl">
+            {project ? localText(project.title) : "Project title"}
+          </Display>
+        </Linked>
+
+        {data.showDetails !== false && (
+          <Linked className="w-fit">
+            <span className="block px-1 text-[11px] font-semibold text-white/65">
+              {details || "Client | Location | Years"}
+            </span>
+          </Linked>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function ProjectChallenge({ data, record }: SectionProps) {
+  const project = record?.kind === "project" ? (record.raw as Project) : null;
+
+  const card = (
+    label: string,
+    body: string,
+    tone: "ink" | "amber"
+  ) => (
+    <div
+      className="space-y-3 p-6 @2xl/page:p-8"
+      style={{ background: tone === "amber" ? AMBER : "#161a22" }}
+    >
+      <Display
+        className={`text-2xl font-extrabold ${
+          tone === "amber" ? "text-slate-900" : "text-white"
+        }`}
+      >
+        {label}
+      </Display>
+      <Linked>
+        <p
+          className={`px-1 text-[13px] leading-relaxed ${
+            tone === "amber" ? "text-slate-900/75" : "text-white/60"
+          }`}
+        >
+          {body || "Written on the project, in Industrial Portfolio."}
+        </p>
+      </Linked>
+    </div>
+  );
+
+  return (
+    <section
+      className="grid gap-px @md/page:grid-cols-2"
+      style={{ background: INK }}
+    >
+      {card(
+        str(data.challengeLabel) || "The Challenge",
+        plainText(localText(project?.challenge)),
+        "ink"
+      )}
+      {card(
+        str(data.solutionLabel) || "The Solution",
+        plainText(localText(project?.solution)),
+        "amber"
+      )}
+    </section>
+  );
+}
+
+function ProjectStats({ data, record }: SectionProps) {
+  const project = record?.kind === "project" ? (record.raw as Project) : null;
+  const stats = project?.stats?.length
+    ? project.stats
+    : [
+        { value: "—", label: { en: "Stat" } },
+        { value: "—", label: { en: "Stat" } },
+        { value: "—", label: { en: "Stat" } },
+      ];
+  const amber = str(data.background) === "amber";
+
+  return (
+    <Linked>
+      <section
+        className="grid grid-cols-2 gap-px @2xl/page:grid-cols-4"
+        style={{ background: amber ? "#e8950c" : "#23272f" }}
+      >
+        {stats.map((stat, i) => (
+          <div
+            key={i}
+            className="px-5 py-6"
+            style={{ background: amber ? AMBER : INK }}
+          >
+            <Display
+              className={`text-2xl font-extrabold ${
+                amber ? "text-slate-900" : "text-white"
+              }`}
+            >
+              {stat.value}
+            </Display>
+            <span
+              className={`mt-1 block text-[9px] font-bold uppercase tracking-[0.16em] ${
+                amber ? "text-slate-900/55" : "text-white/40"
+              }`}
+            >
+              {localText(stat.label)}
+            </span>
+          </div>
+        ))}
+      </section>
+    </Linked>
+  );
+}
+
+function ProjectGallery({ data, record }: SectionProps) {
+  const project = record?.kind === "project" ? (record.raw as Project) : null;
+  const photos = project?.gallery ?? [];
+  const cols = str(data.columns) === "three" ? "@md/page:grid-cols-3" : "@md/page:grid-cols-2";
+
+  return (
+    <section className="px-1 py-1" style={{ background: INK }}>
+      <Linked>
+        <span className={`grid gap-1 ${cols}`}>
+          {(photos.length ? photos.slice(0, 6) : [null, null]).map((photo, i) => (
+            <span key={i} className="block aspect-4/3 w-full bg-white/10">
+              {photo?.url ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={fileUrl(photo.url)}
+                  alt={photo.alt ?? ""}
+                  className="h-full w-full object-cover"
+                />
+              ) : null}
+            </span>
+          ))}
+        </span>
+      </Linked>
+    </section>
+  );
+}
+
+function HomeSummary({ data, record }: SectionProps) {
+  const house = record?.kind === "house" ? (record.raw as House) : null;
+  const photos = house?.gallery ?? [];
+
+  return (
+    <section style={{ background: INK }}>
+      <Linked>
+        <span className="grid grid-cols-4 gap-1">
+          <span className="col-span-2 row-span-2 block aspect-4/3 bg-white/10">
+            {photos[0]?.url ? (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={fileUrl(photos[0].url)}
+                alt=""
+                className="h-full w-full object-cover"
+              />
+            ) : null}
+          </span>
+          {[1, 2, 3, 4].map((i) => (
+            <span key={i} className="block aspect-4/3 bg-white/10">
+              {photos[i]?.url ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={fileUrl(photos[i].url)}
+                  alt=""
+                  className="h-full w-full object-cover"
+                />
+              ) : null}
+            </span>
+          ))}
+        </span>
+      </Linked>
+
+      <div className="grid gap-6 px-6 py-8 @2xl/page:grid-cols-2 @2xl/page:px-10">
+        <div className="space-y-3">
+          <Linked className="w-fit">
+            <Display className="px-1 text-3xl font-extrabold text-white">
+              {house ? localText(house.title) : "Listing name"}
+            </Display>
+          </Linked>
+          <Linked>
+            <p className="px-1 text-[13px] leading-relaxed text-white/60">
+              {plainText(localText(house?.excerpt)) ||
+                "The summary written on the listing."}
+            </p>
+          </Linked>
+          <Linked>
+            <span className="grid grid-cols-2 gap-3 px-1 pt-2">
+              {["Reference", "Square footage", "Region", "Listing status"].map(
+                (label) => (
+                  <span key={label} className="block">
+                    <span className="block text-[9px] font-bold uppercase tracking-[0.14em] text-white/35">
+                      {label}
+                    </span>
+                    <span className="block text-xs font-semibold text-white/80">
+                      —
+                    </span>
+                  </span>
+                )
+              )}
+            </span>
+          </Linked>
+        </div>
+
+        <div className="space-y-3">
+          <span className="block text-[9px] font-bold uppercase tracking-[0.16em] text-white/35">
+            Asking price
+          </span>
+          <Linked className="w-fit">
+            <Display className="px-1 text-4xl font-extrabold text-[#fca311]">
+              {house
+                ? new Intl.NumberFormat("en-CA", {
+                    style: "currency",
+                    currency: house.currency || "CAD",
+                    maximumFractionDigits: 0,
+                  }).format(house.price ?? 0)
+                : "$—"}
+            </Display>
+          </Linked>
+          <p className="text-[11px] leading-relaxed text-white/55">
+            {str(data.priceNote)}
+          </p>
+
+          <ActionButton
+            label={linkLabel(data.mainButton) || "Download Purchase Offer Form"}
+            action={link(data.mainButton)}
+          />
+
+          {data.showPrint !== false && (
+            <span className="block rounded-sm bg-white/10 py-2 text-center text-[11px] font-bold text-white">
+              Print Listing
+            </span>
+          )}
+          {data.showContact !== false && (
+            <span className="block text-center text-[11px] font-semibold text-white/60 underline underline-offset-2">
+              Contact Us
+            </span>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const linkLabel = (value: unknown) =>
+  value && typeof value === "object" && "label" in (value as Record<string, unknown>)
+    ? str((value as Record<string, unknown>).label)
+    : "";
+
+function HomeVideo({ data, record }: SectionProps) {
+  const house = record?.kind === "house" ? (record.raw as House) : null;
+  if (data.hideWhenEmpty !== false && record && !house?.videoUrl) return null;
+
+  return (
+    <section className="px-6 py-10 @2xl/page:px-10" style={{ background: INK }}>
+      <Display className="text-2xl font-extrabold text-white">
+        {str(data.heading) || "House Video"}
+      </Display>
+      <Linked className="mt-4">
+        <span className="flex aspect-16/9 w-full items-center justify-center bg-white/10 text-[11px] font-semibold text-white/40">
+          {house?.videoUrl || "No video on this home"}
+        </span>
+      </Linked>
+    </section>
+  );
+}
+
+function HomeAbout({ data, record }: SectionProps) {
+  const house = record?.kind === "house" ? (record.raw as House) : null;
+
+  return (
+    <section className="px-6 py-10 @2xl/page:px-10" style={{ background: INK }}>
+      <Display className="text-2xl font-extrabold text-white">
+        {str(data.heading) || "About The Home"}
+      </Display>
+      <Linked className="mt-4">
+        <div
+          className="max-w-[70ch] px-1 text-[13px] leading-relaxed text-white/60 [&_a]:text-[#fca311]"
+          dangerouslySetInnerHTML={{
+            __html:
+              localText(house?.description) ||
+              "<p>The description written on the listing.</p>",
+          }}
+        />
+      </Linked>
+    </section>
+  );
+}
+
+function HomeLocation({ data, record }: SectionProps) {
+  const house = record?.kind === "house" ? (record.raw as House) : null;
+  const where = [house?.currentLocation?.city, house?.currentLocation?.province]
+    .filter(Boolean)
+    .join(", ");
+
+  return (
+    <section className="px-6 py-10 @2xl/page:px-10" style={{ background: INK }}>
+      <Display className="text-2xl font-extrabold text-white">
+        {str(data.heading) || "Home Location"}
+      </Display>
+      <Linked className="mt-3 w-fit">
+        <span className="block px-1 text-[13px] text-white/65">
+          {where || "Where the house stands today"}
+        </span>
+      </Linked>
+      {data.showMap !== false && (
+        <span className="mt-4 flex aspect-21/9 w-full items-center justify-center rounded-sm bg-[#e8eef3] text-[11px] font-semibold text-slate-400">
+          Map
+        </span>
+      )}
+    </section>
+  );
+}
+
+const plainText = (html: string) =>
+  html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+
 const RENDERERS: Record<string, React.ComponentType<SectionProps>> = {
   hero: Hero,
   text_image: TextImage,
@@ -1240,6 +1943,21 @@ const RENDERERS: Record<string, React.ComponentType<SectionProps>> = {
   tag_list: TagList,
   split_cta: SplitCta,
   rich_text: RichTextBlock,
+  contact_form: ContactForm,
+
+  listings_search: ListingsSearch,
+  project_grid: ProjectGrid,
+  project_hero: ProjectHero,
+  project_challenge: ProjectChallenge,
+  project_stats: ProjectStats,
+  project_gallery: ProjectGallery,
+  home_summary: HomeSummary,
+  home_video: HomeVideo,
+  home_about: HomeAbout,
+  home_location: HomeLocation,
+  /* Same band as the ordinary CTA; the extra setting is editor-side. */
+  item_cta: CtaBanner,
+
   header: SiteHeader,
   footer: SiteFooter,
 };
@@ -1247,9 +1965,11 @@ const RENDERERS: Record<string, React.ComponentType<SectionProps>> = {
 export default function SectionRenderer({
   section,
   activeItem = null,
+  record = null,
 }: {
   section: PageSectionData;
   activeItem?: number | null;
+  record?: ItemRecord | null;
 }) {
   const Component = RENDERERS[section.type];
 
@@ -1261,5 +1981,7 @@ export default function SectionRenderer({
     );
   }
 
-  return <Component data={section.data} activeItem={activeItem} />;
+  return (
+    <Component data={section.data} activeItem={activeItem} record={record} />
+  );
 }

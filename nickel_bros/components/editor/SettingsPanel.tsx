@@ -12,6 +12,7 @@ import {
   Globe,
   Info,
   Link2,
+  Lock,
   Loader2,
   Pencil,
   Plus,
@@ -74,11 +75,23 @@ export default function SettingsPanel({
   scopeNote,
   activeGroup,
   extra,
+  linked,
+  linkSource,
+  notice,
+  badge,
 }: {
   def: SectionDef;
   section: PageSectionData;
   onChange: (field: string, value: unknown) => void;
   onRemove: () => void;
+  /** The previewed record's value for each of this section's linked fields. */
+  linked?: Record<string, string> | null;
+  /** Where linked content is edited, named as the admin knows it. */
+  linkSource?: { label: string; href: string };
+  /** An amber warning above the fields, e.g. "this reaches every item page". */
+  notice?: string;
+  /** A word for the panel header: Linked, Form, Collection. */
+  badge?: string;
   /** Opens the portfolio picker, which the section tree can open too. */
   onPickProjects: () => void;
   /** Shown above the fields on a global, saying how far an edit reaches. */
@@ -136,6 +149,10 @@ export default function SettingsPanel({
       scopeNote={scopeNote}
       activeGroup={activeGroup}
       extra={extra}
+      linked={linked}
+      linkSource={linkSource}
+      notice={notice}
+      badge={badge}
     />
   );
 }
@@ -159,11 +176,19 @@ function SectionBody({
   scopeNote,
   activeGroup,
   extra,
+  linked,
+  linkSource,
+  notice,
+  badge,
 }: {
   def: SectionDef;
   section: PageSectionData;
   onChange: (field: string, value: unknown) => void;
   onRemove: () => void;
+  linked?: Record<string, string> | null;
+  linkSource?: { label: string; href: string };
+  notice?: string;
+  badge?: string;
   onOpenItem: (index: number | null) => void;
   onAddItem: () => void;
   onRemoveItem: (index: number) => void;
@@ -175,7 +200,11 @@ function SectionBody({
   activeGroup?: string | null;
   extra?: React.ReactNode;
 }) {
-  const groups = fieldGroups(def);
+  const [tab, setTab] = useState(def.tabs?.[0]?.id ?? "");
+  /* With tabs, each one is its own panel, grouping only what it holds. */
+  const groups = groupFields(
+    def.tabs ? def.fields.filter((f) => f.tab === tab) : def.fields
+  );
   /* Groups marked `collapsedByDefault` start closed; the rest start open. */
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(
@@ -197,12 +226,37 @@ function SectionBody({
             {scopeNote ?? `Section · ${def.description}`}
           </p>
         </div>
-        {banner && (
+        {banner ? (
           <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-500">
             Global
           </span>
-        )}
+        ) : badge ? (
+          <span className="inline-flex shrink-0 items-center gap-1 rounded bg-violet-50 px-1.5 py-0.5 text-[10px] font-bold text-violet-700 ring-1 ring-violet-200">
+            <Link2 className="h-2.5 w-2.5" />
+            {badge}
+          </span>
+        ) : null}
       </div>
+
+      {def.tabs && (
+        <div className="flex shrink-0 border-b border-slate-200/80">
+          {def.tabs.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id)}
+              aria-pressed={tab === t.id}
+              className={`flex-1 px-2 py-2 text-[11px] font-bold transition-colors cursor-pointer ${
+                tab === t.id
+                  ? "border-b-2 border-[#fca311] text-slate-900"
+                  : "text-slate-500 hover:text-slate-800"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="flex-1 overflow-y-auto custom-scrollbar">
         {/*
@@ -216,9 +270,27 @@ function SectionBody({
           </p>
         )}
 
+        {/*
+          Said before the fields rather than after the save: a section of an
+          item template reaches every record that uses it, and the panel
+          looks exactly like the one that reaches a single page.
+        */}
+        {notice && (
+          <p className="m-3 flex items-start gap-2 rounded-[5px] border-l-2 border-l-amber-400 border-y border-r border-amber-200/70 bg-amber-50/70 px-3 py-2.5 text-[11px] leading-snug text-amber-900">
+            <Info className="mt-px h-3.5 w-3.5 shrink-0 text-amber-500" />
+            <span>{notice}</span>
+          </p>
+        )}
+
         {extra}
 
-        {groups.map((group) => (
+        {groups.map((group) => {
+          /* A group holding linked fields explains itself once, at the top,
+             and offers the way out to where those fields are edited. */
+          const linkedGroup =
+            group.fields.some((f) => f.kind === "linked") && linkSource;
+
+          return (
           <Group
             key={group.name}
             name={group.name}
@@ -230,8 +302,26 @@ function SectionBody({
             }
             active={group.name === activeGroup}
           >
+            {linkedGroup && (
+              <p className="flex items-start gap-2 rounded-[5px] border border-violet-200 bg-violet-50/70 px-2.5 py-2 text-[11px] leading-snug text-violet-900">
+                <Link2 className="mt-px h-3.5 w-3.5 shrink-0 text-violet-500" />
+                <span>
+                  {linked
+                    ? `These fill in from each record. Edit them in ${linkSource.label}, not here.`
+                    : `These fill in from each record. Pick one at the top to see it here, or edit them in ${linkSource.label}.`}
+                </span>
+              </p>
+            )}
+
             {group.fields.filter((f) => visible(f, section.data)).map((field) =>
-              field.kind === "portfolio" ? (
+              field.kind === "linked" ? (
+                <LinkedField
+                  key={field.name}
+                  field={field}
+                  value={linked?.[field.name]}
+                  noRecord={!linked}
+                />
+              ) : field.kind === "portfolio" ? (
                 <PortfolioField
                   key={field.name}
                   field={field}
@@ -288,8 +378,19 @@ function SectionBody({
                 />
               )
             )}
+            {linkedGroup && (
+              <a
+                href={linkSource.href}
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-[5px] border border-violet-200 bg-white px-3 py-2 text-[11px] font-bold text-violet-700 transition-colors hover:bg-violet-50"
+              >
+                <Pencil className="h-3 w-3" />
+                <span>Edit this one in {linkSource.label}</span>
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            )}
           </Group>
-        ))}
+          );
+        })}
       </div>
 
       {!banner && (
@@ -615,6 +716,30 @@ function Field({
         </div>
       );
 
+    case "email":
+      return (
+        <label className="block">
+          <span className={LABEL}>{field.label}</span>
+          <input
+            type="email"
+            value={text}
+            placeholder={field.placeholder}
+            onChange={(e) => onChange(e.target.value)}
+            className={INPUT}
+          />
+          <Help field={field} />
+        </label>
+      );
+
+    case "chips":
+      return (
+        <ChipsField
+          field={field}
+          value={Array.isArray(value) ? (value as string[]) : []}
+          onChange={onChange}
+        />
+      );
+
     case "toggle":
       return (
         <ToggleField
@@ -663,7 +788,11 @@ function Field({
                     type="button"
                     onClick={() => onChange(option.value)}
                     aria-pressed={active}
-                    className={`inline-flex items-center justify-center gap-1.5 rounded-[4px] px-2 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                    className={`inline-flex items-center justify-center gap-1.5 rounded-[4px] px-1.5 py-1.5 font-semibold transition-colors cursor-pointer ${
+                      /* Three across a 300px panel is tight; a step down
+                         in size keeps the third label whole. */
+                      field.options!.length > 2 ? "text-[11px]" : "text-xs"
+                    } ${
                       active
                         ? "bg-white text-slate-900 shadow-2xs"
                         : "text-slate-500 hover:text-slate-800"
@@ -1896,4 +2025,107 @@ function rowSubtitle(
     if (typeof value === "string" && value.trim()) return value.split("\n")[0];
   }
   return "";
+}
+
+/**
+ * A field the record fills in.
+ *
+ * Shown rather than hidden, and locked rather than editable: the admin has
+ * to be able to see that the heading on this page is the project's title,
+ * or they will go looking for the field that sets it. The chip names the
+ * record field it comes from, in the words the portfolio screen uses.
+ */
+function LinkedField({
+  field,
+  value,
+  noRecord,
+}: {
+  field: FieldDef;
+  value?: string;
+  /** Nothing is being previewed, so an empty slot is not a missing value. */
+  noRecord?: boolean;
+}) {
+  return (
+    <div>
+      <span className="mb-1.5 flex items-baseline justify-between gap-2">
+        <span className={`${LABEL} mb-0`}>{field.label}</span>
+        {field.linkedFrom && (
+          <span className="inline-flex shrink-0 items-center gap-1 text-[10px] font-bold text-violet-600">
+            <Link2 className="h-2.5 w-2.5" />
+            {field.linkedFrom}
+          </span>
+        )}
+      </span>
+
+      <p className="flex items-center gap-2 rounded-[5px] border border-dashed border-violet-200 bg-violet-50/50 px-3 py-2">
+        <Lock className="h-3 w-3 shrink-0 text-violet-400" aria-hidden />
+        <span className="min-w-0 flex-1 truncate text-[13px] text-slate-700">
+          {value?.trim() ? (
+            value
+          ) : (
+            <span className="text-slate-400">
+              {noRecord ? "Shown once you preview a record" : "Not set on the previewed record"}
+            </span>
+          )}
+        </span>
+      </p>
+    </div>
+  );
+}
+
+/**
+ * A set of on/off choices, as pills.
+ *
+ * Switches would be truer to what each one does, but seven stacked switches
+ * is a screenful for one decision; the row of pills is also a readable
+ * picture of the search bar it builds.
+ */
+function ChipsField({
+  field,
+  value,
+  onChange,
+}: {
+  field: FieldDef;
+  value: string[];
+  onChange: (value: string[]) => void;
+}) {
+  return (
+    <div>
+      <span className={LABEL}>{field.label}</span>
+      {field.help && (
+        <span className="-mt-1 mb-1.5 block text-[11px] leading-snug text-slate-500">
+          {field.help}
+        </span>
+      )}
+
+      <div className="flex flex-wrap gap-1.5">
+        {field.options?.map((option) => {
+          const on = value.includes(option.value);
+          return (
+            <button
+              key={option.value}
+              type="button"
+              role="switch"
+              aria-checked={on}
+              onClick={() =>
+                onChange(
+                  on
+                    ? value.filter((v) => v !== option.value)
+                    : [...value, option.value]
+                )
+              }
+              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
+                on
+                  ? "border-sky-300 bg-sky-50 text-sky-800"
+                  : "border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:text-slate-700"
+              }`}
+            >
+              {on && <Check className="h-2.5 w-2.5 stroke-[3]" />}
+              <span>{option.label}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
 }

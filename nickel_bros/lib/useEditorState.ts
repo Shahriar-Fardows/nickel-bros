@@ -92,12 +92,21 @@ export function useEditorState(initial: PageSectionData[]) {
   /* Section operations                                                 */
   /* ---------------------------------------------------------------- */
 
+  /*
+   * Any edit clears `sample`: a section the admin has typed into is theirs
+   * now, whatever it started as, and that is what the "n of m edited"
+   * count on a template page is counting.
+   */
   const updateField = useCallback(
     (key: string, field: string, value: unknown) => {
       commit(
         sections.map((section) =>
           section.key === key
-            ? { ...section, data: { ...section.data, [field]: value } }
+            ? {
+                ...section,
+                sample: false,
+                data: { ...section.data, [field]: value },
+              }
             : section
         )
       );
@@ -220,7 +229,11 @@ export function useEditorState(initial: PageSectionData[]) {
       commit(
         sections.map((section) =>
           section.key === key
-            ? { ...section, data: { ...section.data, [field]: rows } }
+            ? {
+                ...section,
+                sample: false,
+                data: { ...section.data, [field]: rows },
+              }
             : section
         )
       );

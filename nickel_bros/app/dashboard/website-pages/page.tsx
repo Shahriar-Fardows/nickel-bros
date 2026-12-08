@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   ChevronDown,
   FileText,
@@ -15,6 +15,9 @@ import {
   Plus,
   Search,
   SlidersHorizontal,
+  CheckCircle2,
+  ExternalLink,
+  X,
 } from "lucide-react";
 import { fileUrl } from "@/lib/api";
 import { useCollection } from "@/lib/useCollection";
@@ -31,7 +34,7 @@ import {
   PageSurface,
   PageType,
   SitePage,
-  formatDate,
+  formatEdited,
   text as localText,
 } from "@/lib/types";
 
@@ -59,20 +62,52 @@ const TYPE_ICON: Record<PageType, React.ComponentType<{ className?: string }>> =
     global: Globe,
   };
 
+/*
+ * `useSearchParams` needs a Suspense boundary above it, so the screen is
+ * wrapped rather than reading the query string off `window` by hand.
+ */
 export default function WebsitePagesPage() {
+  return (
+    <Suspense fallback={null}>
+      <PagesScreen />
+    </Suspense>
+  );
+}
+
+function PagesScreen() {
   const {
     items: pages,
     loading,
     error,
   } = useCollection<SitePage>("/pages", { limit: 200, sort: "order path" });
 
-  const [activeSurface, setActiveSurface] = useState<PageSurface>("main");
+  /* Null until the admin picks a tab themselves: a page that has just been
+     published decides the tab until then, so the row they were sent here to
+     see is not behind one. */
+  const [surfaceChoice, setSurfaceChoice] = useState<PageSurface | null>(null);
   const [typeFilter, setTypeFilter] = useState<PageType | "all">("all");
   const [search, setSearch] = useState("");
   const [showTypes, setShowTypes] = useState(false);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [newPage, setNewPage] = useState(false);
   const router = useRouter();
+
+  /*
+   * The editor sends an admin back here after a page's first publish, with
+   * the id in the URL. The confirmation lives on this screen rather than in
+   * the editor because what it confirms is the thing this screen shows: the
+   * page is now a live row, in its group, with a link that works.
+   */
+  const params = useSearchParams();
+  const justPublishedId = params.get("published");
+  const [dismissed, setDismissed] = useState(false);
+  const justPublished =
+    !dismissed && justPublishedId
+      ? pages.find((page) => page._id === justPublishedId)
+      : undefined;
+
+  const activeSurface: PageSurface =
+    surfaceChoice ?? justPublished?.surface ?? "main";
 
   const typeRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -190,7 +225,7 @@ export default function WebsitePagesPage() {
             return (
               <button
                 key={key}
-                onClick={() => setActiveSurface(key)}
+                onClick={() => setSurfaceChoice(key)}
                 aria-pressed={active}
                 className={`flex shrink-0 items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition-all duration-200 cursor-pointer sm:text-sm ${
                   active
@@ -321,10 +356,17 @@ export default function WebsitePagesPage() {
                       {group.pages.map((page) => (
                         <tr
                           key={page._id}
-                          className="transition-colors duration-150 hover:bg-slate-50/60"
+                          className={`transition-colors duration-150 ${
+                            page._id === justPublishedId
+                              ? "bg-[#fffaf1]"
+                              : "hover:bg-slate-50/60"
+                          }`}
                         >
                           <td className="px-5 py-2.5">
-                            <PageIdentity page={page} />
+                            <PageIdentity
+                              page={page}
+                              isNew={page._id === justPublishedId}
+                            />
                           </td>
 
                           <td className="px-3 py-2.5">
@@ -341,7 +383,7 @@ export default function WebsitePagesPage() {
 
                           <td className="px-3 py-2.5">
                             <span className="block whitespace-nowrap text-sm font-normal tabular-nums text-slate-800">
-                              {formatDate(page.updatedAt)}
+                              {formatEdited(page.updatedAt)}
                             </span>
                             {editedBy(page) && (
                               <span className="block text-xs font-normal text-slate-500">
@@ -503,7 +545,7 @@ export default function WebsitePagesPage() {
 
                         <td className="px-3 py-2.5">
                           <span className="block whitespace-nowrap text-sm font-normal tabular-nums text-slate-800">
-                            {formatDate(page.updatedAt)}
+                            {formatEdited(page.updatedAt)}
                           </span>
                           {editedBy(page) && (
                             <span className="block text-xs font-normal text-slate-500">
@@ -557,6 +599,10 @@ export default function WebsitePagesPage() {
         </div>
       </div>
 
+      {justPublished && (
+        <LiveToast page={justPublished} onClose={() => setDismissed(true)} />
+      )}
+
       {/* Mounted only while open, so each visit starts with empty fields. */}
       {newPage && (
         <NewPageDialog
@@ -579,7 +625,14 @@ export default function WebsitePagesPage() {
 /* Cells                                                               */
 /* ------------------------------------------------------------------ */
 
-function PageIdentity({ page }: { page: SitePage }) {
+function PageIdentity({
+  page,
+  isNew = false,
+}: {
+  page: SitePage;
+  /** Just published from the editor: worth a mark until the next load. */
+  isNew?: boolean;
+}) {
   const image = page.thumbnail ?? page.heroImage;
 
   return (
@@ -598,8 +651,15 @@ function PageIdentity({ page }: { page: SitePage }) {
         ) : null}
       </span>
       <span className="min-w-0">
-        <span className="block truncate text-sm font-bold text-slate-900 transition-colors group-hover:text-[#fca311]">
-          {localText(page.title)}
+        <span className="flex items-center gap-1.5">
+          <span className="truncate text-sm font-bold text-slate-900 transition-colors group-hover:text-[#fca311]">
+            {localText(page.title)}
+          </span>
+          {isNew && (
+            <span className="shrink-0 rounded bg-[#fca311] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-900">
+              New
+            </span>
+          )}
         </span>
         <span className="block truncate font-mono text-xs font-normal text-slate-500">
           {page.path}
@@ -704,6 +764,65 @@ function RowActions({
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+/**
+ * "It is live", said once, where the page now is.
+ *
+ * Not a modal: the admin has already confirmed the publish a screen ago,
+ * and a second dialog would make them dismiss the same news twice. It sits
+ * over the table it is talking about, carries the live link, and goes when
+ * they close it or leave.
+ */
+function LiveToast({
+  page,
+  onClose,
+}: {
+  page: SitePage;
+  onClose: () => void;
+}) {
+  const where =
+    page.visibility?.showInHeader !== false
+      ? `Listed in the ${
+          page.surface === "residential" ? "Residential" : "Industrial"
+        } header`
+      : "Reachable by its link";
+
+  return (
+    <div
+      role="status"
+      className="fixed right-5 top-5 z-50 flex max-w-[360px] items-start gap-2.5 rounded-xl border border-slate-700 bg-[#141b2d] px-3.5 py-3 shadow-2xl animate-in fade-in slide-in-from-top-2 duration-200"
+    >
+      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+
+      <div className="min-w-0 flex-1">
+        <p className="text-xs font-bold text-white">
+          {localText(page.title)} is live
+        </p>
+        <p className="mt-0.5 text-[11px] font-normal leading-snug text-gray-400">
+          {where}. {page.path}
+        </p>
+        <a
+          href={page.path}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-bold text-[#fca311] transition-colors hover:text-[#ffb940]"
+        >
+          <span>View page</span>
+          <ExternalLink className="h-3 w-3" />
+        </a>
+      </div>
+
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label="Dismiss"
+        className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-gray-400 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
+      >
+        <X className="h-3.5 w-3.5" />
+      </button>
     </div>
   );
 }

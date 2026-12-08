@@ -100,6 +100,21 @@ const pageSchema = new mongoose.Schema(
         hidden: { type: Boolean, default: false },
 
         /**
+         * What this slot is called on this page, e.g. "Trusted By" for a
+         * logo strip. Templates name their slots so the editor's tree reads
+         * like the page rather than like a parts list; empty means fall
+         * back to the section library's own label.
+         */
+        name: { type: String, trim: true, default: '' },
+
+        /**
+         * Still holding the placeholder content a template arrived with.
+         * Cleared the first time the section is edited, which is how the
+         * editor can warn that sample copy would go live.
+         */
+        sample: { type: Boolean, default: false },
+
+        /**
          * Every field the section's schema declares, keyed by field name.
          * Deliberately Mixed: the editor's section library is the contract,
          * so a new section type must not need a migration here.

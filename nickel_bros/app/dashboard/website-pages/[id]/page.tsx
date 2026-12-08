@@ -25,6 +25,8 @@ import {
   Undo2,
   ArrowUp,
   ArrowDown,
+  Sparkles,
+  X,
 } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { useEditorState } from "@/lib/useEditorState";
@@ -38,10 +40,13 @@ import { ConfirmationModal, SuccessModal } from "@/components/ui/ModalPopup";
 import SectionTree from "@/components/editor/SectionTree";
 import SettingsPanel from "@/components/editor/SettingsPanel";
 import AddSectionDialog from "@/components/editor/AddSectionDialog";
+import PublishDialog, { PublishWhen } from "@/components/editor/PublishDialog";
+import StartBuilding from "@/components/editor/StartBuilding";
 import ProjectPicker from "@/components/editor/ProjectPicker";
 import SectionRenderer from "@/components/site/SectionRenderer";
 import { FileRef, SitePage, text as localText } from "@/lib/types";
 import { primeSitePages } from "@/lib/sitePages";
+import { pageTemplate, sectionName } from "@/lib/pageTemplates";
 import {
   PagePatch,
   SettingsFields,
@@ -89,6 +94,10 @@ export default function PageEditor() {
   const [switcherQuery, setSwitcherQuery] = useState("");
   const [confirmExit, setConfirmExit] = useState(false);
   const [removeTarget, setRemoveTarget] = useState<string | null>(null);
+  /** The pre-publish check, shown the first time a page goes live. */
+  const [confirmPublish, setConfirmPublish] = useState(false);
+  /** The "made from a template" banner, until the admin closes it. */
+  const [showTemplateNote, setShowTemplateNote] = useState(true);
 
   const switcherRef = useRef<HTMLDivElement>(null);
   const editor = useEditorState([]);
@@ -237,8 +246,19 @@ export default function PageEditor() {
 
   /* ---------------------------------------------------------------- */
 
-  const save = async (mode: "draft" | "publish") => {
+  /**
+   * Save, as a draft or live.
+   *
+   * `when` only arrives from the pre-publish check. A scheduled publish is
+   * still a draft save — the page is not live, it just carries the date it
+   * should become live — so the two cannot both be true.
+   */
+  const save = async (mode: "draft" | "publish", when?: PublishWhen) => {
     if (saving) return;
+    const scheduled = mode === "publish" && Boolean(when?.at);
+    /* Whether this is the page's first time live, which is the only time
+       the admin is sent back to the list to see it land. */
+    const firstTime = mode === "publish" && !scheduled && !page?.publishedAt;
     setSaving(mode);
     setSaveError(null);
     try {
@@ -248,7 +268,17 @@ export default function PageEditor() {
         ...draft,
         // Save draft keeps the page off the live site; publish pushes it.
         ...(mode === "publish"
-          ? { status: "published", publishedAt: new Date().toISOString() }
+          ? scheduled
+            ? {
+                status: "draft",
+                schedule: { mode: "schedule", at: when!.at },
+              }
+            : {
+                status: "published",
+                publishedAt: new Date().toISOString(),
+                // Going live now leaves nothing to schedule.
+                schedule: { mode: "manual" },
+              }
           : { status: "draft" }),
       };
 
@@ -290,8 +320,27 @@ export default function PageEditor() {
       setPage(saved);
       setDraft({});
       editor.markSaved();
+      setConfirmPublish(false);
+
+      /* The first time a page goes live, the news is not "saved" but "it is
+         on the website now" — so the admin is put back on the list, where
+         the new row and its live link are. */
+      if (firstTime) {
+        router.push(
+          `/dashboard/website-pages?published=${saved._id}`
+        );
+        return;
+      }
+
       setSaved(
-        mode === "publish"
+        scheduled
+          ? {
+              title: "Scheduled",
+              message: `${localText(saved.title)} will go live on ${new Date(
+                when!.at!
+              ).toLocaleString()}. It stays a draft until then.`,
+            }
+          : mode === "publish"
           ? {
               title: "Changes published!",
               message:
@@ -448,6 +497,24 @@ export default function PageEditor() {
     return field?.kind === "portfolio" ? { section: target, field } : null;
   })();
   const visibleSections = editor.sections.filter((s) => !s.hidden);
+
+  /*
+   * How much of a template page is still template.
+   *
+   * Counted from the sections themselves rather than remembered, so it is
+   * right after an undo, after a section is deleted, and after the admin
+   * comes back to a half-finished page tomorrow.
+   */
+  const sampleCount = editor.sections.filter((s) => s.sample).length;
+  const template = pageTemplate(page.template ?? "");
+  const templateNote =
+    showTemplateNote && sampleCount > 0 && editor.sections.length > 0
+      ? {
+          label: template?.label,
+          edited: editor.sections.length - sampleCount,
+          total: editor.sections.length,
+        }
+      : null;
 
   /** The switcher's list: every page, narrowed by what has been typed. */
   const switcherNeedle = switcherQuery.trim().toLowerCase();
@@ -719,9 +786,16 @@ export default function PageEditor() {
           )}
         </button>
 
+        {/* A page that is already live publishes straight away: the check
+            list below would only be telling the admin things the live page
+            has been saying for weeks. */}
         <button
           type="button"
-          onClick={() => void save("publish")}
+          onClick={() =>
+            page.status === "published"
+              ? void save("publish")
+              : setConfirmPublish(true)
+          }
           aria-busy={saving === "publish"}
           className="inline-flex h-8 min-w-[76px] items-center justify-center rounded-[5px] bg-[#fca311] px-3 text-xs font-bold text-slate-900 transition-colors hover:bg-[#e8950c] cursor-pointer"
         >
@@ -871,6 +945,43 @@ export default function PageEditor() {
               heroText={heroText}
             />
           ) : (
+          <>
+          {templateNote && (
+            /*
+             * A template page arrives looking finished, which is exactly
+             * its risk: the copy reads like copy. This says where the page
+             * came from and counts down the sections nobody has touched,
+             * so "it looks done" and "it is done" stop being the same
+             * sentence. It goes as soon as the last one is edited.
+             */
+            <div className="mx-auto mb-3 flex max-w-[1100px] items-start gap-2.5 rounded-xl border-l-2 border-l-[#fca311] border-y border-r border-amber-200/70 bg-[#fffaf1] px-3.5 py-2.5">
+              <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[#fca311]" />
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-bold text-slate-900">
+                  {templateNote.label
+                    ? `${localText(page.title)} was created from the ${templateNote.label} template`
+                    : `${localText(page.title)} still shows sample content`}
+                </p>
+                <p className="mt-0.5 text-[11px] font-normal leading-snug text-slate-600">
+                  An amber dot in the list marks a section still holding the
+                  template&apos;s placeholder copy. Replace it, then publish
+                  — the page stays a draft until you do.
+                </p>
+              </div>
+              <span className="shrink-0 rounded-md bg-white px-2 py-1 text-[11px] font-bold tabular-nums text-slate-600 ring-1 ring-slate-200">
+                {templateNote.edited} of {templateNote.total} edited
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowTemplateNote(false)}
+                aria-label="Dismiss"
+                className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-white hover:text-slate-700 cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
+
           <div
             className={`@container/page mx-auto bg-[#0f1115] shadow-sm transition-[max-width] duration-200 ${
               device === "mobile" ? "max-w-[390px]" : "max-w-[1100px]"
@@ -901,11 +1012,41 @@ export default function PageEditor() {
               /* A new page and a page whose sections are all hidden look the
                  same here but are not the same problem, so they are not told
                  the same thing. */
-              <p className="px-6 py-20 text-center text-xs font-medium text-white/50">
-                {editor.sections.length === 0
-                  ? "This page has no sections yet. Add the first one from the left."
-                  : "Every section on this page is hidden. Unhide one from the left, or add another."}
-              </p>
+              <div className="px-6 py-16">
+                <div className="mx-auto flex max-w-sm flex-col items-center gap-3 rounded-xl border border-dashed border-white/20 px-6 py-10 text-center">
+                  {editor.sections.length === 0 ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setLibrary({ after: null })}
+                        aria-label="Add the first section"
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#fca311] text-slate-900 transition-colors hover:bg-[#e8950c] cursor-pointer"
+                      >
+                        <Plus className="h-5 w-5 stroke-[3]" />
+                      </button>
+                      <p className="text-sm font-bold text-white">
+                        This page is empty
+                      </p>
+                      <p className="text-xs font-normal text-white/50">
+                        Add your first section from the library.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setLibrary({ after: null })}
+                        className="mt-1 inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#fca311] px-3.5 text-xs font-bold text-slate-900 transition-colors hover:bg-[#e8950c] cursor-pointer"
+                      >
+                        <Plus className="h-3.5 w-3.5 stroke-[3]" />
+                        <span>Add section</span>
+                      </button>
+                    </>
+                  ) : (
+                    <p className="text-xs font-medium text-white/50">
+                      Every section on this page is hidden. Unhide one from
+                      the left, or add another.
+                    </p>
+                  )}
+                </div>
+              </div>
             ) : (
               visibleSections.map((section) => (
                 <PreviewSection
@@ -945,6 +1086,7 @@ export default function PageEditor() {
               />
             )}
           </div>
+          </>
           )}
         </main>
 
@@ -1025,6 +1167,7 @@ export default function PageEditor() {
             <SettingsPanel
               def={def}
               section={editor.selected}
+              heading={sectionName(editor.selected, def.label, def.type)}
               onChange={(field, value) =>
                 editor.updateField(editor.selected!.key, field, value)
               }
@@ -1042,6 +1185,14 @@ export default function PageEditor() {
                 editor.reorderItems(editor.selected!.key, from, to)
               }
               onPickProjects={() => setPickFor(editor.selected!.key)}
+            />
+          ) : editor.sections.length === 0 ? (
+            <StartBuilding
+              onAdd={(type) => {
+                editor.add(type, null);
+                setPanel("settings");
+              }}
+              onBrowse={() => setLibrary({ after: null })}
             />
           ) : (
             <p className="px-4 py-6 text-xs font-medium text-slate-500">
@@ -1153,6 +1304,32 @@ export default function PageEditor() {
         message="The section and everything in it comes off this page. You can undo straight afterwards."
         confirmText="Remove section"
       />
+
+      {confirmPublish && draftPage && (
+        <PublishDialog
+          page={draftPage}
+          sections={editor.sections}
+          headerLabel={
+            pageHeaderId === "header-residential"
+              ? "Residential header"
+              : "Industrial header"
+          }
+          heroText={heroText}
+          busy={saving === "publish"}
+          onClose={() => setConfirmPublish(false)}
+          onConfirm={(when) => void save("publish", when)}
+          onFixSeo={() => {
+            setConfirmPublish(false);
+            setTab("settings");
+            setSettingsView("seo");
+          }}
+          onFixMenus={() => {
+            setConfirmPublish(false);
+            setTab("settings");
+            setSettingsView("visibility");
+          }}
+        />
+      )}
 
       <SuccessModal
         open={Boolean(saved)}
@@ -1323,6 +1500,8 @@ function normalise(page: SitePage): PageSectionData[] {
       type: typeof raw.type === "string" ? raw.type : "hero",
       order: typeof raw.order === "number" ? raw.order : index,
       hidden: Boolean(raw.hidden),
+      name: typeof raw.name === "string" ? raw.name : undefined,
+      sample: Boolean(raw.sample),
       data:
         raw.data && typeof raw.data === "object"
           ? (raw.data as Record<string, unknown>)

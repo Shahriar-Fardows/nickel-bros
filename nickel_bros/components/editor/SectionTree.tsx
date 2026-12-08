@@ -2,34 +2,17 @@
 
 import React, { useState } from "react";
 import {
-  BadgeCheck,
-  Check,
   ChevronRight,
-  Columns2,
+  Check,
   Copy,
   Eye,
   EyeOff,
-  GalleryHorizontalEnd,
   GripVertical,
   Layout,
-  LayoutGrid,
-  ListChecks,
-  BarChart3,
   Globe,
-  Image,
-  Link2,
-  List,
-  Map,
-  Megaphone,
   MoreHorizontal,
-  Quote,
-  RectangleHorizontal,
-  PanelBottom,
-  PanelTop,
   Plus,
-  Tags,
   Trash2,
-  Type,
 } from "lucide-react";
 import {
   PageSectionData,
@@ -38,6 +21,8 @@ import {
   repeaterField,
   sectionDef,
 } from "@/lib/sections";
+import { sectionName } from "@/lib/pageTemplates";
+import { SECTION_ICONS, sectionIconKey } from "@/lib/sectionIcons";
 
 /**
  * The page's structure, top to bottom.
@@ -119,6 +104,13 @@ export default function SectionTree({
 
         <div>
           <GroupLabel>Template</GroupLabel>
+
+          {sections.length === 0 && (
+            <p className="mt-1 px-1.5 py-1 text-xs font-medium text-slate-400">
+              No sections yet
+            </p>
+          )}
+
           <ul className="mt-1 space-y-0.5">
             {sections.map((section, index) => {
               const def = sectionDef(section.type);
@@ -180,9 +172,11 @@ export default function SectionTree({
                         }))
                       }
                       aria-expanded={isExpanded}
-                      aria-label={`${isExpanded ? "Collapse" : "Expand"} ${
-                        def?.label ?? section.type
-                      }`}
+                      aria-label={`${isExpanded ? "Collapse" : "Expand"} ${sectionName(
+                        section,
+                        def?.label,
+                        section.type
+                      )}`}
                       className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-slate-400 transition-colors hover:bg-slate-200 hover:text-slate-700 cursor-pointer"
                     >
                       <ChevronRight
@@ -206,9 +200,25 @@ export default function SectionTree({
                         section.hidden ? "text-slate-400" : "text-slate-800"
                       }`}
                     >
-                      {def?.label ?? section.type}
+                      {sectionName(section, def?.label, section.type)}
                     </span>
                   </button>
+
+                  {/*
+                    A section nobody has touched since the template made it.
+                    A dot rather than the word: seven rows each carrying the
+                    same chip spends the width the section names need, and
+                    the banner above the preview says what the mark means.
+                  */}
+                  {section.sample && (
+                    <span
+                      title="Still showing the template's sample content"
+                      className="inline-flex h-4 w-4 shrink-0 items-center justify-center"
+                    >
+                      <span className="block h-1.5 w-1.5 rounded-full bg-[#fca311]" />
+                      <span className="sr-only">Sample content</span>
+                    </span>
+                  )}
 
                   {repeater && !isExpanded && rows.length > 0 && (
                     <span className="shrink-0 tabular-nums text-[11px] font-semibold text-slate-400">
@@ -403,36 +413,8 @@ export default function SectionTree({
   );
 }
 
-/**
- * A glyph per layout, so a long tree can be read by shape before it is read
- * by label. Drawn from the same Lucide set as the rest of the admin.
- */
-const TYPE_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
-  hero: PanelTop,
-  split: Columns2,
-  cards: LayoutGrid,
-  checklist: ListChecks,
-  logos: BadgeCheck,
-  studies: GalleryHorizontalEnd,
-  tags: Tags,
-  cta: Megaphone,
-  band: RectangleHorizontal,
-  bullets: List,
-  photolist: Image,
-  stats: BarChart3,
-  links: Link2,
-  statement: Quote,
-  map: Map,
-  richtext: Type,
-};
-
 function TypeIcon({ def, dim }: { def?: SectionDef; dim?: boolean }) {
-  const Icon =
-    def?.type === "header"
-      ? PanelTop
-      : def?.type === "footer"
-        ? PanelBottom
-        : TYPE_ICONS[def?.thumb ?? "richtext"];
+  const Icon = SECTION_ICONS[sectionIconKey(def)];
 
   return (
     <Icon

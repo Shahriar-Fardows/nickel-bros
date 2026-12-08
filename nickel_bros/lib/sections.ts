@@ -153,6 +153,17 @@ export interface PageSectionData {
   order: number;
   /** Hidden sections stay on the page but render nowhere. */
   hidden?: boolean;
+  /**
+   * What this slot is called on this page — "Trusted By" rather than the
+   * library's "Logo strip". Set by the template that created the page;
+   * empty falls back to the library label.
+   */
+  name?: string;
+  /**
+   * Still holding the sample copy it arrived with. Cleared by the first
+   * edit, so the editor can say how much of a new page is still template.
+   */
+  sample?: boolean;
   data: Record<string, unknown>;
 }
 

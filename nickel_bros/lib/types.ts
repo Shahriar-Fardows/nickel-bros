@@ -170,6 +170,10 @@ export interface PageSection {
   type?: string;
   heading?: Localized;
   order?: number;
+  /** What this slot is called on this page, e.g. "Trusted By". */
+  name?: string;
+  /** Still holding the sample copy its template arrived with. */
+  sample?: boolean;
 }
 
 /** A page of nickelbros.com, as listed on the Website Pages screen. */
@@ -232,9 +236,16 @@ export interface SitePage extends ContentBase {
   };
 }
 
+/**
+ * Which starting point a page was built from. The ones a new page can be
+ * created from live in lib/pageTemplates.ts and share these ids; the rest
+ * are here because existing pages carry them.
+ */
 export type PageTemplate =
   | "standard"
   | "service"
+  | "resource"
+  | "collection"
   | "landing"
   | "legal"
   | "form";
@@ -242,6 +253,8 @@ export type PageTemplate =
 export const PAGE_TEMPLATE_LABELS: Record<PageTemplate, string> = {
   standard: "Standard page",
   service: "Service page",
+  resource: "Resource page",
+  collection: "Collection page",
   landing: "Landing page",
   legal: "Legal page",
   form: "Form page",
@@ -430,6 +443,22 @@ export function formatDate(value?: string): string {
           : "th";
   const month = date.toLocaleString("en-GB", { month: "long" });
   return `${day}${suffix} ${month},${date.getFullYear()}`;
+}
+
+/**
+ * `formatDate`, except the last few minutes read as "Just now".
+ *
+ * On a list the admin has just acted on, a date is the one thing it cannot
+ * be: they know what day it is, and what they want confirmed is that the
+ * row in front of them is the row they made.
+ */
+export function formatEdited(value?: string): string {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  const minutes = (Date.now() - date.getTime()) / 60000;
+  if (minutes < 0 || minutes >= 5) return formatDate(value);
+  return minutes < 1 ? "Just now" : `${Math.floor(minutes)} min ago`;
 }
 
 /** `$120,000` from a number + currency code. */

@@ -25,7 +25,15 @@ export const PAGE_SURFACES = ['main', 'industrial', 'residential'];
  * Which section layouts the editor offers on a page. A service page and a
  * landing page should not be built from the same shelf.
  */
-export const PAGE_TEMPLATES = ['standard', 'service', 'landing', 'legal', 'form'];
+export const PAGE_TEMPLATES = [
+  'standard',
+  'service',
+  'resource',
+  'collection',
+  'landing',
+  'legal',
+  'form',
+];
 
 export const PAGE_TYPES = ['content', 'collection', 'item_template', 'form', 'global'];
 

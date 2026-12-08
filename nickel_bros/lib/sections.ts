@@ -140,6 +140,12 @@ export interface SectionDef {
   /** Which Add-section category this layout sits under. */
   category?: SectionCategory;
   /**
+   * The section type this one is drawn by. Set only where two entries share
+   * a renderer, so the library can say so rather than implying the site has
+   * two designs where it has one.
+   */
+  reuses?: string;
+  /**
    * Wireframe shown on the library tile. Drawn rather than screenshotted so
    * it stays honest when a section's layout changes.
    */
@@ -2119,6 +2125,7 @@ const ITEM_CTA: SectionDef = {
   description: "Closing band with one button into an enquiry form.",
   scope: "item",
   thumb: "cta",
+  reuses: "cta_banner",
   fields: [
     { name: "eyebrow", label: "Eyebrow", kind: "text", group: "Content" },
     {

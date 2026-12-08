@@ -174,6 +174,12 @@ export interface PageSection {
   name?: string;
   /** Still holding the sample copy its template arrived with. */
   sample?: boolean;
+  /**
+   * The section's own settings, shaped by its entry in the section library.
+   * Untyped here on purpose: only that library knows what a given section
+   * keeps, and the editor validates it on the way in.
+   */
+  data?: Record<string, unknown>;
 }
 
 /** A page of nickelbros.com, as listed on the Website Pages screen. */

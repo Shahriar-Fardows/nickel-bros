@@ -199,6 +199,14 @@ function PagesScreen() {
 
         <div className="flex flex-wrap items-center gap-3">
           <Link
+            href="/dashboard/website-pages/library"
+            className="inline-flex h-11 items-center gap-2 rounded-xl border border-slate-200/80 bg-white px-4 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#fca311] sm:text-sm"
+          >
+            <Layout className="h-4 w-4 text-slate-500" />
+            <span>Section library</span>
+          </Link>
+
+          <Link
             href="/dashboard/website-pages?shared=1"
             className="inline-flex h-11 items-center gap-2 rounded-xl border border-slate-200/80 bg-white px-4 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#fca311] sm:text-sm"
           >

@@ -5,10 +5,10 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Check, Crosshair, Loader2, MapPin, MapPinOff, Search, X } from "lucide-react";
 import Swal from "sweetalert2";
-import { hasPin, type LatLng } from "@/components/map/mapShared";
-import { api, ApiError, fileUrl } from "@/lib/api";
+import { FOCUS_ZOOM, type LatLng, type MapPin as Pin } from "@/components/map/mapShared";
+import { api, ApiError } from "@/lib/api";
 import { useCollection } from "@/lib/useCollection";
-import { House, formatMoney, text as localText } from "@/lib/types";
+import { DeliveryZone, House } from "@/lib/types";
 
 const MapLoading = () => (
   <div className="flex h-full items-center justify-center bg-slate-50">
@@ -43,14 +43,26 @@ interface GeocodeResult {
   lon: string;
 }
 
-const cityLine = (house: House) =>
-  [house.currentLocation?.city, house.currentLocation?.province].filter(Boolean).join(", ");
+const hasPin = (zone: DeliveryZone) => zone.mapPin?.lat != null && zone.mapPin?.lng != null;
 
+/**
+ * What the website counts for a region: published listings still for sale.
+ * Mirrors `GET /houses/map` on the server, so the admin sees the same number.
+ */
+const onWebsite = (house: House) =>
+  house.status === "published" && (house.houseStatus === "available" || house.houseStatus === "reserved");
+
+/**
+ * Map Points — a pin per region. The admin places each region (from Region
+ * Management) on the map; a listing joins its region's pin the moment the
+ * region is picked on the listing, and the pin's number is the count.
+ */
 export default function MapPointsPage() {
-  const { items: houses, loading, error, setItems } = useCollection<House>("/houses", {
-    limit: 500,
-    sort: "-createdAt",
-  });
+  const zonesState = useCollection<DeliveryZone>("/calculator/admin/zones", { limit: 200, sort: "name" });
+  const housesState = useCollection<House>("/houses", { limit: 1000, sort: "-createdAt" });
+  const zones = zonesState.items;
+  const houses = housesState.items;
+  const setZones = zonesState.setItems;
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [placing, setPlacing] = useState(false);
@@ -59,10 +71,38 @@ export default function MapPointsPage() {
   const [save, setSave] = useState<SaveState>({ kind: "idle" });
   const [focus, setFocus] = useState<{ key: number; point: LatLng; zoom: number } | null>(null);
 
-  const selected = houses.find((house) => house._id === selectedId) ?? null;
-  const placedCount = houses.filter(hasPin).length;
+  const selected = zones.find((zone) => zone._id === selectedId) ?? null;
 
-  const flyTo = useCallback((point: LatLng, zoom = 13) => {
+  /** Listings per region name — `House.region` stores the zone's name. */
+  const byRegion = useMemo(() => {
+    const map = new Map<string, { live: House[]; total: number }>();
+    for (const house of houses) {
+      if (!house.region) continue;
+      const entry = map.get(house.region) ?? { live: [], total: 0 };
+      entry.total += 1;
+      if (onWebsite(house)) entry.live.push(house);
+      map.set(house.region, entry);
+    }
+    return map;
+  }, [houses]);
+
+  const pins: Pin[] = useMemo(
+    () =>
+      zones.filter(hasPin).map((zone) => {
+        const live = byRegion.get(zone.name)?.live ?? [];
+        return {
+          id: zone._id,
+          name: zone.name,
+          lat: zone.mapPin!.lat,
+          lng: zone.mapPin!.lng,
+          count: live.length,
+          houses: live,
+        };
+      }),
+    [zones, byRegion]
+  );
+
+  const flyTo = useCallback((point: LatLng, zoom = FOCUS_ZOOM) => {
     setFocus((prev) => ({ key: (prev?.key ?? 0) + 1, point, zoom }));
   }, []);
 
@@ -76,25 +116,19 @@ export default function MapPointsPage() {
   }, [save]);
 
   /**
-   * Write one pin. The list updates first so the map answers the click at
-   * once; a failed request puts the old position back and says why.
-   * Dotted paths touch only lat/lng — the address the listing form owns
-   * stays as it is.
+   * Write one region's pin. The list updates first so the map answers the
+   * click at once; a failed request puts the old position back and says why.
    */
-  const savePoint = async (id: string, point: LatLng | null) => {
-    const before = houses.find((house) => house._id === id)?.currentLocation;
-    const apply = (location: House["currentLocation"]) =>
-      setItems((items) =>
-        items.map((house) => (house._id === id ? { ...house, currentLocation: location } : house))
-      );
+  const savePin = async (id: string, point: LatLng | null) => {
+    const before = zones.find((zone) => zone._id === id)?.mapPin ?? null;
+    const apply = (mapPin: DeliveryZone["mapPin"]) =>
+      setZones((items) => items.map((zone) => (zone._id === id ? { ...zone, mapPin } : zone)));
 
-    apply({ ...before, lat: point?.lat ?? null, lng: point?.lng ?? null });
+    const next = point ? { lat: Number(point.lat.toFixed(6)), lng: Number(point.lng.toFixed(6)) } : null;
+    apply(next);
     setSave({ kind: "saving" });
     try {
-      await api.patch(`/houses/${id}`, {
-        "currentLocation.lat": point ? Number(point.lat.toFixed(6)) : null,
-        "currentLocation.lng": point ? Number(point.lng.toFixed(6)) : null,
-      });
+      await api.patch(`/calculator/admin/zones/${id}`, { mapPin: next });
       setSave({ kind: "saved" });
     } catch (err) {
       apply(before);
@@ -109,38 +143,38 @@ export default function MapPointsPage() {
 
   const select = useCallback(
     (id: string) => {
-      const house = houses.find((item) => item._id === id);
+      const zone = zones.find((item) => item._id === id);
       setSelectedId(id);
       setSave({ kind: "idle" });
-      if (house && hasPin(house)) {
+      if (zone && hasPin(zone)) {
         setPlacing(false);
-        flyTo({ lat: house.currentLocation!.lat!, lng: house.currentLocation!.lng! });
+        flyTo(zone.mapPin!);
       } else {
-        // A listing with no pin has only one useful next step.
+        // A region with no pin has only one useful next step.
         setPlacing(true);
       }
     },
-    [houses, flyTo]
+    [zones, flyTo]
   );
 
   const place = (point: LatLng) => {
     if (!selectedId) return;
     setPlacing(false);
-    void savePoint(selectedId, point);
+    void savePin(selectedId, point);
   };
 
   const removePin = async () => {
     if (!selected) return;
     const result = await Swal.fire({
       title: "Remove from map?",
-      text: `${localText(selected.title)} will no longer show on the website map. The listing itself stays.`,
+      text: `${selected.name} and its listings will no longer show on the website map. The region and its listings stay.`,
       icon: "warning",
       showCancelButton: true,
       confirmButtonColor: "#fca311",
       cancelButtonColor: "#64748b",
       confirmButtonText: "Remove pin",
     });
-    if (result.isConfirmed) void savePoint(selected._id, null);
+    if (result.isConfirmed) void savePin(selected._id, null);
   };
 
   // Escape backs out of placing mode, then out of the selection.
@@ -156,20 +190,21 @@ export default function MapPointsPage() {
 
   /* ------------------------------- list ------------------------------- */
 
+  const placedCount = zones.filter(hasPin).length;
+
   const visible = useMemo(() => {
     const needle = term.trim().toLowerCase();
-    return houses.filter((house) => {
-      if (filter === "placed" && !hasPin(house)) return false;
-      if (filter === "unplaced" && hasPin(house)) return false;
-      if (!needle) return true;
-      return `${localText(house.title)} ${cityLine(house)}`.toLowerCase().includes(needle);
+    return zones.filter((zone) => {
+      if (filter === "placed" && !hasPin(zone)) return false;
+      if (filter === "unplaced" && hasPin(zone)) return false;
+      return !needle || zone.name.toLowerCase().includes(needle);
     });
-  }, [houses, filter, term]);
+  }, [zones, filter, term]);
 
   const tabs: { key: Filter; label: string; count: number }[] = [
-    { key: "all", label: "All", count: houses.length },
+    { key: "all", label: "All", count: zones.length },
     { key: "placed", label: "On map", count: placedCount },
-    { key: "unplaced", label: "Not placed", count: houses.length - placedCount },
+    { key: "unplaced", label: "Not placed", count: zones.length - placedCount },
   ];
 
   return (
@@ -187,12 +222,12 @@ export default function MapPointsPage() {
           Map Points
         </h1>
         <p className="mt-1 text-xs font-medium text-slate-500 sm:text-sm">
-          Pick a listing, then click the map to pin it. Published listings with a pin appear on the
-          website map.
+          Place each region on the map. A listing joins its region&apos;s pin as soon as the region is
+          picked on the listing, and the pin shows how many there are.
         </p>
       </header>
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden rounded-md border border-slate-200 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden rounded-md border border-slate-200 lg:grid-cols-[minmax(0,1fr)_340px]">
         {/* Map column */}
         <section className="flex min-h-[480px] min-w-0 flex-col lg:min-h-0" aria-label="Map">
           <MapToolbar
@@ -202,38 +237,46 @@ export default function MapPointsPage() {
             onStartPlacing={() => setPlacing(true)}
             onCancelPlacing={() => setPlacing(false)}
             onRemove={() => void removePin()}
-            onJump={(point, zoom) => flyTo(point, zoom ?? 15)}
+            onJump={(point, zoom) => flyTo(point, zoom ?? 12)}
           />
           <div className="relative min-h-0 flex-1">
             <HouseMap
-              houses={houses}
+              pins={pins}
               selectedId={selectedId}
               placing={placing}
               onSelect={select}
               onPlace={place}
-              onMove={(id, point) => void savePoint(id, point)}
+              onMove={(id, point) => void savePin(id, point)}
               focus={focus}
             />
           </div>
         </section>
 
-        {/* Listing column */}
+        {/* Region column */}
         <aside
           className="flex min-h-0 flex-col border-t border-slate-200 bg-white lg:border-l lg:border-t-0"
-          aria-label="Listings"
+          aria-label="Regions"
         >
           <div className="shrink-0 space-y-3 border-b border-slate-200 p-3">
-            <label className="relative block">
-              <span className="sr-only">Search listings</span>
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                value={term}
-                onChange={(event) => setTerm(event.target.value)}
-                placeholder="Search listings"
-                className="h-9 w-full rounded-[5px] border border-slate-200 bg-white pl-8 pr-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-[#fca311] focus:outline-none focus:ring-2 focus:ring-[#fca311]/25"
-              />
-            </label>
-            <div role="tablist" aria-label="Filter listings" className="flex gap-1">
+            <div className="flex items-center gap-2">
+              <label className="relative block flex-1">
+                <span className="sr-only">Search regions</span>
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  value={term}
+                  onChange={(event) => setTerm(event.target.value)}
+                  placeholder="Search regions"
+                  className="h-9 w-full rounded-[5px] border border-slate-200 bg-white pl-8 pr-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-[#fca311] focus:outline-none focus:ring-2 focus:ring-[#fca311]/25"
+                />
+              </label>
+              <Link
+                href="/dashboard/region-management"
+                className="flex h-9 shrink-0 items-center rounded-[5px] border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                Add region
+              </Link>
+            </div>
+            <div role="tablist" aria-label="Filter regions" className="flex gap-1">
               {tabs.map((tab) => (
                 <button
                   key={tab.key}
@@ -248,9 +291,7 @@ export default function MapPointsPage() {
                   }`}
                 >
                   {tab.label}
-                  <span
-                    className={`tabular-nums ${filter === tab.key ? "text-slate-300" : "text-slate-400"}`}
-                  >
+                  <span className={`tabular-nums ${filter === tab.key ? "text-slate-300" : "text-slate-400"}`}>
                     {tab.count}
                   </span>
                 </button>
@@ -258,11 +299,12 @@ export default function MapPointsPage() {
             </div>
           </div>
 
-          <ListingList
-            houses={visible}
-            loading={loading}
-            error={error}
-            hasAny={houses.length > 0}
+          <RegionList
+            zones={visible}
+            byRegion={byRegion}
+            loading={zonesState.loading || housesState.loading}
+            error={zonesState.error ?? housesState.error}
+            hasAny={zones.length > 0}
             selectedId={selectedId}
             onSelect={select}
           />
@@ -274,7 +316,7 @@ export default function MapPointsPage() {
 
 /* ==================================================================== */
 /* Toolbar above the map: address search on the left, what the admin    */
-/* can do with the current selection on the right.                      */
+/* can do with the selected region on the right.                         */
 /* ==================================================================== */
 
 function MapToolbar({
@@ -286,7 +328,7 @@ function MapToolbar({
   onRemove,
   onJump,
 }: {
-  selected: House | null;
+  selected: DeliveryZone | null;
   placing: boolean;
   save: SaveState;
   onStartPlacing: () => void;
@@ -294,7 +336,7 @@ function MapToolbar({
   onRemove: () => void;
   onJump: (point: LatLng, zoom?: number) => void;
 }) {
-  const name = selected ? localText(selected.title) : "";
+  const name = selected?.name ?? "";
 
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-slate-200 bg-white px-3 py-2.5">
@@ -307,9 +349,7 @@ function MapToolbar({
       <div className="ml-auto flex min-w-0 items-center gap-2 text-sm" aria-live="polite">
         <SaveStatus save={save} />
 
-        {!selected && (
-          <span className="text-slate-500">Select a listing to place or move its pin.</span>
-        )}
+        {!selected && <span className="text-slate-500">Select a region to place or move its pin.</span>}
 
         {selected && placing && (
           <>
@@ -497,18 +537,20 @@ function AddressSearch({ onJump }: { onJump: (point: LatLng) => void }) {
 }
 
 /* ==================================================================== */
-/* Listing column                                                        */
+/* Region column                                                         */
 /* ==================================================================== */
 
-function ListingList({
-  houses,
+function RegionList({
+  zones,
+  byRegion,
   loading,
   error,
   hasAny,
   selectedId,
   onSelect,
 }: {
-  houses: House[];
+  zones: DeliveryZone[];
+  byRegion: Map<string, { live: House[]; total: number }>;
   loading: boolean;
   error: string | null;
   hasAny: boolean;
@@ -519,80 +561,58 @@ function ListingList({
     return (
       <div className="flex flex-1 items-center justify-center py-12">
         <Loader2 className="h-5 w-5 animate-spin text-slate-400" />
-        <span className="sr-only">Loading listings</span>
+        <span className="sr-only">Loading regions</span>
       </div>
     );
   }
 
-  if (error) {
-    return <p className="px-4 py-6 text-sm text-red-600">{error}</p>;
-  }
+  if (error) return <p className="px-4 py-6 text-sm text-red-600">{error}</p>;
 
-  if (!houses.length) {
+  if (!zones.length) {
     return (
       <div className="px-4 py-10 text-center">
         <MapPinOff className="mx-auto h-5 w-5 text-slate-400" />
         <p className="mt-2 text-sm font-semibold text-slate-800">
-          {hasAny ? "No listings match" : "No listings yet"}
+          {hasAny ? "No regions match" : "No regions yet"}
         </p>
         <p className="mt-1 text-xs text-slate-500">
-          {hasAny ? "Try another search or filter." : "Add a residential listing first, then pin it here."}
+          {hasAny ? "Try another search or filter." : "Add a region in Region Management, then place it here."}
         </p>
-        {!hasAny && (
-          <Link
-            href="/dashboard/residential-listing/add-listing"
-            className="mt-3 inline-flex h-8 items-center rounded-[5px] bg-[#fca311] px-3 text-xs font-semibold text-slate-900 hover:bg-[#f59e0b]"
-          >
-            Add listing
-          </Link>
-        )}
       </div>
     );
   }
 
   return (
     <ul className="min-h-0 flex-1 overflow-y-auto">
-      {houses.map((house) => {
-        const isSelected = house._id === selectedId;
-        const photo = fileUrl(house.thumbnail?.thumbnailUrl || house.thumbnail?.url);
-        const pinned = hasPin(house);
+      {zones.map((zone) => {
+        const isSelected = zone._id === selectedId;
+        const counts = byRegion.get(zone.name);
+        const live = counts?.live.length ?? 0;
+        const hidden = (counts?.total ?? 0) - live;
         return (
-          <li key={house._id} className="border-b border-slate-100 last:border-b-0">
+          <li key={zone._id} className="border-b border-slate-100 last:border-b-0">
             <button
               type="button"
-              onClick={() => onSelect(house._id)}
+              onClick={() => onSelect(zone._id)}
               aria-pressed={isSelected}
-              className={`relative flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors cursor-pointer focus:outline-none focus-visible:bg-slate-50 ${
+              className={`relative flex w-full items-center gap-3 px-3 py-3 text-left transition-colors cursor-pointer focus:outline-none focus-visible:bg-slate-50 ${
                 isSelected ? "bg-amber-50/60" : "hover:bg-slate-50"
               }`}
             >
               {isSelected && <span className="absolute inset-y-0 left-0 w-1 bg-[#fca311]" />}
-              {photo ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={photo} alt="" className="h-11 w-14 shrink-0 rounded-[5px] object-cover bg-slate-100" />
-              ) : (
-                <span className="h-11 w-14 shrink-0 rounded-[5px] bg-slate-100" />
-              )}
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold text-slate-900">
-                  {localText(house.title) || "Untitled listing"}
-                </span>
-                <span className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500">
-                  <span className="tabular-nums">{formatMoney(house.price, house.currency)}</span>
-                  {cityLine(house) && (
-                    <>
-                      <span aria-hidden>·</span>
-                      <span className="truncate">{cityLine(house)}</span>
-                    </>
+                <span className="block truncate text-sm font-semibold text-slate-900">{zone.name}</span>
+                <span className="mt-0.5 block text-xs text-slate-500">
+                  <span className="tabular-nums">{live}</span> {live === 1 ? "listing" : "listings"} on the website
+                  {hidden > 0 && (
+                    <span className="text-slate-400">
+                      {" "}
+                      · <span className="tabular-nums">{hidden}</span> draft or sold
+                    </span>
                   )}
                 </span>
-                {house.status !== "published" && (
-                  <span className="mt-0.5 block text-[11px] font-semibold text-amber-700">
-                    {house.status.charAt(0).toUpperCase() + house.status.slice(1)} — hidden from website
-                  </span>
-                )}
               </span>
-              {pinned ? (
+              {hasPin(zone) ? (
                 <MapPin className="h-4 w-4 shrink-0 fill-[#141b2d] text-[#141b2d]" aria-label="On map" />
               ) : (
                 <span className="shrink-0 text-[11px] font-medium text-slate-400">Not placed</span>

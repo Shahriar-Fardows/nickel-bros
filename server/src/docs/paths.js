@@ -640,15 +640,31 @@ const housePaths = {
   '/houses/map': {
     get: {
       tags: ['Houses'],
-      summary: 'Map pins',
+      summary: 'Map pins, one per region',
       description:
-        'Light payload for the listings map: only published houses that are available or ' +
-        'reserved and have coordinates. Each pin carries what a map popup card shows — ' +
-        'title, slug, price, beds/baths/sqft, thumbnail, the full `currentLocation` ' +
-        '(address + lat/lng) and `createdAt`/`updatedAt`. Pins are placed from the admin ' +
-        'Map Points screen, which writes `currentLocation.lat`/`lng` via `PATCH /houses/:id`.',
-      parameters: [{ name: 'region', in: 'query', schema: { type: 'string' } }],
-      responses: { 200: ok('Pins', ref('House'), { list: true }) },
+        'The listings map. A pin is a region (delivery zone) whose `mapPin` is set in the ' +
+        'admin Map Points screen; a house is on it when its `region` equals the zone `name`, ' +
+        'so choosing the region on a listing is what puts it on the map. Each pin carries ' +
+        '`count` and `houses`: the published houses that are available or reserved, with only ' +
+        'the fields a popup card needs. Regions with no such house are left out.',
+      responses: {
+        200: ok(
+          'Pins',
+          {
+            type: 'object',
+            properties: {
+              _id: { type: 'string' },
+              name: { type: 'string', example: 'BC Lower Mainland' },
+              code: { type: 'string' },
+              lat: { type: 'number' },
+              lng: { type: 'number' },
+              count: { type: 'integer' },
+              houses: { type: 'array', items: ref('House') },
+            },
+          },
+          { list: true }
+        ),
+      },
     },
   },
 

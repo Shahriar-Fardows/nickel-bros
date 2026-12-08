@@ -105,7 +105,20 @@ check('published house visible publicly', (await call('GET', '/houses')).json?.d
 const bySlug = await call('GET', '/houses/heritage-craftsman-on-oak-bay');
 check('GET by slug works', bySlug.status === 200 && bySlug.json?.data?._id === houseId);
 
-check('GET map pins', (await call('GET', '/houses/map')).json?.data?.length === 1);
+// map: a region with a pin; the house joins it by naming the region
+const zone = await call('POST', '/calculator/admin/zones', {
+  token,
+  body: { name: 'Vancouver Island', code: 'vi-test', baseFee: 1000, mapPin: { lat: 48.43, lng: -123.37 } },
+});
+check('create region with map pin', zone.status === 201 && zone.json?.data?.mapPin?.lat === 48.43);
+check('no pin until a house names the region', (await call('GET', '/houses/map')).json?.data?.length === 0);
+await call('PATCH', '/houses/' + houseId, { token, body: { region: 'Vancouver Island' } });
+const pins = (await call('GET', '/houses/map')).json?.data;
+check(
+  'GET map pins counts houses by region',
+  pins?.length === 1 && pins[0].count === 1 && String(pins[0].houses?.[0]?._id) === houseId
+);
+await call('DELETE', '/calculator/admin/zones/' + zone.json?.data?._id, { token });
 check('GET filters', (await call('GET', '/houses/filters')).json?.data?.price?.max === 89000);
 check('404 on unknown id', (await call('GET', '/houses/64b8f0000000000000000000')).status === 404);
 

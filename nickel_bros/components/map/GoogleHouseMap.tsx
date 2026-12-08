@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Google Maps version of the listings map. Same props, pins, clusters and
- * popup cards as the Leaflet fallback (see ./mapShared), so the page does not
- * care which one it gets.
+ * Google Maps version of the region map. Same props, pins and popup cards as
+ * the Leaflet fallback (see ./mapShared), so the page does not care which
+ * one it gets.
  *
  * Pins are AdvancedMarkerElements, which require a Map ID. The Map ID is also
  * where the map's look lives: colours, which labels and icons show. It is
@@ -18,15 +18,12 @@ import {
   DEFAULT_CENTER,
   DEFAULT_ZOOM,
   HouseMapProps,
-  clusterHtml,
-  hasPin,
-  pinPoint,
-  pinSvg,
+  MapPin,
+  pinHtml,
   popupHtml,
+  sumCounts,
 } from "./mapShared";
-import { House, text as localText } from "@/lib/types";
 import { GOOGLE_MAP_ID, loadGoogle } from "./googleLoader";
-
 
 /** Google calls this global when the key is rejected (wrong key, wrong referrer, no billing). */
 declare global {
@@ -35,15 +32,22 @@ declare global {
   }
 }
 
-const element = (className: string, html: string) => {
+type Advanced = google.maps.marker.AdvancedMarkerElement;
+
+const element = (html: string) => {
   const node = document.createElement("div");
-  node.className = className;
+  node.className = "nb-pin";
   node.innerHTML = html;
   return node;
 };
 
+/** Which region each marker stands for, so a merged pin can sum and list them. */
+const pinByMarker = new WeakMap<Advanced, MapPin>();
+const pinsOf = (markers: unknown[]) =>
+  markers.map((marker) => pinByMarker.get(marker as Advanced)).filter((pin): pin is MapPin => Boolean(pin));
+
 export default function GoogleHouseMap({
-  houses,
+  pins,
   selectedId,
   placing,
   onSelect,
@@ -55,13 +59,12 @@ export default function GoogleHouseMap({
   const mapRef = useRef<google.maps.Map | null>(null);
   const clustererRef = useRef<MarkerClusterer | null>(null);
   const infoRef = useRef<google.maps.InfoWindow | null>(null);
-  const selectedMarkerRef = useRef<google.maps.marker.AdvancedMarkerElement | null>(null);
+  const selectedMarkerRef = useRef<Advanced | null>(null);
   const fittedRef = useRef(false);
   const [ready, setReady] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
 
-  // Map listeners are bound once; read the latest props through a ref so
-  // they never call a stale callback.
+  // Map listeners are bound once; read the latest props through a ref.
   const live = useRef({ placing, onSelect, onPlace, onMove });
   useEffect(() => {
     live.current = { placing, onSelect, onPlace, onMove };
@@ -75,15 +78,6 @@ export default function GoogleHouseMap({
 
     window.gm_authFailure = () =>
       setFailure("Google rejected the Maps API key. Check the key, its allowed websites, and billing.");
-
-    // Cards in a popup are plain HTML; one delegated listener selects them.
-    const onCardClick = (event: MouseEvent) => {
-      const card = (event.target as HTMLElement).closest<HTMLElement>("[data-house-id]");
-      if (!card) return;
-      infoRef.current?.close();
-      live.current.onSelect(card.dataset.houseId!);
-    };
-    container.addEventListener("click", onCardClick);
 
     Promise.all([loadGoogle("maps"), loadGoogle("marker")])
       .then(([{ Map, InfoWindow }]) => {
@@ -120,22 +114,21 @@ export default function GoogleHouseMap({
         const clusterer = new MarkerClusterer({
           map,
           renderer: {
-            render: ({ count, position }) =>
-              new google.maps.marker.AdvancedMarkerElement({
-                position,
-                content: element("nb-cluster", clusterHtml(count)),
-                // Bigger clusters sit on top, and every cluster above loose pins.
-                zIndex: 1000 + count,
-                title: `${count} listings`,
-              }),
+            // At a far zoom nearby regions merge into one pin with their summed count.
+            render: (cluster: Cluster) => {
+              const total = sumCounts(pinsOf(cluster.markers));
+              return new google.maps.marker.AdvancedMarkerElement({
+                position: cluster.position,
+                content: element(pinHtml(total)),
+                zIndex: 1000 + total,
+                title: `${total} listings`,
+              });
+            },
           },
-          // A cluster opens the list of what it holds, like a listings site
-          // does; zooming stays on the wheel and the +/- buttons.
+          // A merged pin opens the listings it holds; zooming stays on the
+          // wheel and the +/- buttons.
           onClusterClick: (_event, cluster: Cluster) => {
-            const list = cluster.markers
-              .map((marker) => houseByMarker.get(marker as google.maps.marker.AdvancedMarkerElement))
-              .filter((house): house is House => Boolean(house));
-            info.setContent(popupHtml(list));
+            info.setContent(popupHtml(pinsOf(cluster.markers)));
             info.setPosition(cluster.position);
             info.open({ map });
           },
@@ -152,7 +145,6 @@ export default function GoogleHouseMap({
 
     return () => {
       cancelled = true;
-      container.removeEventListener("click", onCardClick);
       clustererRef.current?.clearMarkers();
       clustererRef.current?.setMap(null);
       if (selectedMarkerRef.current) selectedMarkerRef.current.map = null;
@@ -175,35 +167,33 @@ export default function GoogleHouseMap({
     if (selectedMarkerRef.current) selectedMarkerRef.current.map = null;
     selectedMarkerRef.current = null;
 
-    const placed = houses.filter(hasPin);
-    const markers: google.maps.marker.AdvancedMarkerElement[] = [];
-
-    for (const house of placed) {
-      const isSelected = house._id === selectedId;
+    const markers: Advanced[] = [];
+    for (const pin of pins) {
+      const isSelected = pin.id === selectedId;
       const marker = new google.maps.marker.AdvancedMarkerElement({
-        position: pinPoint(house),
-        content: element("nb-pin", pinSvg(isSelected)),
-        title: localText(house.title),
+        position: { lat: pin.lat, lng: pin.lng },
+        content: element(pinHtml(pin.count, isSelected)),
+        title: `${pin.name} — ${pin.count} listings`,
         gmpDraggable: isSelected,
-        zIndex: isSelected ? 100000 : 0,
+        zIndex: isSelected ? 100000 : pin.count,
       });
-      houseByMarker.set(marker, house);
+      pinByMarker.set(marker, pin);
 
       marker.addListener("click", () => {
-        infoRef.current?.setContent(popupHtml([house]));
+        infoRef.current?.setContent(popupHtml([pin]));
         infoRef.current?.open({ map, anchor: marker });
-        live.current.onSelect(house._id);
+        live.current.onSelect(pin.id);
       });
       marker.addListener("dragend", () => {
         const point = marker.position;
         if (!point) return;
         const lat = typeof point.lat === "function" ? point.lat() : point.lat;
         const lng = typeof point.lng === "function" ? point.lng() : point.lng;
-        live.current.onMove(house._id, { lat, lng });
+        live.current.onMove(pin.id, { lat, lng });
       });
 
-      // The selected pin stays out of the clusterer: it never hides inside a
-      // count bubble and can be dragged.
+      // The selected region stays out of the merging: it never hides inside
+      // another pin and can be dragged.
       if (isSelected) {
         marker.map = map;
         selectedMarkerRef.current = marker;
@@ -215,16 +205,16 @@ export default function GoogleHouseMap({
 
     // Frame the pins the first time we have any; after that the camera is
     // the admin's and must not jump on every save.
-    if (!fittedRef.current && placed.length) {
+    if (!fittedRef.current && pins.length) {
       fittedRef.current = true;
       const bounds = new google.maps.LatLngBounds();
-      placed.forEach((house) => bounds.extend(pinPoint(house)));
+      pins.forEach((pin) => bounds.extend(pin));
       map.fitBounds(bounds, 48);
       google.maps.event.addListenerOnce(map, "idle", () => {
-        if ((map.getZoom() ?? 0) > 12) map.setZoom(12);
+        if ((map.getZoom() ?? 0) > 10) map.setZoom(10);
       });
     }
-  }, [houses, selectedId, ready]);
+  }, [pins, selectedId, ready]);
 
   /* ------------------------------ cursor ------------------------------ */
   useEffect(() => {
@@ -240,7 +230,7 @@ export default function GoogleHouseMap({
 
   return (
     <div className="relative h-full w-full">
-      <div ref={containerRef} className="nb-map h-full w-full" role="application" aria-label="Listings map" />
+      <div ref={containerRef} className="nb-map h-full w-full" role="application" aria-label="Region map" />
       {failure && (
         <div className="absolute inset-0 flex items-center justify-center bg-slate-50 p-6 text-center">
           <p className="max-w-sm text-sm text-slate-600">{failure}</p>
@@ -249,6 +239,3 @@ export default function GoogleHouseMap({
     </div>
   );
 }
-
-/** Which listing each marker stands for, so a cluster can list its houses. */
-const houseByMarker = new WeakMap<google.maps.marker.AdvancedMarkerElement, House>();

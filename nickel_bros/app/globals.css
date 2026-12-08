@@ -274,17 +274,17 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 .nb-pin { background: none; border: 0; }
 .nb-pin svg { display: block; filter: drop-shadow(0 1px 1.5px rgb(15 23 42 / 0.35)); }
 
-.nb-cluster { background: none; border: 0; }
-.nb-cluster-pin { position: relative; display: block; cursor: pointer; }
-.nb-cluster-pin svg { display: block; filter: drop-shadow(0 1px 1.5px rgb(15 23 42 / 0.35)); }
-.nb-cluster-pin:hover path { fill: #283248; }
+.nb-count-pin { position: relative; display: block; cursor: pointer; }
+.nb-count-pin svg { display: block; filter: drop-shadow(0 1px 1.5px rgb(15 23 42 / 0.35)); }
+.nb-count-pin:not(.is-selected):hover path { fill: #283248; }
 /* The count sits in the pin's round head (the top ~3/4 of the width). */
-.nb-cluster-count {
+.nb-count-pin-label {
   position: absolute; inset: 0 0 auto 0;
   display: flex; align-items: center; justify-content: center;
   color: #fff; font-size: 12px; font-weight: 700; line-height: 1;
   font-variant-numeric: tabular-nums; letter-spacing: -0.01em;
 }
+.nb-count-pin.is-selected .nb-count-pin-label { color: #141b2d; }
 
 .nb-leaflet-popup .leaflet-popup-content-wrapper { border-radius: 8px; padding: 0; overflow: hidden; }
 .nb-leaflet-popup .leaflet-popup-content { margin: 0; width: auto !important; }
@@ -294,7 +294,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 }
 .nb-popup-list { max-height: 280px; overflow-y: auto; }
 .nb-card {
-  display: flex; gap: 12px; width: 100%; padding: 10px 14px; text-align: left;
+  display: flex; color: inherit; text-decoration: none; gap: 12px; width: 100%; padding: 10px 14px; text-align: left;
   border: 0; border-bottom: 1px solid #f1f5f9; background: #fff; cursor: pointer;
   font: inherit;
 }
@@ -308,7 +308,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 .nb-card-price { font-size: 15px; font-weight: 700; color: #0f172a; font-variant-numeric: tabular-nums; }
 .nb-card-title { font-size: 12.5px; font-weight: 600; color: #334155; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nb-card-meta { font-size: 12px; color: #64748b; font-variant-numeric: tabular-nums; }
-.nb-card-flag { margin-top: 2px; font-size: 11px; font-weight: 600; color: #b45309; }
+.nb-popup-empty { margin: 0; padding: 12px 14px; font-size: 12.5px; color: #64748b; }
 
 /* Google Maps engine: same pins and cards, Google's popup chrome stripped. */
 .nb-map .gm-style .gm-style-iw-c { padding: 0 !important; border-radius: 8px; }

@@ -1,8 +1,12 @@
 /**
- * What every listings map shares, whichever engine draws it (Leaflet as the
- * no-key fallback, Google Maps when a key is configured): the props contract,
- * the pin and cluster artwork, and the popup listing cards. Keeping these in
- * one place is what makes the two maps look like the same product.
+ * What every listings map shares, whichever engine draws it (Google Maps when
+ * a key is configured, Leaflet otherwise): the props contract, the pin
+ * artwork, and the popup listing cards. Keeping these in one place is what
+ * makes the two maps look like the same product.
+ *
+ * A pin is a region (Region Management's delivery zone with a `mapPin`).
+ * A house is on it when its `region` is that zone's name, so the number on a
+ * pin is simply how many listings the region holds.
  */
 
 import { fileUrl } from "@/lib/api";
@@ -13,11 +17,20 @@ export interface LatLng {
   lng: number;
 }
 
-export interface HouseMapProps {
-  /** Listings that have a pin. Listings without coordinates are left out. */
+export interface MapPin extends LatLng {
+  /** The region (delivery zone) id. */
+  id: string;
+  name: string;
+  /** The number on the pin: listings the website shows for this region. */
+  count: number;
+  /** Listings shown in the pin's popup. */
   houses: House[];
+}
+
+export interface HouseMapProps {
+  pins: MapPin[];
   selectedId: string | null;
-  /** While true, a click on the map places the selected listing there. */
+  /** While true, a click on the map places the selected region there. */
   placing: boolean;
   onSelect: (id: string) => void;
   onPlace: (point: LatLng) => void;
@@ -33,48 +46,30 @@ export const AMBER = "#fca311";
 /** Western Canada — where the yards are — until real pins give us bounds. */
 export const DEFAULT_CENTER: LatLng = { lat: 52.5, lng: -110 };
 export const DEFAULT_ZOOM = 4;
-/** How far in a "show this listing" jump goes. */
-export const FOCUS_ZOOM = 13;
-
-export const PIN_SIZE = { width: 30, height: 40 };
-
-/** Teardrop pin. Navy for every listing, amber for the one being edited. */
-export const pinSvg = (selected: boolean) =>
-  `<svg width="${PIN_SIZE.width}" height="${PIN_SIZE.height}" viewBox="0 0 30 40" aria-hidden="true">
-    <path d="M15 1C7.3 1 1 7.2 1 14.9 1 25.3 15 39 15 39s14-13.7 14-24.1C29 7.2 22.7 1 15 1Z"
-      fill="${selected ? AMBER : NAVY}" stroke="#fff" stroke-width="2"/>
-    <circle cx="15" cy="15" r="4.5" fill="${selected ? NAVY : "#fff"}"/>
-  </svg>`;
+/** How far in a "show this region" jump goes. */
+export const FOCUS_ZOOM = 7;
 
 /**
- * A cluster is the same teardrop as a single pin, with the count in its head
- * instead of the dot — one shape language for everything on the map. It
- * grows a step with the count so 694 reads heavier than 7 at a glance.
+ * Every pin is the same teardrop with its count in the head. It grows a step
+ * at 10 and 100 so 694 reads heavier than 7 at a glance. The region being
+ * edited is amber, the job amber does in the sidebar too.
  */
-export const clusterPinSize = (count: number) => {
+export const pinSize = (count: number) => {
   const width = count < 10 ? 32 : count < 100 ? 38 : 46;
   return { width, height: Math.round((width * 4) / 3) };
 };
 
-export const clusterHtml = (count: number) => {
-  const { width, height } = clusterPinSize(count);
+export const pinHtml = (count: number, selected = false) => {
+  const { width, height } = pinSize(count);
   const label = count > 999 ? "999+" : String(count);
-  return `<span class="nb-cluster-pin" style="width:${width}px;height:${height}px">
+  return `<span class="nb-count-pin${selected ? " is-selected" : ""}" style="width:${width}px;height:${height}px">
     <svg width="${width}" height="${height}" viewBox="0 0 30 40" aria-hidden="true">
       <path d="M15 1C7.3 1 1 7.2 1 14.9 1 25.3 15 39 15 39s14-13.7 14-24.1C29 7.2 22.7 1 15 1Z"
-        fill="${NAVY}" stroke="#fff" stroke-width="1.6"/>
+        fill="${selected ? AMBER : NAVY}" stroke="#fff" stroke-width="1.6"/>
     </svg>
-    <span class="nb-cluster-count" style="height:${Math.round(width * 0.97)}px">${label}</span>
+    <span class="nb-count-pin-label" style="height:${Math.round(width * 0.97)}px">${label}</span>
   </span>`;
 };
-
-export const hasPin = (house: House) =>
-  house.currentLocation?.lat != null && house.currentLocation?.lng != null;
-
-export const pinPoint = (house: House): LatLng => ({
-  lat: house.currentLocation!.lat!,
-  lng: house.currentLocation!.lng!,
-});
 
 const escapeHtml = (value: string) =>
   value.replace(/[&<>"']/g, (char) =>
@@ -87,7 +82,7 @@ const address = (house: House) =>
     .join(", ");
 
 /** One listing row inside a popup — the same card the website map will show. */
-const cardHtml = (house: House) => {
+const cardHtml = (house: House, hrefFor: (house: House) => string) => {
   const photo = fileUrl(house.thumbnail?.thumbnailUrl || house.thumbnail?.url);
   const specs = [
     house.bedrooms ? `${house.bedrooms} bd` : "",
@@ -97,7 +92,7 @@ const cardHtml = (house: House) => {
     .filter(Boolean)
     .join(" · ");
 
-  return `<button type="button" class="nb-card" data-house-id="${house._id}">
+  return `<a class="nb-card" href="${escapeHtml(hrefFor(house))}">
     ${
       photo
         ? `<img src="${escapeHtml(photo)}" alt="" loading="lazy" />`
@@ -108,14 +103,29 @@ const cardHtml = (house: House) => {
       <span class="nb-card-title">${escapeHtml(localText(house.title))}</span>
       ${address(house) ? `<span class="nb-card-meta">${escapeHtml(address(house))}</span>` : ""}
       ${specs ? `<span class="nb-card-meta">${specs}</span>` : ""}
-      ${house.status !== "published" ? `<span class="nb-card-flag">Not on website — ${house.status}</span>` : ""}
     </span>
-  </button>`;
+  </a>`;
 };
 
-/** Popup body for one pin or a whole cluster. Cards carry `data-house-id`. */
-export const popupHtml = (houses: House[]) =>
-  `<div class="nb-popup">
-    <div class="nb-popup-head">${houses.length} ${houses.length === 1 ? "Listing" : "Listings"}</div>
-    <div class="nb-popup-list">${houses.map(cardHtml).join("")}</div>
+/** Admin cards open the listing; the website will pass its own link. */
+const adminHref = (house: House) => `/dashboard/residential-listing/${house._id}`;
+
+/** Popup body for one region pin, or for several merged at a far zoom. */
+export const popupHtml = (pins: MapPin[], hrefFor = adminHref) => {
+  const houses = pins.flatMap((pin) => pin.houses);
+  const heading =
+    pins.length === 1
+      ? `${escapeHtml(pins[0].name)} · ${houses.length} ${houses.length === 1 ? "listing" : "listings"}`
+      : `${houses.length} ${houses.length === 1 ? "listing" : "listings"} in ${pins.length} regions`;
+  return `<div class="nb-popup">
+    <div class="nb-popup-head">${heading}</div>
+    ${
+      houses.length
+        ? `<div class="nb-popup-list">${houses.map((house) => cardHtml(house, hrefFor)).join("")}</div>`
+        : `<p class="nb-popup-empty">No published listings in this region yet. Pick this region on a listing to add one.</p>`
+    }
   </div>`;
+};
+
+/** Total listings under a group of pins — what a merged pin shows. */
+export const sumCounts = (pins: MapPin[]) => pins.reduce((total, pin) => total + pin.count, 0);

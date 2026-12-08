@@ -189,7 +189,7 @@ request host থেকে বানানো হয়, যা reverse proxy-র
 | Method | Endpoint | নোট |
 | --- | --- | --- |
 | GET | `/houses` | listing grid, filter/search সহ |
-| GET | `/houses/map` | map pin-এর light payload |
+| GET | `/houses/map` | public map: region প্রতি একটা pin (zone-এর `mapPin`), তার published house আর count |
 | GET | `/houses/filters` | region / type / price range facet |
 | GET | `/houses/:idOrSlug` | detail page |
 | PATCH | `/houses/:id/view` | view counter |

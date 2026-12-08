@@ -342,6 +342,8 @@ export interface DeliveryZone extends Timestamped {
   /** What the quote does not cover, one row per exclusion. */
   exclusions?: { text: Localized }[];
   note?: Localized;
+  /** Where the region sits on the Map Points map; null until placed. */
+  mapPin?: { lat: number; lng: number } | null;
 }
 
 /** `[{text:{en:"Ferry"}}, ...]` -> `"Ferry, permits"` for the summary cards. */

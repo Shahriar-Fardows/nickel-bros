@@ -59,6 +59,22 @@ const deliveryZoneSchema = new mongoose.Schema(
     ],
     note: localized(),
 
+    /**
+     * Where this region's pin sits on the listings map. A house joins the pin
+     * by naming this region (`House.region` holds the zone `name`), so
+     * picking the region on a listing is all it takes. Unset = no pin.
+     */
+    mapPin: {
+      type: new mongoose.Schema(
+        {
+          lat: { type: Number, required: true, min: -90, max: 90 },
+          lng: { type: Number, required: true, min: -180, max: 180 },
+        },
+        { _id: false }
+      ),
+      default: undefined,
+    },
+
     isActive: { type: Boolean, default: true, index: true },
   },
   baseSchemaOptions

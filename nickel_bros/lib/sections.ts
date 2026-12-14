@@ -169,7 +169,14 @@ export interface SectionDef {
     | "grid"
     | "form"
     | "gallery"
-    | "richtext";
+    | "richtext"
+    | "gateway"
+    | "timeline"
+    | "duo"
+    | "quote"
+    | "carousel"
+    | "faq"
+    | "mail";
 }
 
 /* ------------------------------------------------------------------ */
@@ -572,6 +579,24 @@ const LOGO_STRIP: SectionDef = {
         },
         { name: "link", label: "Link (optional)", kind: "page", group: "Logo" },
       ],
+    },
+    {
+      name: "layout",
+      label: "Label sits",
+      kind: "select",
+      group: "Style",
+      display: "segmented",
+      options: [
+        { value: "beside", label: "Beside" },
+        { value: "above", label: "Above" },
+      ],
+      help: "Beside the logos, or centred above them.",
+    },
+    {
+      name: "dividers",
+      label: "Rules between logos",
+      kind: "toggle",
+      group: "Style",
     },
     {
       name: "background",
@@ -1192,6 +1217,29 @@ const HIGHLIGHT_STATEMENT: SectionDef = {
       group: "Highlight statement",
       maxLength: 160,
       showWhen: { field: "showHighlight", equals: true, whenUnset: true },
+    },
+    {
+      name: "layout",
+      label: "Arrangement",
+      kind: "select",
+      group: "Style",
+      display: "segmented",
+      options: [
+        { value: "beside", label: "Side by side" },
+        { value: "stacked", label: "Stacked" },
+      ],
+      help: "Stacked puts the body under the heading, at full width.",
+    },
+    {
+      name: "background",
+      label: "Background",
+      kind: "select",
+      group: "Style",
+      display: "segmented",
+      options: [
+        { value: "ink", label: "Dark", swatch: "#0f1115" },
+        { value: "bone", label: "Light", swatch: "#f2efe9" },
+      ],
     },
   ],
 };
@@ -2172,8 +2220,513 @@ const ITEM_CTA: SectionDef = {
   ],
 };
 
+/* ------------------------------------------------------------------ */
+/* Home page                                                           */
+/*                                                                     */
+/* Built from the 2026 home page design, but none of them know they    */
+/* are on the home page: each is an ordinary section the Add section   */
+/* library offers, so the same timeline, the same FAQ and the same     */
+/* newsletter band can be dropped on any other page.                   */
+/* ------------------------------------------------------------------ */
+
+/** The two halves of the business, as the site asks a visitor to choose. */
+export const BUSINESS_SIDES = [
+  { value: "industrial", label: "Industrial" },
+  { value: "residential", label: "Residential" },
+];
+
+const HERO_GATEWAY: SectionDef = {
+  type: "hero_gateway",
+  label: "Gateway hero",
+  description: "Photo, one headline, and a way into each side of the business.",
+  scope: "template",
+  category: "Hero & banners",
+  thumb: "gateway",
+  fields: [
+    {
+      name: "backgroundImage",
+      label: "Background image",
+      kind: "image",
+      group: "Background",
+    },
+    {
+      name: "overlay",
+      label: "Image overlay",
+      kind: "slider",
+      group: "Background",
+      min: 0,
+      max: 100,
+      step: 5,
+      unit: "%",
+      help: "Darkens the photo so the headline stays readable.",
+    },
+    {
+      name: "heading",
+      label: "Heading",
+      kind: "textarea",
+      group: "Content",
+      maxLength: 90,
+    },
+    {
+      name: "links",
+      label: "Buttons",
+      kind: "repeater",
+      group: "Buttons",
+      maxItems: 3,
+      itemNoun: "button",
+      itemTitleField: "label",
+      expand: "inline",
+      itemFields: [
+        {
+          name: "label",
+          label: "Label",
+          kind: "text",
+          group: "Button",
+          maxLength: 24,
+        },
+        { name: "action", label: "Links to", kind: "link", group: "Button" },
+        {
+          name: "tone",
+          label: "Style",
+          kind: "select",
+          group: "Button",
+          display: "segmented",
+          options: [
+            { value: "amber", label: "Solid" },
+            { value: "outline", label: "Outline" },
+          ],
+        },
+      ],
+    },
+    {
+      name: "noteHighlight",
+      label: "Promise",
+      kind: "text",
+      group: "Corner note",
+      maxLength: 48,
+      placeholder: "Safety. Precision. Integrity.",
+      help: "Set in amber, in the bottom corner of the photo.",
+    },
+    {
+      name: "noteTail",
+      label: "After it",
+      kind: "text",
+      group: "Corner note",
+      maxLength: 32,
+      placeholder: "Since 1956",
+    },
+  ],
+};
+
+const STORY_TIMELINE: SectionDef = {
+  type: "story_timeline",
+  label: "Story timeline",
+  description: "Dated milestones in a row, each with a photo.",
+  scope: "template",
+  category: "Cards & lists",
+  thumb: "timeline",
+  fields: [
+    {
+      name: "heading",
+      label: "Heading",
+      kind: "text",
+      group: "Content",
+      maxLength: 40,
+    },
+    {
+      name: "buttonLabel",
+      label: "Button label",
+      kind: "text",
+      group: "Content",
+      maxLength: 24,
+    },
+    {
+      name: "buttonAction",
+      label: "Button action",
+      kind: "link",
+      group: "Content",
+    },
+    {
+      name: "milestones",
+      label: "Milestones",
+      kind: "repeater",
+      group: "Milestones",
+      maxItems: 12,
+      itemNoun: "milestone",
+      itemTitleField: "year",
+      itemFields: [
+        { name: "image", label: "Photo", kind: "image", group: "Milestone" },
+        {
+          name: "year",
+          label: "Year",
+          kind: "text",
+          group: "Milestone",
+          maxLength: 12,
+          help: "Or a word, where there is no single year — Today.",
+        },
+        {
+          name: "title",
+          label: "Title",
+          kind: "text",
+          group: "Milestone",
+          maxLength: 60,
+        },
+        {
+          name: "body",
+          label: "Story",
+          kind: "textarea",
+          group: "Milestone",
+          maxLength: 240,
+        },
+      ],
+    },
+    {
+      name: "background",
+      label: "Background",
+      kind: "select",
+      group: "Style",
+      display: "segmented",
+      options: [
+        { value: "ink", label: "Dark", swatch: "#0f1115" },
+        { value: "bone", label: "Light", swatch: "#f2efe9" },
+      ],
+    },
+  ],
+};
+
+const DUO_PANELS: SectionDef = {
+  type: "duo_panels",
+  label: "Split panels",
+  description: "Two or three photo panels, each a door into one part of the site.",
+  scope: "template",
+  category: "Hero & banners",
+  thumb: "duo",
+  fields: [
+    {
+      name: "panels",
+      label: "Panels",
+      kind: "repeater",
+      group: "Panels",
+      maxItems: 3,
+      itemNoun: "panel",
+      itemTitleField: "title",
+      itemFields: [
+        { name: "image", label: "Photo", kind: "image", group: "Panel" },
+        {
+          name: "title",
+          label: "Title",
+          kind: "text",
+          group: "Panel",
+          maxLength: 32,
+        },
+        {
+          name: "body",
+          label: "Line under it",
+          kind: "textarea",
+          group: "Panel",
+          maxLength: 120,
+        },
+        { name: "action", label: "Links to", kind: "link", group: "Panel" },
+      ],
+    },
+    {
+      name: "height",
+      label: "Height",
+      kind: "select",
+      group: "Style",
+      display: "segmented",
+      options: [
+        { value: "short", label: "Short" },
+        { value: "tall", label: "Tall" },
+      ],
+    },
+  ],
+};
+
+const TESTIMONIALS: SectionDef = {
+  type: "testimonials",
+  label: "Testimonials",
+  description: "What clients said, one quote at a time.",
+  scope: "template",
+  category: "Logos & proof",
+  thumb: "quote",
+  fields: [
+    {
+      name: "eyebrow",
+      label: "Eyebrow",
+      kind: "text",
+      group: "Content",
+      placeholder: "TESTIMONIALS",
+    },
+    {
+      name: "heading",
+      label: "Heading",
+      kind: "textarea",
+      group: "Content",
+      maxLength: 60,
+    },
+    {
+      name: "showSides",
+      label: "Split by side of the business",
+      kind: "toggle",
+      group: "Content",
+      help: "Shows the Industrial / Residential switch above the quotes.",
+    },
+    {
+      name: "quotes",
+      label: "Quotes",
+      kind: "repeater",
+      group: "Quotes",
+      maxItems: 16,
+      itemNoun: "quote",
+      itemTitleField: "attribution",
+      itemFields: [
+        {
+          name: "quote",
+          label: "Quote",
+          kind: "textarea",
+          group: "Quote",
+          maxLength: 320,
+        },
+        {
+          name: "attribution",
+          label: "Who said it",
+          kind: "text",
+          group: "Quote",
+          maxLength: 80,
+          help: "A role and a place reads truer than a full name.",
+        },
+        {
+          name: "side",
+          label: "Side",
+          kind: "select",
+          group: "Quote",
+          display: "segmented",
+          options: BUSINESS_SIDES,
+        },
+      ],
+    },
+    {
+      name: "background",
+      label: "Background",
+      kind: "select",
+      group: "Style",
+      display: "segmented",
+      options: [
+        { value: "bone", label: "Light", swatch: "#f2efe9" },
+        { value: "ink", label: "Dark", swatch: "#0f1115" },
+      ],
+    },
+  ],
+};
+
+const PHOTO_ROW: SectionDef = {
+  type: "photo_row",
+  label: "Photo row",
+  description: "Wide photographs side by side, scrolled through.",
+  scope: "template",
+  category: "Text & image",
+  thumb: "carousel",
+  fields: [
+    {
+      name: "photos",
+      label: "Photos",
+      kind: "repeater",
+      group: "Photos",
+      maxItems: 16,
+      itemNoun: "photo",
+      itemTitleField: "caption",
+      itemFields: [
+        { name: "image", label: "Photo", kind: "image", group: "Photo" },
+        {
+          name: "caption",
+          label: "Caption",
+          kind: "text",
+          group: "Photo",
+          maxLength: 80,
+        },
+      ],
+    },
+    {
+      name: "showArrows",
+      label: "Show arrows",
+      kind: "toggle",
+      group: "Style",
+      help: "The row scrolls either way; the arrows say so.",
+    },
+    {
+      name: "background",
+      label: "Background",
+      kind: "select",
+      group: "Style",
+      display: "segmented",
+      options: [
+        { value: "bone", label: "Light", swatch: "#f2efe9" },
+        { value: "ink", label: "Dark", swatch: "#0f1115" },
+      ],
+    },
+  ],
+};
+
+const FAQ_ACCORDION: SectionDef = {
+  type: "faq_accordion",
+  label: "FAQ accordion",
+  description: "Questions that open to show the answer.",
+  scope: "template",
+  category: "Cards & lists",
+  thumb: "faq",
+  fields: [
+    {
+      name: "eyebrow",
+      label: "Eyebrow",
+      kind: "text",
+      group: "Content",
+      placeholder: "GOOD TO KNOW",
+    },
+    {
+      name: "heading",
+      label: "Heading",
+      kind: "textarea",
+      group: "Content",
+      maxLength: 60,
+    },
+    {
+      name: "showSides",
+      label: "Split by side of the business",
+      kind: "toggle",
+      group: "Content",
+      help: "Shows the Industrial / Residential switch beside the questions.",
+    },
+    {
+      name: "questions",
+      label: "Questions",
+      kind: "repeater",
+      group: "Questions",
+      maxItems: 24,
+      itemNoun: "question",
+      itemTitleField: "question",
+      itemFields: [
+        {
+          name: "question",
+          label: "Question",
+          kind: "text",
+          group: "Question",
+          maxLength: 120,
+        },
+        {
+          name: "answer",
+          label: "Answer",
+          kind: "textarea",
+          group: "Question",
+          maxLength: 600,
+        },
+        {
+          name: "side",
+          label: "Side",
+          kind: "select",
+          group: "Question",
+          display: "segmented",
+          options: BUSINESS_SIDES,
+        },
+      ],
+    },
+    {
+      name: "buttonLabel",
+      label: "Button label",
+      kind: "text",
+      group: "Button",
+      maxLength: 32,
+    },
+    {
+      name: "buttonAction",
+      label: "Button action",
+      kind: "link",
+      group: "Button",
+    },
+    {
+      name: "background",
+      label: "Background",
+      kind: "select",
+      group: "Style",
+      display: "segmented",
+      options: [
+        { value: "bone", label: "Light", swatch: "#f2efe9" },
+        { value: "ink", label: "Dark", swatch: "#0f1115" },
+      ],
+    },
+  ],
+};
+
+const NEWSLETTER: SectionDef = {
+  type: "newsletter",
+  label: "Newsletter band",
+  description: "A heading and one email box, across the full width.",
+  scope: "template",
+  category: "Calls to action",
+  thumb: "mail",
+  fields: [
+    {
+      name: "eyebrow",
+      label: "Eyebrow",
+      kind: "text",
+      group: "Content",
+      placeholder: "NEWSLETTER",
+    },
+    {
+      name: "heading",
+      label: "Heading",
+      kind: "textarea",
+      group: "Content",
+      maxLength: 60,
+    },
+    {
+      name: "body",
+      label: "Body",
+      kind: "textarea",
+      group: "Content",
+      maxLength: 220,
+    },
+    {
+      name: "placeholder",
+      label: "Box label",
+      kind: "text",
+      group: "Sign-up",
+      maxLength: 32,
+      placeholder: "Email address",
+    },
+    {
+      name: "buttonLabel",
+      label: "Button label",
+      kind: "text",
+      group: "Sign-up",
+      maxLength: 24,
+      placeholder: "Subscribe",
+    },
+    {
+      name: "inbox",
+      label: "Send sign-ups to",
+      kind: "email",
+      group: "Sign-up",
+      placeholder: "marketing@nickelbros.com",
+    },
+    {
+      name: "background",
+      label: "Background",
+      kind: "select",
+      group: "Style",
+      display: "segmented",
+      options: [
+        { value: "amber", label: "Yellow", swatch: "#fca311" },
+        { value: "ink", label: "Dark", swatch: "#0f1115" },
+        { value: "bone", label: "Light", swatch: "#f2efe9" },
+      ],
+    },
+  ],
+};
+
 export const SECTION_LIBRARY: SectionDef[] = [
   HERO,
+  HERO_GATEWAY,
   TEXT_IMAGE,
   IMAGE_BULLETS,
   BULLET_LIST,
@@ -2190,6 +2743,12 @@ export const SECTION_LIBRARY: SectionDef[] = [
   CTA_BANNER,
   RICH_TEXT,
   CONTACT_FORM,
+  STORY_TIMELINE,
+  DUO_PANELS,
+  TESTIMONIALS,
+  PHOTO_ROW,
+  FAQ_ACCORDION,
+  NEWSLETTER,
 
   /* Placed by the kind of page, not offered in the Add section library. */
   LISTINGS_SEARCH,
@@ -2313,6 +2872,124 @@ export function blankSection(type: string, order: number): PageSectionData {
  * admin saves, and the seed script stays content-free.
  */
 const SAMPLES: Record<string, Record<string, unknown>> = {
+  hero_gateway: {
+    heading: "Trusted for Big Moves. From Homes to Industrial Structures.",
+    overlay: 45,
+    links: [
+      { label: "Industrial", tone: "amber", action: { mode: "page", href: "/industrial" } },
+      { label: "Residential", tone: "outline", action: { mode: "page", href: "/residential" } },
+    ],
+    noteHighlight: "Safety. Precision. Integrity.",
+    noteTail: "Since 1956",
+  },
+  story_timeline: {
+    heading: "Our Story",
+    buttonLabel: "Read Our Story",
+    background: "ink",
+    milestones: [
+      {
+        year: "1956",
+        title: "Two Brothers. Where it All Began",
+        body: "Nick and Gerry Nickel start moving houses on Vancouver Island with one truck between them.",
+      },
+      {
+        year: "1968",
+        title: "Lifting New Possibilities",
+        body: "Hydraulic jacking lets the company take on buildings nobody else would touch.",
+      },
+      {
+        year: "1984",
+        title: "A New Generation Opens New Roads",
+        body: "Barging takes the work off the island and up and down the coast.",
+      },
+      {
+        year: "Today",
+        title: "Moving the Impossible",
+        body: "Factory-to-foundation deliveries across Canada and the continental United States.",
+      },
+    ],
+  },
+  duo_panels: {
+    height: "tall",
+    panels: [
+      {
+        title: "Industrial",
+        body: "Trusted to deliver the world's biggest industrial projects",
+        action: { mode: "page", href: "/industrial" },
+      },
+      {
+        title: "Residential",
+        body: "We believe homes shouldn't be treated like garbage",
+        action: { mode: "page", href: "/residential" },
+      },
+    ],
+  },
+  testimonials: {
+    eyebrow: "TESTIMONIALS",
+    heading: "What Our Clients Say About Us",
+    showSides: true,
+    background: "bone",
+    quotes: [
+      {
+        quote:
+          "The Nickel Bros team made a complex move feel completely manageable. They treated our home with care, answered every question, and delivered exactly as promised.",
+        attribution: "Residential homeowner · Vancouver Island",
+        side: "residential",
+      },
+      {
+        quote:
+          "They planned the lift around our shutdown window and hit every date. The crew knew the site better than we did by the end of it.",
+        attribution: "Project manager · Port of Vancouver",
+        side: "industrial",
+      },
+    ],
+  },
+  photo_row: {
+    showArrows: true,
+    background: "bone",
+    photos: [{ caption: "" }, { caption: "" }],
+  },
+  faq_accordion: {
+    eyebrow: "GOOD TO KNOW",
+    heading: "Frequently Asked Questions",
+    showSides: true,
+    background: "bone",
+    buttonLabel: "See All Industrial FAQs",
+    questions: [
+      {
+        question: "What does your industrial division do?",
+        answer:
+          "We lift, transport, and install heavy equipment and structures. We move them by road or barge and can help plan the job from the start.",
+        side: "industrial",
+      },
+      {
+        question: "Which industries does Nickel Bros Industrial serve?",
+        answer:
+          "We work with ports and shipyards and support projects in mining, forestry, energy, aerospace and other industries.",
+        side: "industrial",
+      },
+      {
+        question: "Where does Nickel Bros Industrial take on projects?",
+        answer:
+          "While our work has historically centered on British Columbia and the U.S. Northwest, we carry out industrial projects throughout Canada and the continental United States. We also provide factory-to-foundation deliveries from overseas to North America.",
+        side: "industrial",
+      },
+      {
+        question: "How do I get started?",
+        answer:
+          "Tell us what needs moving and where it has to go. We will come back with the route, the method and the cost.",
+        side: "residential",
+      },
+    ],
+  },
+  newsletter: {
+    eyebrow: "NEWSLETTER",
+    heading: "Stay Connected with Nickel Bros",
+    body: "Get to know the Nickel Bros family and discover the stories behind every move. See how we move the impossible and find homes ready for a second life.",
+    placeholder: "Email address",
+    buttonLabel: "Subscribe",
+    background: "amber",
+  },
   hero: {
     eyebrow: "CAPABILITIES",
     heading: "Replace this with the headline for this page",

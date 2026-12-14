@@ -26,6 +26,15 @@ h1 {
 }
 
 /*
+ * The site's own headline face, used by the section renderers and nothing
+ * else. The dashboard above keeps IvyPresto; nickelbros.com is set in Host
+ * Grotesk, and the editor's preview has to show the site, not the admin.
+ */
+.font-site {
+  font-family: var(--font-host), 'Host Grotesk', 'Inter', system-ui, sans-serif;
+}
+
+/*
  * Section labels — h2 through h6 stay on the grotesque. Most of them sit at
  * 12-15px in this dashboard, and a Didone's hairlines all but disappear at
  * that size. Keeping them sans also preserves the tier separation now that

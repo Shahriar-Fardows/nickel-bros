@@ -13,6 +13,9 @@ import {
   ListChecks,
   Map,
   Megaphone,
+  MessageCircleQuestion,
+  Milestone,
+  Send,
   PanelBottom,
   PanelTop,
   Quote,
@@ -54,6 +57,13 @@ export const SECTION_ICONS: Record<
   form: Mail,
   gallery: Images,
   richtext: Type,
+  gateway: PanelTop,
+  timeline: Milestone,
+  duo: Columns2,
+  quote: Quote,
+  carousel: GalleryHorizontalEnd,
+  faq: MessageCircleQuestion,
+  mail: Send,
 
   /* The two globals draw nothing of their own, so they are named here
      rather than given a wireframe they would never use. */

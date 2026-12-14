@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Libre_Franklin } from "next/font/google";
+import { Host_Grotesk, Inter, Libre_Franklin } from "next/font/google";
 import localFont from "next/font/local";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth";
@@ -7,6 +7,20 @@ import { AuthProvider } from "@/lib/auth";
 const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
+});
+
+/**
+ * The public site's display face, not the dashboard's.
+ *
+ * nickelbros.com sets its headlines in Host Grotesk; the admin sets its own
+ * in IvyPresto. They are two different products that happen to share a
+ * codebase, and the editor's preview is only honest in the site's face.
+ */
+const hostGrotesk = Host_Grotesk({
+  variable: "--font-host",
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  display: "swap",
 });
 
 const libreFranklin = Libre_Franklin({
@@ -45,7 +59,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${libreFranklin.variable} ${ivyPresto.variable} h-full antialiased`}
+      className={`${inter.variable} ${libreFranklin.variable} ${ivyPresto.variable} ${hostGrotesk.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-white text-slate-900 font-sans">
         <AuthProvider>{children}</AuthProvider>

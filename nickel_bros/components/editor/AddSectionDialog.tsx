@@ -399,6 +399,125 @@ function Thumb({ kind }: { kind?: SectionDef["thumb"] }) {
           </div>
         );
 
+      case "gateway":
+        return (
+          <div className="flex h-full flex-col justify-end gap-1.5 p-3">
+            <span className={`h-3 w-4/5 ${bar}`} />
+            <span className={`h-3 w-3/5 ${bar}`} />
+            <span className="mt-1 flex gap-1.5">
+              <span className="h-3 w-14 rounded-full bg-[#fca311]" />
+              <span className="h-3 w-14 rounded-full border border-white/45" />
+            </span>
+          </div>
+        );
+
+      case "timeline":
+        return (
+          <div className="flex h-full items-center gap-2 p-3">
+            {[0, 1, 2].map((i) => (
+              <span key={i} className="flex-1 space-y-1.5">
+                <span className={`block h-7 w-full ${dim}`} />
+                <span className="flex items-center gap-1">
+                  <span className="h-1 w-1 rounded-full bg-[#fca311]" />
+                  <span className="h-px flex-1 bg-white/30" />
+                </span>
+                <span className={`block h-2 w-2/3 ${bar}`} />
+              </span>
+            ))}
+          </div>
+        );
+
+      case "duo":
+        return (
+          <div className="grid h-full grid-cols-2 gap-1.5 p-2">
+            {[0, 1].map((i) => (
+              <span
+                key={i}
+                className="flex flex-col justify-end bg-white/20 p-2"
+              >
+                <span className={`block h-2.5 w-3/4 ${bar}`} />
+                <span className={`mt-1 block h-1 w-full ${dim}`} />
+              </span>
+            ))}
+          </div>
+        );
+
+      case "quote":
+        return (
+          <div className="grid h-full grid-cols-[1fr_1.4fr] items-center gap-3 p-3">
+            <span className="space-y-1.5">
+              <span className={`block h-2.5 w-full ${bar}`} />
+              <span className={`block h-2.5 w-3/4 ${bar}`} />
+              <span className="mt-1 block h-3 w-16 rounded-full border border-white/45" />
+            </span>
+            <span className="space-y-1 border-t border-white/25 pt-2">
+              {[1, 0.95, 0.6].map((w, i) => (
+                <span
+                  key={i}
+                  className={`block h-1.5 ${dim}`}
+                  style={{ width: `${w * 100}%` }}
+                />
+              ))}
+              <span className="mt-1.5 flex gap-1">
+                <span className="h-1 w-5 rounded-full bg-[#fca311]" />
+                <span className="h-1 w-3.5 rounded-full bg-white/30" />
+                <span className="h-1 w-3.5 rounded-full bg-white/30" />
+              </span>
+            </span>
+          </div>
+        );
+
+      case "carousel":
+        return (
+          <div className="flex h-full flex-col justify-center gap-2 p-3">
+            <span className="flex gap-1.5">
+              <span className={`h-12 flex-[3] ${dim}`} />
+              <span className={`h-12 flex-[1] ${dim}`} />
+            </span>
+            <span className="flex gap-1.5">
+              <span className="h-3 w-3 rounded-full bg-[#fca311]" />
+              <span className="h-3 w-3 rounded-full bg-[#fca311]" />
+            </span>
+          </div>
+        );
+
+      case "faq":
+        return (
+          <div className="grid h-full grid-cols-[1fr_1.6fr] items-center gap-3 p-3">
+            <span className="space-y-1.5">
+              <span className={`block h-2.5 w-full ${bar}`} />
+              <span className={`block h-2.5 w-2/3 ${bar}`} />
+            </span>
+            <span className="space-y-1.5">
+              {[0, 1, 2].map((i) => (
+                <span
+                  key={i}
+                  className="flex items-center justify-between border-t border-white/25 pt-1.5"
+                >
+                  <span className={`h-1.5 w-2/3 ${dim}`} />
+                  <span className="text-[8px] leading-none text-white/50">
+                    {i === 0 ? "−" : "+"}
+                  </span>
+                </span>
+              ))}
+            </span>
+          </div>
+        );
+
+      case "mail":
+        return (
+          <div className="grid h-full grid-cols-2 items-center gap-3 bg-[#fca311] p-3">
+            <span className="space-y-1.5">
+              <span className="block h-2.5 w-full rounded-[1px] bg-slate-900/80" />
+              <span className="block h-2.5 w-2/3 rounded-[1px] bg-slate-900/80" />
+            </span>
+            <span className="space-y-2">
+              <span className="block h-px w-full bg-slate-900/40" />
+              <span className="ml-auto block h-3 w-16 rounded-full bg-slate-900" />
+            </span>
+          </div>
+        );
+
       case "richtext":
       default:
         return (

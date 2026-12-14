@@ -3,8 +3,15 @@
 import React from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import Lenis from "lenis";
 
-import { DURATION, EASE, RISE } from "@/lib/motion";
+import {
+  DURATION,
+  EASE,
+  RISE,
+  clearRailStepper,
+  setRailStepper,
+} from "@/lib/motion";
 
 /**
  * The public site's scroll choreography.
@@ -32,6 +39,39 @@ export default function SiteMotion({ children }: { children: React.ReactNode }) 
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     gsap.registerPlugin(ScrollTrigger);
+
+    /*
+     * Smooth scrolling.
+     *
+     * A wheel tick normally jumps the page a fixed number of pixels, and
+     * everything tied to scroll position jumps with it. Lenis turns that
+     * jump into a short glide, which is the difference between a timeline
+     * that slides past and one that stutters past.
+     *
+     * It must share GSAP's clock. Two independent loops reading and
+     * writing scroll position in the same frame is exactly the tug of war
+     * this file avoids elsewhere, so Lenis's own RAF is off, GSAP's ticker
+     * drives it, and lag smoothing is off because it would let GSAP
+     * silently skip the frames Lenis is interpolating across.
+     */
+    const lenis = new Lenis({
+      duration: 1.05,
+      /* Steep at first, flat at the end: it answers immediately and then
+         settles, rather than drifting on after the hand has stopped. */
+      easing: (t: number) => 1 - Math.pow(1 - t, 3),
+      wheelMultiplier: 1,
+      /* A phone's own scrolling is already smooth and already physical;
+         replacing it with ours only makes it feel laggy. */
+      syncTouch: false,
+    });
+
+    lenis.on("scroll", ScrollTrigger.update);
+    const drive = (time: number) => lenis.raf(time * 1000);
+    gsap.ticker.add(drive);
+    gsap.ticker.lagSmoothing(0);
+
+    /** The rows this mount claimed, so it can hand them back on teardown. */
+    const rails: HTMLElement[] = [];
 
     const ctx = gsap.context(() => {
       /* ---------------------------------------------------------- */
@@ -83,7 +123,7 @@ export default function SiteMotion({ children }: { children: React.ReactNode }) 
       }
 
       /* ---------------------------------------------------------- */
-      /* 2 — The rails: scroll the page, the row moves               */
+      /* 2 — The rails: the page scroll carries the row sideways     */
       /* ---------------------------------------------------------- */
       root.querySelectorAll<HTMLElement>('[data-nb="rail"]').forEach((rail) => {
         const section = rail.closest("section");
@@ -92,36 +132,56 @@ export default function SiteMotion({ children }: { children: React.ReactNode }) 
         const overflow = () => rail.scrollWidth - rail.clientWidth;
         if (overflow() <= 40) return; // nothing to travel
 
-        rail.dataset.scrubbed = "true";
+        /*
+         * Two things want to move this row: the page scroll, and the two
+         * arrows beside it. They are added, not raced. The scroll sets
+         * `base`, an arrow moves `nudge`, and this one function writes
+         * the sum — so a press moves the row and nothing else, and
+         * scrolling on from there carries on from where the press left
+         * it instead of yanking it back.
+         */
+        const nudge = { x: 0 };
+        let base = 0;
 
-        /* Scroll position drives scrollLeft directly, so the row reads as
-           part of the page's own movement rather than as a widget that
-           happens to slide. The arrows still work: they scroll the same
-           element, and the next wheel tick picks up from wherever it is. */
-        gsap.fromTo(
-          rail,
-          { scrollLeft: 0 },
-          {
-            scrollLeft: () => overflow(),
-            ease: EASE.linear,
-            scrollTrigger: {
-              trigger: section,
-              start: "top 85%",
-              end: "bottom 15%",
-              scrub: 0.8,
-              invalidateOnRefresh: true,
-              /* How much page scroll moves the row by one pixel. The
-                 arrows read it so a press can scroll the page by exactly
-                 one card instead of fighting this tween for scrollLeft. */
-              onRefresh: (self) => {
-                const travel = overflow();
-                rail.dataset.scrubRatio = String(
-                  travel > 0 ? (self.end - self.start) / travel : 0
-                );
-              },
-            },
-          }
-        );
+        const apply = () => {
+          const max = overflow();
+          rail.scrollLeft = Math.min(max, Math.max(0, base + nudge.x));
+        };
+
+        /* The row is written frame by frame from here, so the browser's
+           own smooth scrolling must stay out of it. */
+        rail.dataset.driven = "true";
+
+        ScrollTrigger.create({
+          trigger: section,
+          start: "top 85%",
+          end: "bottom 15%",
+          invalidateOnRefresh: true,
+          onUpdate: (self) => {
+            base = self.progress * overflow();
+            apply();
+          },
+          onRefresh: (self) => {
+            base = self.progress * overflow();
+            apply();
+          },
+        });
+
+        setRailStepper(rail, (delta) => {
+          /* Clamped against the row, not against the press, so holding
+             the arrow at the end does not build up invisible travel that
+             has to be unwound before the row moves back. */
+          const max = overflow();
+          const target = Math.min(max - base, Math.max(-base, nudge.x + delta));
+          gsap.to(nudge, {
+            x: target,
+            duration: DURATION.section,
+            ease: EASE.out,
+            overwrite: true,
+            onUpdate: apply,
+          });
+        });
+        rails.push(rail);
       });
 
       /* ---------------------------------------------------------- */
@@ -153,7 +213,13 @@ export default function SiteMotion({ children }: { children: React.ReactNode }) 
       });
     }, scope);
 
-    return () => ctx.revert();
+    return () => {
+      ctx.revert();
+      gsap.ticker.remove(drive);
+      gsap.ticker.lagSmoothing(500, 33); // GSAP's own default, restored
+      rails.forEach(clearRailStepper);
+      lenis.destroy();
+    };
   }, []);
 
   return <div ref={scope}>{children}</div>;

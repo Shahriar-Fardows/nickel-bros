@@ -66,12 +66,14 @@ export const HEADER_VARIANTS = GLOBALS.filter(
   (g) => g.sectionType === "header"
 );
 
+
 /**
- * What a brand-new global starts as.
+ * What a global holds before anyone has edited it.
  *
- * Real wording rather than blanks: an admin opening the header for the first
- * time should see the site they already have, not an empty form to rebuild it
- * from memory.
+ * This is the site as the design hands it over, word for word, because the
+ * client signed off on that wording. An admin opening the header for the
+ * first time should see the site they already have, not an empty form to
+ * rebuild it from memory — and every line here is theirs to change.
  */
 export function defaultGlobal(kind: GlobalKind): PageSectionData {
   const section = blankSection(kind.sectionType, 0);
@@ -79,12 +81,73 @@ export function defaultGlobal(kind: GlobalKind): PageSectionData {
   if (kind.sectionType === "footer") {
     section.data = {
       ...section.data,
-      tagline: "Structural moving, heavy lifting and transportation since 1956.",
+      tagline:
+        "Structural moving, heavy lifting and transportation since 1956.",
       phone: "1-866-920-BROS (2767)",
       email: "enquiries@nickelbros.com",
-      columns: [],
-      offices: [],
-      social: [],
+      columns: [
+        {
+          title: "Industrial",
+          links: [
+            { label: "Heavy Lift & Installation", href: "/industrial/heavy-lift-and-installation" },
+            { label: "Heavy Transport", href: "/industrial/heavy-transport" },
+            { label: "Heavy Barge Transport", href: "/industrial/heavy-barge-transport" },
+            { label: "Project Cargo", href: "/industrial/project-cargo" },
+            { label: "Consulting", href: "/industrial/consulting" },
+            { label: "Case Studies", href: "/industrial/case-studies" },
+            { label: "Capabilities", href: "/industrial/capabilities" },
+          ],
+        },
+        {
+          title: "Residential",
+          links: [
+            { label: "Homes for Sale", href: "/residential/homes-for-sale" },
+            { label: "Why Recycled Homes", href: "/residential/why-recycled-homes" },
+            { label: "House Moving", href: "/residential/house-moving" },
+            { label: "House Lifting/Raising", href: "/residential/house-lifting-raising" },
+            { label: "Heritage Building Relocation", href: "/residential/heritage-building-relocation" },
+            { label: "Consulting & Engineering", href: "/residential/consulting-and-engineering" },
+            { label: "Get Expert Advice", href: "/residential/get-expert-advice" },
+          ],
+        },
+        {
+          title: "Company",
+          links: [
+            { label: "About Us", href: "/about-us" },
+            { label: "Careers", href: "/careers" },
+            { label: "Contact Us", href: "/contact-us" },
+            { label: "FAQ", href: "/faq" },
+            { label: "News", href: "/news" },
+          ],
+        },
+      ],
+      offices: [
+        {
+          name: "Nickel Bros, Greater Vancouver",
+          address: "13035 Lilley Drive, Maple Ridge,\nBC, V2W 0G6",
+          phone: "1-866-813-9430",
+          serving: "Serving Western Canada",
+        },
+        {
+          name: "Nickel Bros, Vancouver Island",
+          address: "1990 Balsam Road, Nanaimo,\nBC, V9X 1T5",
+          phone: "1-866-320-2268",
+          serving: "Also serving all surrounding islands",
+        },
+        {
+          name: "Nickel Bros, Washington",
+          address: "10405 19th Ave SE, Everett, WA 98208",
+          phone: "1-866-920-BROS (2767)",
+          serving:
+            "Also serving Friday Harbor, San Juan Island, and surrounding islands",
+        },
+      ],
+      social: [
+        { network: "Instagram", href: "https://www.instagram.com/nickelbros/" },
+        { network: "Facebook", href: "https://www.facebook.com/NickelBros/" },
+        { network: "LinkedIn", href: "https://www.linkedin.com/company/nickel-bros/" },
+        { network: "YouTube", href: "https://www.youtube.com/user/NickelBros" },
+      ],
       legal: "© Nickel Bros. All rights reserved.",
     };
     return section;
@@ -93,20 +156,77 @@ export function defaultGlobal(kind: GlobalKind): PageSectionData {
   const residential = kind.id === "header-residential";
   section.data = {
     ...section.data,
-    tagline: "STRUCTURAL MOVING SINCE 1956",
-    menu: [],
+    tagline: "Structural moving since 1956",
+    /*
+     * The two sides carry different menus because they are selling to
+     * different people: one is choosing a contractor for a port, the
+     * other is choosing a house.
+     */
+    menu: residential
+      ? [
+          {
+            label: "Homes for Sale",
+            kind: "dropdown",
+            links: [
+              { label: "Browse Homes", href: "/residential/homes-for-sale" },
+              { label: "Why Recycled Homes", href: "/residential/why-recycled-homes" },
+            ],
+          },
+          {
+            label: "What We Do",
+            kind: "dropdown",
+            links: [
+              { label: "House Moving", href: "/residential/house-moving" },
+              { label: "House Lifting/Raising", href: "/residential/house-lifting-raising" },
+              { label: "Heritage Building Relocation", href: "/residential/heritage-building-relocation" },
+              { label: "Consulting & Engineering", href: "/residential/consulting-and-engineering" },
+            ],
+          },
+          {
+            label: "Moving Stories",
+            kind: "dropdown",
+            links: [
+              { label: "Recent Moves", href: "/residential/moving-stories" },
+              { label: "Heritage Projects", href: "/residential/heritage-projects" },
+            ],
+          },
+          {
+            label: "Developer",
+            kind: "dropdown",
+            links: [
+              { label: "For Developers", href: "/residential/developers" },
+              { label: "Sell Us a Home", href: "/residential/sell-us-a-home" },
+            ],
+          },
+          { label: "News", kind: "link", href: "/news" },
+        ]
+      : [
+          {
+            label: "About Us",
+            kind: "dropdown",
+            links: [
+              { label: "Our Story", href: "/about-us" },
+              { label: "Capabilities", href: "/industrial/capabilities" },
+              { label: "Careers", href: "/careers" },
+            ],
+          },
+          { label: "News", kind: "link", href: "/news" },
+          { label: "Contact Us", kind: "link", href: "/contact-us" },
+        ],
     topLinks: [],
     switchIndustrial: "Industrial",
     switchIndustrialHref: "/industrial",
     switchResidential: "Residential",
     switchResidentialHref: "/residential",
-    ctaLabel: residential ? "Get Expert Advice" : "Discuss Your Project",
-    ctaAction: {
-      mode: "page",
-      href: residential
-        ? "/residential/get-expert-advice"
-        : "/discuss-your-project",
-    },
+    /*
+     * Only the Residential header carries a button. On the Industrial
+     * side the design gives the nav the whole row, and the call to
+     * action belongs to the page rather than to the frame around it.
+     */
+    ctaLabel: residential ? "Get Expert Advice" : "",
+    ctaAction: residential
+      ? { mode: "page", href: "/residential/get-expert-advice" }
+      : { mode: "page", href: "" },
   };
   return section;
 }

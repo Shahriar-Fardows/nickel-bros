@@ -26,3 +26,34 @@ export const EASE = {
 
 /** How far a thing travels when it arrives. Small; this is not a slideshow. */
 export const RISE = 28;
+
+/*
+ * Who is allowed to move a horizontal row.
+ *
+ * On the site the page scroll already drives these rows, so two writers
+ * want the same scrollLeft. They are not in conflict if they are added
+ * rather than raced: the scroll contributes a base position, the arrows
+ * contribute an offset on top of it, and one place writes the sum.
+ *
+ * The scroll engine registers that writer here when it mounts. An arrow
+ * asks through stepRailBy, which returns false when nobody has claimed
+ * the row — in the editor, where there is no scroll layer, so the arrow
+ * falls back to moving the row itself.
+ */
+const railSteppers = new WeakMap<Element, (delta: number) => void>();
+
+export function setRailStepper(el: Element, step: (delta: number) => void) {
+  railSteppers.set(el, step);
+}
+
+export function clearRailStepper(el: Element) {
+  railSteppers.delete(el);
+}
+
+/** Nudge a row by `delta` pixels. False if nothing owns it. */
+export function stepRailBy(el: Element, delta: number): boolean {
+  const step = railSteppers.get(el);
+  if (!step) return false;
+  step(delta);
+  return true;
+}

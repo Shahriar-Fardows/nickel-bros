@@ -605,7 +605,7 @@ const LOGO_STRIP: SectionDef = {
       group: "Style",
       display: "segmented",
       options: [
-        { value: "amber", label: "Yellow", swatch: "#fca311" },
+        { value: "amber", label: "Yellow", swatch: "#ffaf00" },
         { value: "ink", label: "Dark", swatch: "#141b2d" },
         { value: "light", label: "Light", swatch: "#e9edf1" },
       ],
@@ -935,6 +935,14 @@ const FOOTER: SectionDef = {
           maxLength: 120,
         },
         { name: "phone", label: "Phone", kind: "text", group: "Location" },
+        {
+          name: "serving",
+          label: "Area served",
+          kind: "text",
+          group: "Location",
+          placeholder: "Serving Western Canada",
+          help: "The line under the phone number.",
+        },
       ],
     },
     {
@@ -1173,7 +1181,7 @@ const CTA_BANNER: SectionDef = {
       group: "Style",
       display: "segmented",
       options: [
-        { value: "amber", label: "Yellow", swatch: "#fca311" },
+        { value: "amber", label: "Yellow", swatch: "#ffaf00" },
         { value: "ink", label: "Dark", swatch: "#141b2d" },
       ],
     },
@@ -1402,7 +1410,7 @@ const LISTINGS_SEARCH: SectionDef = {
           display: "segmented",
           options: [
             { value: "light", label: "Light", swatch: "#f1f5f9" },
-            { value: "amber", label: "Amber", swatch: "#fca311" },
+            { value: "amber", label: "Amber", swatch: "#ffaf00" },
             { value: "ink", label: "Dark", swatch: "#141b2d" },
           ],
         },
@@ -1967,7 +1975,7 @@ const PROJECT_STATS: SectionDef = {
       display: "segmented",
       options: [
         { value: "ink", label: "Dark", swatch: "#141b2d" },
-        { value: "amber", label: "Yellow", swatch: "#fca311" },
+        { value: "amber", label: "Yellow", swatch: "#ffaf00" },
       ],
     },
   ],
@@ -2213,7 +2221,7 @@ const ITEM_CTA: SectionDef = {
       group: "Style",
       display: "segmented",
       options: [
-        { value: "amber", label: "Yellow", swatch: "#fca311" },
+        { value: "amber", label: "Yellow", swatch: "#ffaf00" },
         { value: "ink", label: "Dark", swatch: "#141b2d" },
       ],
     },
@@ -2746,7 +2754,7 @@ const NEWSLETTER: SectionDef = {
       group: "Style",
       display: "segmented",
       options: [
-        { value: "amber", label: "Yellow", swatch: "#fca311" },
+        { value: "amber", label: "Yellow", swatch: "#ffaf00" },
         { value: "ink", label: "Dark", swatch: "#0f1115" },
         { value: "bone", label: "Light", swatch: "#f2efe9" },
       ],

@@ -8,6 +8,7 @@ import { ItemRecord } from "@/lib/itemPreview";
 import { BUSINESS_SIDES, LinkValue, PageSectionData } from "@/lib/sections";
 import { ICONS, IconValue, isUploadedIcon } from "@/lib/icons";
 import { projectsByIds, useProjects } from "@/lib/portfolio";
+import { stepRailBy } from "@/lib/motion";
 import { text as localText } from "@/lib/types";
 
 /**
@@ -25,7 +26,7 @@ import { text as localText } from "@/lib/types";
  */
 
 const INK = "#0f1115";
-const AMBER = "#fca311";
+const AMBER = "#ffaf00";
 /** The warm off-white the site uses when a section steps out of the dark. */
 const BONE = "#f2efe9";
 
@@ -117,7 +118,7 @@ function Pill({
 
   const skin =
     tone === "amber"
-      ? "bg-[#fca311] text-slate-900"
+      ? "bg-[#ffaf00] text-slate-900"
       : tone === "ink"
         ? "bg-slate-900 text-white"
         : tone === "outline"
@@ -203,17 +204,12 @@ function stepRail(el: HTMLDivElement | null, direction: 1 | -1) {
   if (travel <= 0) return;
 
   /*
-   * On the site the row's position belongs to the page scroll — GSAP
-   * drives it. Moving it from here would start a tug of war that the next
-   * wheel tick wins, so the arrow scrolls the page by whatever carries
-   * the row that far, and the row follows as it already does. In the
-   * editor there is no scroll layer and the row moves directly.
+   * On the site the page scroll is already moving this row, so the press
+   * is handed to whoever is writing it and added to what the scroll gives
+   * — the row moves, the page stays put. In the editor nothing owns it
+   * and the row is moved here.
    */
-  const ratio = Number(el.dataset.scrubRatio);
-  if (el.dataset.scrubbed === "true" && ratio > 0) {
-    window.scrollBy({ top: travel * ratio * direction, behavior: "smooth" });
-    return;
-  }
+  if (stepRailBy(el, travel * direction)) return;
 
   el.scrollBy({ left: travel * direction, behavior: "smooth" });
 }
@@ -248,7 +244,7 @@ function RailArrows({
           }}
           className={`inline-flex h-11 w-11 items-center justify-center rounded-full transition-opacity ${
             tone === "amber"
-              ? "bg-[#fca311] text-slate-900"
+              ? "bg-[#ffaf00] text-slate-900"
               : "border border-white/35 text-white"
           } ${disabled ? "cursor-default opacity-30" : "cursor-pointer hover:opacity-85"}`}
         >
@@ -325,7 +321,7 @@ function ActionButton({
     <span
       className={`inline-flex items-center gap-2 rounded-[5px] px-5 py-3 text-sm font-bold ${
         tone === "amber"
-          ? "bg-[#fca311] text-slate-900"
+          ? "bg-[#ffaf00] text-slate-900"
           : "bg-slate-900 text-white"
       }`}
     >
@@ -407,7 +403,7 @@ function Hero({ data }: SectionProps) {
           </Display>
           {str(data.body) && (
             <div
-              className="max-w-[52ch] text-sm leading-relaxed text-white/70 [&_a]:text-[#fca311]"
+              className="max-w-[52ch] text-sm leading-relaxed text-white/70 [&_a]:text-[#ffaf00]"
               dangerouslySetInnerHTML={{ __html: str(data.body) }}
             />
           )}
@@ -481,7 +477,7 @@ function TextImage({ data }: SectionProps) {
         </Display>
         {str(data.body) && (
           <div
-            className="max-w-[48ch] text-sm leading-relaxed text-white/65 [&_a]:text-[#fca311]"
+            className="max-w-[48ch] text-sm leading-relaxed text-white/65 [&_a]:text-[#ffaf00]"
             dangerouslySetInnerHTML={{ __html: str(data.body) }}
           />
         )}
@@ -529,7 +525,7 @@ function RichTextBlock({ data }: SectionProps) {
       )}
       {/* 68ch keeps the measure readable; full-width body copy does not. */}
       <div
-        className="mt-4 max-w-[68ch] text-sm leading-relaxed text-white/70 [&_a]:text-[#fca311] [&_h3]:mt-6 [&_h3]:font-bold [&_h3]:text-white [&_li]:ml-4 [&_li]:list-disc [&_p]:mb-3"
+        className="mt-4 max-w-[68ch] text-sm leading-relaxed text-white/70 [&_a]:text-[#ffaf00] [&_h3]:mt-6 [&_h3]:font-bold [&_h3]:text-white [&_li]:ml-4 [&_li]:list-disc [&_p]:mb-3"
         dangerouslySetInnerHTML={{ __html: str(data.body) }}
       />
     </section>
@@ -594,7 +590,7 @@ function ChecklistColumns({ data, activeItem = null }: SectionProps) {
                       key={i}
                       className="flex gap-2 text-xs leading-relaxed text-white/65"
                     >
-                      <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#fca311]" />
+                      <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#ffaf00]" />
                       <span>{str(item.text)}</span>
                     </li>
                   ))}
@@ -681,7 +677,7 @@ function LogoStrip({ data, activeItem = null }: SectionProps) {
       >
         <span
           className={`block text-[10px] font-bold uppercase tracking-[0.18em] ${
-            dark && !above ? "text-[#fca311]" : dark ? "text-white/70" : "text-slate-900/55"
+            dark && !above ? "text-[#ffaf00]" : dark ? "text-white/70" : "text-slate-900/55"
           }`}
         >
           {str(data.eyebrow)}
@@ -851,7 +847,7 @@ function CaseStudies({ data, activeItem = null }: SectionProps) {
 
                   <span
                     className={`mt-1 inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider ${
-                      amber ? "text-slate-900" : "text-[#fca311]"
+                      amber ? "text-slate-900" : "text-[#ffaf00]"
                     }`}
                   >
                     {linkText}
@@ -932,26 +928,30 @@ function SplitCta({ data }: SectionProps) {
 }
 
 /**
+/**
  * The site header.
  *
- * Two rows, because the navigation carries two different jobs: who you are
- * and where you are (logo, tagline, surface switch) above what you can do
- * (the menu and the call to action).
+ * One row, as the design has it: who you are on the left, where you can go
+ * on the right, and the side switch last because it reframes everything
+ * beside it. It only breaks into two rows when the row genuinely runs out
+ * of width.
  */
 function SiteHeader({ data, activeItem = null }: SectionProps) {
   const logo = ref(data.logo);
   const menu = rows(data.menu);
   const topLinks = rows(data.topLinks);
+  const residential = str(data.switchResidentialHref).length > 0 &&
+    str(data.ctaLabel).length > 0;
 
   return (
-    <header style={{ background: INK }}>
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-5 pt-3">
-        <span className="flex h-9 shrink-0 items-center bg-white px-2.5">
+    <header className="relative z-20" style={{ background: INK }}>
+      <div className="flex flex-wrap items-center gap-x-8 gap-y-3 px-6 py-3 @2xl/page:px-10">
+        <span className="flex h-[52px] shrink-0 items-center bg-white px-3">
           {logo?.url ? (
             /* eslint-disable-next-line @next/next/no-img-element */
-            <img src={fileUrl(logo.url)} alt="" className="h-6 w-auto" />
+            <img src={fileUrl(logo.url)} alt="" className="h-8 w-auto" />
           ) : (
-            <span className="text-[11px] font-extrabold leading-tight text-slate-900">
+            <span className="text-[13px] font-extrabold leading-[1.1] tracking-tight text-slate-900">
               NICKEL
               <br />
               BROS
@@ -960,65 +960,73 @@ function SiteHeader({ data, activeItem = null }: SectionProps) {
         </span>
 
         {str(data.tagline) && (
-          <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/55">
+          <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-white/55">
             {str(data.tagline)}
           </span>
         )}
 
-        <span className="ml-auto flex flex-wrap items-center gap-4">
-          {topLinks.map((link, index) => (
+        <nav className="ml-auto flex flex-wrap items-center gap-x-6 gap-y-1">
+          {menu.map((item, index) => (
             <span
               key={index}
-              className={`text-[11px] font-medium text-white/60 ${itemOutline(
+              className={`inline-flex items-center gap-0.5 text-[15px] font-medium capitalize text-white ${itemOutline(
                 index,
                 activeItem
               )}`}
             >
-              {str(link.label) || "Link"}
+              {str(item.label) || "Menu item"}
+              {str(item.kind) !== "link" && (
+                <ChevronDown className="h-4 w-4 text-white/70" aria-hidden />
+              )}
             </span>
           ))}
 
-          {/* The surface switch: one side lit, so the current one is obvious. */}
-          {(str(data.switchIndustrial) || str(data.switchResidential)) && (
-            <span className="inline-flex overflow-hidden rounded-[3px]">
-              <span className="bg-[#fca311] px-3 py-1 text-[11px] font-bold text-slate-900">
-                {str(data.switchIndustrial) || "Industrial"}
-              </span>
-              <span className="bg-white px-3 py-1 text-[11px] font-bold text-slate-900">
-                {str(data.switchResidential) || "Residential"}
-              </span>
+          {topLinks.map((item, index) => (
+            <span
+              key={`top-${index}`}
+              className="text-[13px] font-medium text-white/60"
+            >
+              {str(item.label) || "Link"}
             </span>
-          )}
-        </span>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-5 pb-3 pt-2">
-        <nav className="flex flex-wrap items-center gap-x-5 gap-y-1">
-          {menu.map((item, index) => {
-            const dropdown = str(item.kind) !== "link";
-            return (
-              <span
-                key={index}
-                className={`inline-flex items-center gap-1 text-xs font-semibold text-white/75 ${itemOutline(
-                  index,
-                  activeItem
-                )}`}
-              >
-                {str(item.label) || "Menu item"}
-                {dropdown && (
-                  <ChevronDown className="h-3 w-3 text-white/45" aria-hidden />
-                )}
-              </span>
-            );
-          })}
+          ))}
         </nav>
 
-        <span className="ml-auto">
-          <ActionButton
-            label={str(data.ctaLabel)}
-            action={link(data.ctaAction)}
-          />
-        </span>
+        {/*
+         * The side switch. Both halves are filled, because this is not a
+         * toggle with an off state — it says which of two businesses you
+         * are looking at, and the other one is still a real place to go.
+         */}
+        {(str(data.switchIndustrial) || str(data.switchResidential)) && (
+          <span className="inline-flex shrink-0 overflow-hidden rounded-full border border-white/40">
+            <span
+              className="px-5 py-2 text-[15px] font-medium capitalize"
+              style={{
+                background: residential ? "transparent" : AMBER,
+                color: residential ? "#ffffff" : "#171813",
+              }}
+            >
+              {str(data.switchIndustrial) || "Industrial"}
+            </span>
+            <span
+              className="px-5 py-2 text-[15px] font-medium capitalize"
+              style={{
+                background: residential ? AMBER : "#ffffff",
+                color: residential ? "#171813" : "#121212",
+              }}
+            >
+              {str(data.switchResidential) || "Residential"}
+            </span>
+          </span>
+        )}
+
+        {str(data.ctaLabel) && (
+          <span className="shrink-0">
+            <ActionButton
+              label={str(data.ctaLabel)}
+              action={link(data.ctaAction)}
+            />
+          </span>
+        )}
       </div>
     </header>
   );
@@ -1037,38 +1045,41 @@ function SiteFooter({ data, activeItem = null }: SectionProps) {
 
   return (
     <footer
-      className="px-6 py-10 @2xl/page:px-10 @2xl/page:py-12"
+      className="px-6 py-12 @2xl/page:px-10 @2xl/page:py-14"
       style={{ background: "#0a0c0f" }}
     >
-      <div className="flex flex-wrap items-start justify-between gap-6 border-b border-white/10 pb-6">
+      <div className="flex flex-wrap items-start justify-between gap-6 border-b border-white/10 pb-8">
         <div>
-          <span className="block font-display text-xl font-extrabold tracking-tight text-white">
+          <span className="block font-site text-2xl font-semibold tracking-tight text-white">
             NICKEL BROS
           </span>
-          <p className="mt-1 max-w-[40ch] text-[11px] leading-relaxed text-white/50">
+          <p className="mt-2 max-w-[46ch] text-sm leading-relaxed text-white/55">
             {str(data.tagline)}
           </p>
         </div>
 
-        <div className="text-right">
-          <span className="block text-sm font-bold text-white">
+        <div className="@2xl/page:text-right">
+          <span className="block text-lg font-semibold text-white">
             {str(data.phone)}
           </span>
-          <span className="mt-0.5 block text-[11px] font-semibold text-[#fca311]">
+          <span className="mt-1 block text-sm" style={{ color: AMBER }}>
             {str(data.email)}
           </span>
         </div>
       </div>
 
-      <div className="mt-7 grid gap-8 @md/page:grid-cols-2 @3xl/page:grid-cols-4">
+      <div className="mt-10 grid gap-10 @xl/page:grid-cols-2 @3xl/page:grid-cols-4">
         {columns.map((column, index) => (
           <div key={index} className={itemOutline(index, activeItem)}>
-            <span className="block text-[10px] font-bold uppercase tracking-[0.14em] text-[#fca311]">
+            <span
+              className="block text-[13px] font-bold uppercase tracking-[0.18em]"
+              style={{ color: AMBER }}
+            >
               {str(column.title) || "Column"}
             </span>
-            <ul className="mt-3 space-y-1.5">
+            <ul className="mt-5 space-y-2">
               {rows(column.links).map((entry, i) => (
-                <li key={i} className="text-[11px] leading-relaxed text-white/50">
+                <li key={i} className="text-[15px] leading-[22px] text-white/70">
                   {str(entry.label) || "Link"}
                 </li>
               ))}
@@ -1078,23 +1089,27 @@ function SiteFooter({ data, activeItem = null }: SectionProps) {
 
         {offices.length > 0 && (
           <div>
-            <span className="block text-[10px] font-bold uppercase tracking-[0.14em] text-[#fca311]">
-              Office locations
+            <span
+              className="block text-[13px] font-bold uppercase tracking-[0.18em]"
+              style={{ color: AMBER }}
+            >
+              Office Locations
             </span>
-            <ul className="mt-3 space-y-2.5">
+            <ul className="mt-5 space-y-6">
               {offices.map((office, index) => (
-                <li
-                  key={index}
-                  className="text-[11px] leading-relaxed text-white/50"
-                >
-                  <span className="block font-semibold text-white/80">
+                <li key={index} className="text-[15px] leading-[22px]">
+                  <span className="block text-white">
                     {str(office.name) || "Location"}
                   </span>
-                  <span className="block whitespace-pre-line">
+                  <span className="block whitespace-pre-line text-white/50">
                     {str(office.address)}
                   </span>
-                  {str(office.phone) && (
-                    <span className="block">{str(office.phone)}</span>
+                  {(str(office.phone) || str(office.serving)) && (
+                    <span className="block text-white/50">
+                      {str(office.phone)}
+                      {str(office.phone) && str(office.serving) ? <br /> : null}
+                      {str(office.serving)}
+                    </span>
                   )}
                 </li>
               ))}
@@ -1103,14 +1118,11 @@ function SiteFooter({ data, activeItem = null }: SectionProps) {
         )}
       </div>
 
-      <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-5">
-        <p className="text-[11px] text-white/40">{str(data.legal)}</p>
-        <p className="flex flex-wrap items-center gap-5">
+      <div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-7">
+        <p className="text-[15px] text-white/45">{str(data.legal)}</p>
+        <p className="flex flex-wrap items-center gap-x-7 gap-y-2">
           {social.map((item, index) => (
-            <span
-              key={index}
-              className="text-[10px] font-bold uppercase tracking-wider text-white/45"
-            >
+            <span key={index} className="text-[15px] text-white/70">
               {str(item.network) || "Network"}
             </span>
           ))}
@@ -1119,6 +1131,7 @@ function SiteFooter({ data, activeItem = null }: SectionProps) {
     </footer>
   );
 }
+
 
 /**
  * The amber-dotted list every page uses for its "what this covers" block.
@@ -1182,7 +1195,7 @@ function BulletList({ data, activeItem = null }: SectionProps) {
       <div className="space-y-5">
         {str(data.body) && (
           <div
-            className="max-w-[52ch] text-sm leading-relaxed text-white/60 [&_a]:text-[#fca311]"
+            className="max-w-[52ch] text-sm leading-relaxed text-white/60 [&_a]:text-[#ffaf00]"
             dangerouslySetInnerHTML={{ __html: str(data.body) }}
           />
         )}
@@ -1214,7 +1227,7 @@ function ImageBullets({ data, activeItem = null }: SectionProps) {
         </Display>
         {str(data.body) && (
           <div
-            className="max-w-[52ch] text-sm leading-relaxed text-white/60 [&_a]:text-[#fca311]"
+            className="max-w-[52ch] text-sm leading-relaxed text-white/60 [&_a]:text-[#ffaf00]"
             dangerouslySetInnerHTML={{ __html: str(data.body) }}
           />
         )}
@@ -1374,7 +1387,7 @@ function HighlightStatement({ data }: SectionProps) {
       <div className={`space-y-6 ${stacked ? "mt-5" : ""}`}>
         {str(data.body) && (
           <div
-            className={`max-w-[66ch] text-sm leading-relaxed [&_a]:text-[#fca311] ${muted}`}
+            className={`max-w-[66ch] text-sm leading-relaxed [&_a]:text-[#ffaf00] ${muted}`}
             dangerouslySetInnerHTML={{ __html: str(data.body) }}
           />
         )}
@@ -1593,7 +1606,7 @@ function ListingsSearch({ data }: SectionProps) {
                       PDF
                     </span>
                   )}
-                  <span className="rounded bg-[#fca311] px-2 py-0.5 text-[9px] font-bold text-slate-900">
+                  <span className="rounded bg-[#ffaf00] px-2 py-0.5 text-[9px] font-bold text-slate-900">
                     {str(data.viewLabel) || "View"}
                   </span>
                 </span>
@@ -1602,7 +1615,7 @@ function ListingsSearch({ data }: SectionProps) {
           ))}
 
           {data.showBulkPrint !== false && (
-            <span className="block rounded-lg bg-[#fca311] py-2 text-center text-[11px] font-bold text-slate-900">
+            <span className="block rounded-lg bg-[#ffaf00] py-2 text-center text-[11px] font-bold text-slate-900">
               Bulk Print Listing
             </span>
           )}
@@ -1679,7 +1692,7 @@ function ProjectGrid({ data }: SectionProps) {
                 key={name as string}
                 className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
                   i === 0
-                    ? "bg-[#fca311] text-slate-900"
+                    ? "bg-[#ffaf00] text-slate-900"
                     : "border border-white/15 text-white/60"
                 }`}
               >
@@ -1702,7 +1715,7 @@ function ProjectGrid({ data }: SectionProps) {
               </Display>
               {data.showSolution !== false && (
                 <>
-                  <span className="block text-[9px] font-bold uppercase tracking-[0.16em] text-[#fca311]">
+                  <span className="block text-[9px] font-bold uppercase tracking-[0.16em] text-[#ffaf00]">
                     Solution
                   </span>
                   <p className="text-[11px] leading-relaxed text-white/55">
@@ -1711,7 +1724,7 @@ function ProjectGrid({ data }: SectionProps) {
                   </p>
                 </>
               )}
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#fca311]">
+              <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#ffaf00]">
                 {str(data.linkText) || "READ MORE"}
                 <ArrowRight className="h-3 w-3" />
               </span>
@@ -1798,7 +1811,7 @@ function ContactForm({ data, activeItem = null }: SectionProps) {
           <span className="col-span-2">
             <span
               className={`inline-flex items-center gap-1.5 rounded-full px-5 py-2 text-[11px] font-bold ${
-                dark ? "bg-[#fca311] text-slate-900" : "bg-[#141b2d] text-white"
+                dark ? "bg-[#ffaf00] text-slate-900" : "bg-[#141b2d] text-white"
               }`}
             >
               {str(data.submitLabel) || "Send Message"}
@@ -1877,7 +1890,7 @@ function ProjectHero({ data, record }: SectionProps) {
       <div className="space-y-3 px-6 py-16 @2xl/page:px-10 @2xl/page:py-24">
         {data.showSector !== false && (
           <Linked className="w-fit">
-            <span className="block px-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[#fca311]">
+            <span className="block px-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[#ffaf00]">
               {project?.sector || "Sector"}
             </span>
           </Linked>
@@ -2091,7 +2104,7 @@ function HomeSummary({ data, record }: SectionProps) {
             Asking price
           </span>
           <Linked className="w-fit">
-            <Display className="px-1 text-4xl font-extrabold text-[#fca311]">
+            <Display className="px-1 text-4xl font-extrabold text-[#ffaf00]">
               {house
                 ? new Intl.NumberFormat("en-CA", {
                     style: "currency",
@@ -2159,7 +2172,7 @@ function HomeAbout({ data, record }: SectionProps) {
       </Display>
       <Linked className="mt-4">
         <div
-          className="max-w-[70ch] px-1 text-[13px] leading-relaxed text-white/60 [&_a]:text-[#fca311]"
+          className="max-w-[70ch] px-1 text-[13px] leading-relaxed text-white/60 [&_a]:text-[#ffaf00]"
           dangerouslySetInnerHTML={{
             __html:
               localText(house?.description) ||

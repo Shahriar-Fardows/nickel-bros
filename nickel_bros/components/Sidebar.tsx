@@ -65,7 +65,7 @@ export default function Sidebar({ open = false, onClose }: SidebarProps) {
     }).then(async (result) => {
       if (result.isConfirmed) {
         await logout();
-        router.replace("/");
+        router.replace("/login");
       }
     });
   };

@@ -257,7 +257,7 @@ export default function ForgotPasswordPage() {
             </p>
 
             <Link
-              href="/"
+              href="/login"
               className="w-full bg-[#fca311] hover:bg-[#e8950c] active:scale-[0.99] text-gray-900 font-bold py-3.5 rounded-xl shadow-lg transition duration-200 text-base text-center block"
             >
               Log in
@@ -319,7 +319,7 @@ export default function ForgotPasswordPage() {
 
                   <div className="mt-6 text-center">
                     <Link
-                      href="/"
+                      href="/login"
                       className="inline-flex items-center gap-1.5 text-xs text-gray-200 hover:text-white transition-colors font-medium"
                     >
                       <ArrowLeft className="w-3.5 h-3.5" />

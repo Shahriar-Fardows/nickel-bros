@@ -13,9 +13,10 @@ import { text as localText } from "@/lib/types";
 /**
  * How the public site renders each section.
  *
- * These live in the admin for now because nickelbros.com has no front end
- * yet; the editor's preview is only honest if it draws the same components
- * the site will. When the site is built, this is the module both import.
+ * One set of components draws both the public site (app/(site)) and the
+ * editor's preview, so the preview cannot drift from what ships. Anything
+ * that belongs to only one of them — the scroll choreography, for one —
+ * stays outside and attaches by the `data-nb` marks left here.
  *
  * Nickel Bros runs dark: near-black ground, one amber accent, heavy
  * condensed headings over wide photography. Grouping is done with hairline
@@ -29,7 +30,12 @@ const AMBER = "#fca311";
 const BONE = "#f2efe9";
 
 /** True when a section's background setting puts it on the light ground. */
-const isLight = (value: unknown) => str(value) === "bone";
+const isLight = (value: unknown) =>
+  str(value) === "bone" || str(value) === "white";
+
+/** The light ground a section asked for: cream by default, or plain white. */
+const lightGround = (value: unknown) =>
+  str(value) === "white" ? "#ffffff" : BONE;
 
 const str = (value: unknown): string =>
   typeof value === "string" ? value : "";
@@ -139,6 +145,120 @@ function Pill({
  * content for both. One switch shape, used wherever that happens, so a
  * visitor learns it once.
  */
+/**
+ * A row that runs off the edge of the screen, and the arrows that move it.
+ *
+ * The overflow is deliberate — a timeline that stops at the margin looks
+ * finished — but the scrollbar the browser puts under it is not: it reads
+ * as a window with a bar rather than as a row that carries on. The bar is
+ * hidden in CSS and these arrows do the work instead, which is also what
+ * the design shows.
+ */
+function useRail(ref: React.RefObject<HTMLDivElement | null>) {
+  const [at, setAt] = React.useState({ start: true, end: false });
+
+  /* Not an effect body: a scroll handler may set state. */
+  const measure = React.useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    const max = el.scrollWidth - el.clientWidth;
+    setAt({ start: el.scrollLeft <= 1, end: max <= 1 || el.scrollLeft >= max - 1 });
+  }, [ref]);
+
+  React.useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    measure();
+    return () => observer.disconnect();
+  }, [ref, measure]);
+
+  return { at, onScroll: measure };
+}
+
+/**
+ * Moves a rail by one press.
+ *
+ * Lives here rather than in the hook so it only ever runs from a click:
+ * the row's position is read out of the DOM, and reading that while React
+ * is rendering would be a question asked at the wrong moment.
+ */
+function stepRail(el: HTMLDivElement | null, direction: 1 | -1) {
+  if (!el) return;
+
+  const card = el.firstElementChild as HTMLElement | null;
+  /* One card and its gap, but never more than most of the view: a row of
+     two wide photographs has cards bigger than the window, and a press
+     should move the row, not teleport it. */
+  const step = Math.min(
+    card ? card.offsetWidth + 24 : Infinity,
+    el.clientWidth * 0.75
+  );
+
+  /* However far it goes, it stops at the end of the row. */
+  const left = el.scrollWidth - el.clientWidth - el.scrollLeft;
+  const travel = Math.min(step, direction === 1 ? left : el.scrollLeft);
+  if (travel <= 0) return;
+
+  /*
+   * On the site the row's position belongs to the page scroll — GSAP
+   * drives it. Moving it from here would start a tug of war that the next
+   * wheel tick wins, so the arrow scrolls the page by whatever carries
+   * the row that far, and the row follows as it already does. In the
+   * editor there is no scroll layer and the row moves directly.
+   */
+  const ratio = Number(el.dataset.scrubRatio);
+  if (el.dataset.scrubbed === "true" && ratio > 0) {
+    window.scrollBy({ top: travel * ratio * direction, behavior: "smooth" });
+    return;
+  }
+
+  el.scrollBy({ left: travel * direction, behavior: "smooth" });
+}
+
+function RailArrows({
+  railRef,
+  at,
+  tone = "amber",
+  className = "",
+}: {
+  railRef: React.RefObject<HTMLDivElement | null>;
+  at: { start: boolean; end: boolean };
+  tone?: "amber" | "outline";
+  className?: string;
+}) {
+  const buttons: Array<{ dir: 1 | -1; disabled: boolean; label: string }> = [
+    { dir: -1, disabled: at.start, label: "Previous" },
+    { dir: 1, disabled: at.end, label: "Next" },
+  ];
+
+  return (
+    <div className={`flex gap-3 ${className}`}>
+      {buttons.map(({ dir, disabled, label }) => (
+        <button
+          key={label}
+          type="button"
+          aria-label={label}
+          disabled={disabled}
+          onClick={(e) => {
+            e.stopPropagation();
+            stepRail(railRef.current, dir);
+          }}
+          className={`inline-flex h-11 w-11 items-center justify-center rounded-full transition-opacity ${
+            tone === "amber"
+              ? "bg-[#fca311] text-slate-900"
+              : "border border-white/35 text-white"
+          } ${disabled ? "cursor-default opacity-30" : "cursor-pointer hover:opacity-85"}`}
+        >
+          <ArrowRight className={`h-4 w-4 ${dir === -1 ? "rotate-180" : ""}`} />
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function SideSwitch({
   value,
   onChange,
@@ -1229,7 +1349,8 @@ function HighlightStatement({ data }: SectionProps) {
       className={`gap-6 px-6 py-12 @2xl/page:gap-12 @2xl/page:px-10 @2xl/page:py-16 ${
         stacked ? "block" : "grid @2xl/page:grid-cols-2"
       }`}
-      style={{ background: light ? BONE : INK }}
+      style={{ background: light ? lightGround(data.background) : INK }}
+      data-nb="statement"
     >
       <div>
         <span
@@ -2108,13 +2229,17 @@ function HeroGateway({ data, activeItem = null }: SectionProps) {
     <section
       className="relative isolate flex min-h-[380px] flex-col justify-end overflow-hidden @2xl/page:min-h-[560px]"
       style={{ background: INK }}
+      data-nb="hero"
     >
       {image?.url ? (
+        /* Oversized so the parallax on the site has somewhere to travel
+           without baring the edge of the photograph. */
         /* eslint-disable-next-line @next/next/no-img-element */
         <img
           src={fileUrl(image.url)}
           alt={image.alt ?? ""}
-          className="absolute inset-0 -z-10 h-full w-full object-cover"
+          data-nb="hero-photo"
+          className="absolute -inset-y-[8%] inset-x-0 -z-10 h-[116%] w-full object-cover"
         />
       ) : null}
 
@@ -2127,14 +2252,23 @@ function HeroGateway({ data, activeItem = null }: SectionProps) {
       <div className="absolute inset-x-0 bottom-0 -z-10 h-2/3 bg-gradient-to-t from-black/75 to-transparent" />
 
       <div className="px-6 pb-8 pt-28 @2xl/page:px-10 @2xl/page:pb-10 @2xl/page:pt-44">
-        <Display className="max-w-[17ch] text-[34px] font-medium text-white @xl/page:text-5xl @3xl/page:text-[64px]">
-          {str(data.heading) || "Untitled heading"}
-        </Display>
+        <span className="block overflow-hidden">
+          <Display
+            data-nb="hero-heading"
+            className="block max-w-[17ch] text-[34px] font-medium text-white @xl/page:text-5xl @3xl/page:text-[64px]"
+          >
+            {str(data.heading) || "Untitled heading"}
+          </Display>
+        </span>
 
         <div className="mt-7 flex flex-wrap items-end justify-between gap-5">
           <div className="flex flex-wrap gap-3">
             {links.map((row, index) => (
-              <span key={index} className={itemOutline(index, activeItem)}>
+              <span
+                key={index}
+                data-nb="hero-action"
+                className={itemOutline(index, activeItem)}
+              >
                 <Pill
                   label={str(row.label)}
                   action={link(row.action)}
@@ -2145,7 +2279,7 @@ function HeroGateway({ data, activeItem = null }: SectionProps) {
           </div>
 
           {(note || tail) && (
-            <p className="text-sm font-semibold text-white">
+            <p data-nb="hero-note" className="text-sm font-semibold text-white">
               <span style={{ color: AMBER }}>{note}</span>
               {note && tail ? " " : ""}
               {tail}
@@ -2160,17 +2294,26 @@ function HeroGateway({ data, activeItem = null }: SectionProps) {
 function StoryTimeline({ data, activeItem = null }: SectionProps) {
   const light = isLight(data.background);
   const milestones = rows(data.milestones);
+  const railRef = React.useRef<HTMLDivElement | null>(null);
+  const rail = useRail(railRef);
+
+  /* A milestone with a body opens; one without is just a label, and a
+     chevron on it would promise something that is not there. */
+  const [open, setOpen] = React.useState<number | null>(null);
+
+  const ink = light ? "text-slate-900" : "text-white";
+  const hairline = light ? "#0f111526" : "#ffffff26";
 
   return (
     <section
-      className="py-12 @2xl/page:py-16"
-      style={{ background: light ? BONE : INK }}
+      className="overflow-hidden py-12 @2xl/page:py-16"
+      style={{ background: light ? lightGround(data.background) : INK }}
+      data-nb="timeline"
     >
       <div className="flex flex-wrap items-center justify-between gap-5 px-6 @2xl/page:px-10">
         <Display
-          className={`text-3xl font-medium @2xl/page:text-5xl ${
-            light ? "text-slate-900" : "text-white"
-          }`}
+          className={`text-3xl font-medium @2xl/page:text-5xl ${ink}`}
+          data-nb="reveal"
         >
           {str(data.heading) || "Untitled heading"}
         </Display>
@@ -2182,81 +2325,116 @@ function StoryTimeline({ data, activeItem = null }: SectionProps) {
       </div>
 
       {milestones.length > 0 && (
-        /* The row runs past the edge on purpose: a timeline that ends at
-           the margin looks finished, and this one carries on. */
-        <div className="mt-9 flex gap-6 overflow-x-auto px-6 pb-2 @2xl/page:px-10">
-          {milestones.map((row, index) => {
-            const photo = ref(row.image);
-            return (
-              <article
-                key={index}
-                className={`w-[300px] shrink-0 @2xl/page:w-[330px] ${itemOutline(
-                  index,
-                  activeItem
-                )}`}
-              >
-                <div
-                  className={`relative h-[180px] ${
-                    light ? "bg-slate-900/10" : "bg-white/[0.06]"
-                  }`}
+        <>
+          {/* The row runs past the edge on purpose: a timeline that ends at
+              the margin looks finished, and this one carries on. */}
+          <div
+            ref={railRef}
+            onScroll={rail.onScroll}
+            data-nb="rail"
+            className="nb-rail mt-9 flex gap-6 overflow-x-auto px-6 @2xl/page:px-10"
+          >
+            {milestones.map((row, index) => {
+              const photo = ref(row.image);
+              const body = str(row.body);
+              const isOpen = open === index;
+
+              return (
+                <article
+                  key={index}
+                  className={`w-[300px] shrink-0 @2xl/page:w-[330px] ${itemOutline(
+                    index,
+                    activeItem
+                  )}`}
                 >
-                  {photo?.url ? (
-                    /* eslint-disable-next-line @next/next/no-img-element */
-                    <img
-                      src={fileUrl(photo.url)}
-                      alt={photo.alt ?? ""}
-                      className="absolute inset-0 h-full w-full object-cover"
+                  <div
+                    className={`relative h-[180px] overflow-hidden ${
+                      light ? "bg-slate-900/10" : "bg-white/[0.06]"
+                    }`}
+                  >
+                    {photo?.url ? (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
+                        src={fileUrl(photo.url)}
+                        alt={photo.alt ?? ""}
+                        className="absolute inset-0 h-full w-full object-cover"
+                      />
+                    ) : null}
+                  </div>
+
+                  {/* One rule runs the length of the row rather than one per
+                      card: the line is the timeline, and a line in pieces is
+                      a row of cards. The gap is bridged by the negative
+                      margin on each side. */}
+                  <div
+                    className="relative mt-7 -mx-3 h-px"
+                    style={{ background: hairline }}
+                  >
+                    <span
+                      className="absolute -top-[3px] left-3 h-[7px] w-[7px] rounded-full"
+                      style={{ background: AMBER }}
                     />
-                  ) : null}
-                </div>
+                  </div>
 
-                {/* The rule and its dot are the timeline itself. */}
-                <div
-                  className="relative mt-7 h-px w-full"
-                  style={{ background: light ? "#0f111526" : "#ffffff26" }}
-                >
-                  <span
-                    className="absolute -top-[3px] left-0 h-[7px] w-[7px] rounded-full"
-                    style={{ background: AMBER }}
-                  />
-                </div>
+                  <div className="mt-5 flex items-baseline justify-between gap-3">
+                    <Display className={`text-3xl font-medium ${ink}`}>
+                      {str(row.year) || "Year"}
+                    </Display>
+                    <span
+                      className="text-xs font-semibold tabular-nums"
+                      style={{ color: AMBER }}
+                    >
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+                  </div>
 
-                <div className="mt-5 flex items-baseline justify-between gap-3">
-                  <Display
-                    className={`text-3xl font-medium ${
-                      light ? "text-slate-900" : "text-white"
-                    }`}
-                  >
-                    {str(row.year) || "Year"}
-                  </Display>
-                  <span
-                    className="text-xs font-semibold tabular-nums"
-                    style={{ color: AMBER }}
-                  >
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                </div>
+                  {body ? (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setOpen(isOpen ? null : index);
+                      }}
+                      className={`mt-2 flex w-full cursor-pointer items-center justify-between gap-3 border-b pb-2 text-left ${
+                        light ? "border-slate-900/15" : "border-white/15"
+                      }`}
+                      style={{ borderColor: hairline }}
+                    >
+                      <span className={`text-[15px] font-medium ${ink}`}>
+                        {str(row.title)}
+                      </span>
+                      <ChevronDown
+                        className={`h-4 w-4 shrink-0 transition-transform ${ink} ${
+                          isOpen ? "rotate-180" : ""
+                        }`}
+                      />
+                    </button>
+                  ) : (
+                    <p className={`mt-2 text-[15px] font-medium ${ink}`}>
+                      {str(row.title)}
+                    </p>
+                  )}
 
-                <p
-                  className={`mt-2 text-[15px] font-medium ${
-                    light ? "text-slate-900" : "text-white"
-                  }`}
-                >
-                  {str(row.title)}
-                </p>
-                {str(row.body) && (
-                  <p
-                    className={`mt-2 text-sm leading-relaxed ${
-                      light ? "text-slate-900/60" : "text-white/55"
-                    }`}
-                  >
-                    {str(row.body)}
-                  </p>
-                )}
-              </article>
-            );
-          })}
-        </div>
+                  {isOpen && body && (
+                    <p
+                      className={`mt-3 text-sm leading-relaxed ${
+                        light ? "text-slate-900/60" : "text-white/55"
+                      }`}
+                    >
+                      {body}
+                    </p>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+
+          <RailArrows
+            railRef={railRef}
+            at={rail.at}
+            className="mt-8 px-6 @2xl/page:px-10"
+          />
+        </>
       )}
     </section>
   );
@@ -2275,33 +2453,66 @@ function DuoPanels({ data, activeItem = null }: SectionProps) {
     >
       {panels.map((row, index) => {
         const photo = ref(row.image);
+        /* A panel is a photo or a block of colour. The two read very
+           differently side by side — one is a window, the other a card —
+           and the design uses both at once, so it is per panel. */
+        const fill = str(row.fill) || (photo?.url ? "photo" : "amber");
+        const isPhoto = fill === "photo";
+        const onAmber = fill === "amber";
+
+        const ink = onAmber ? "text-slate-900" : "text-white";
+
         return (
           <div
             key={index}
-            className={`relative isolate flex flex-col justify-end overflow-hidden ${
-              tall ? "min-h-[320px]" : "min-h-[220px]"
-            } ${itemOutline(index, activeItem)}`}
+            data-nb="panel"
+            className={`relative isolate flex flex-col overflow-hidden ${
+              isPhoto ? "justify-end" : "justify-center"
+            } ${tall ? "min-h-[320px]" : "min-h-[220px]"} ${itemOutline(
+              index,
+              activeItem
+            )}`}
+            style={onAmber ? { background: AMBER } : undefined}
           >
-            {photo?.url ? (
-              /* eslint-disable-next-line @next/next/no-img-element */
-              <img
-                src={fileUrl(photo.url)}
-                alt={photo.alt ?? ""}
-                className="absolute inset-0 -z-10 h-full w-full object-cover"
-              />
-            ) : (
-              <div className="absolute inset-0 -z-10 bg-white/[0.06]" />
+            {isPhoto && (
+              <>
+                {photo?.url ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={fileUrl(photo.url)}
+                    alt={photo.alt ?? ""}
+                    className="absolute inset-0 -z-10 h-full w-full object-cover"
+                  />
+                ) : (
+                  <div className="absolute inset-0 -z-10 bg-white/[0.06]" />
+                )}
+                <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+              </>
             )}
-            <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
 
             <div className="px-6 py-8 @2xl/page:px-9 @2xl/page:py-10">
-              <Display className="text-3xl font-medium text-white @2xl/page:text-[40px]">
+              <Display
+                className={`text-3xl font-medium @2xl/page:text-[40px] ${ink}`}
+              >
                 {str(row.title) || "Panel title"}
               </Display>
               {str(row.body) && (
-                <p className="mt-2 max-w-[26ch] text-base leading-snug text-white/85">
+                <p
+                  className={`mt-2 max-w-[28ch] text-base leading-snug ${
+                    onAmber ? "text-slate-900/80" : "text-white/85"
+                  }`}
+                >
                   {str(row.body)}
                 </p>
+              )}
+              {str(row.buttonLabel) && (
+                <div className="mt-6">
+                  <Pill
+                    label={str(row.buttonLabel)}
+                    action={link(row.action)}
+                    tone={onAmber ? "ink" : "outline"}
+                  />
+                </div>
               )}
             </div>
           </div>
@@ -2338,7 +2549,7 @@ function Testimonials({ data, activeItem = null }: SectionProps) {
   return (
     <section
       className="grid gap-8 px-6 py-12 @2xl/page:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] @2xl/page:gap-14 @2xl/page:px-10 @2xl/page:py-16"
-      style={{ background: light ? BONE : INK }}
+      style={{ background: light ? lightGround(data.background) : INK }}
     >
       <div>
         <span
@@ -2428,13 +2639,21 @@ function Testimonials({ data, activeItem = null }: SectionProps) {
 function PhotoRow({ data, activeItem = null }: SectionProps) {
   const light = !str(data.background) || isLight(data.background);
   const photos = rows(data.photos);
+  const railRef = React.useRef<HTMLDivElement | null>(null);
+  const rail = useRail(railRef);
 
   return (
     <section
-      className="py-10 @2xl/page:py-12"
-      style={{ background: light ? BONE : INK }}
+      className="overflow-hidden py-10 @2xl/page:py-12"
+      style={{ background: light ? lightGround(data.background) : INK }}
+      data-nb="photo-row"
     >
-      <div className="flex gap-2 overflow-x-auto">
+      <div
+        ref={railRef}
+        onScroll={rail.onScroll}
+        data-nb="rail"
+        className="nb-rail flex gap-2 overflow-x-auto"
+      >
         {photos.map((row, index) => {
           const photo = ref(row.image);
           return (
@@ -2466,19 +2685,11 @@ function PhotoRow({ data, activeItem = null }: SectionProps) {
       </div>
 
       {data.showArrows !== false && (
-        <div className="mt-6 flex gap-3 px-6 @2xl/page:px-10">
-          {[0, 1].map((i) => (
-            <span
-              key={i}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-full"
-              style={{ background: AMBER }}
-            >
-              <ArrowRight
-                className={`h-4 w-4 text-slate-900 ${i === 0 ? "rotate-180" : ""}`}
-              />
-            </span>
-          ))}
-        </div>
+        <RailArrows
+          railRef={railRef}
+          at={rail.at}
+          className="mt-6 px-6 @2xl/page:px-10"
+        />
       )}
     </section>
   );
@@ -2490,7 +2701,11 @@ function FaqAccordion({ data, activeItem = null }: SectionProps) {
   const sides = data.showSides !== false;
 
   const [side, setSide] = React.useState(() => firstStockedSide(sides ? questions : []));
-  const [openRow, setOpenRow] = React.useState<number | null>(0);
+
+  /* Several answers open at once, as the design shows them. An accordion
+     that closes the last answer to show the next makes comparing two of
+     them a chore, and these are the questions people compare. */
+  const [closed, setClosed] = React.useState<Set<number>>(() => new Set());
 
   const shown = sides
     ? questions.filter(
@@ -2506,7 +2721,7 @@ function FaqAccordion({ data, activeItem = null }: SectionProps) {
   return (
     <section
       className="grid gap-8 px-6 py-12 @2xl/page:grid-cols-[minmax(0,1fr)_minmax(0,1.8fr)] @2xl/page:gap-14 @2xl/page:px-10 @2xl/page:py-16"
-      style={{ background: light ? BONE : INK }}
+      style={{ background: light ? lightGround(data.background) : INK }}
     >
       <div>
         <span
@@ -2526,7 +2741,7 @@ function FaqAccordion({ data, activeItem = null }: SectionProps) {
               value={side}
               onChange={(next) => {
                 setSide(next);
-                setOpenRow(0);
+                setClosed(new Set());
               }}
               dark={!light}
             />
@@ -2542,9 +2757,13 @@ function FaqAccordion({ data, activeItem = null }: SectionProps) {
         )}
 
         {shown.map((row, index) => {
-          /* A question opened in the panel is opened here too, so editing
-             an answer does not mean hunting for it in the preview. */
-          const isOpen = row === fromPanel || (!fromPanel && openRow === index);
+          const answer = str(row.answer);
+          /* An answered question starts open and a visitor can fold it
+             away; a question opened in the panel is opened here too, so
+             editing an answer does not mean hunting for it. */
+          const isOpen =
+            row === fromPanel || (Boolean(answer) && !closed.has(index));
+
           return (
             <div
               key={index}
@@ -2555,11 +2774,19 @@ function FaqAccordion({ data, activeItem = null }: SectionProps) {
             >
               <button
                 type="button"
+                disabled={!answer}
                 onClick={(e) => {
                   e.stopPropagation();
-                  setOpenRow(isOpen ? null : index);
+                  setClosed((prev) => {
+                    const next = new Set(prev);
+                    if (next.has(index)) next.delete(index);
+                    else next.add(index);
+                    return next;
+                  });
                 }}
-                className="flex w-full cursor-pointer items-center justify-between gap-6 py-6 text-left"
+                className={`flex w-full items-center justify-between gap-6 py-6 text-left ${
+                  answer ? "cursor-pointer" : "cursor-default"
+                }`}
               >
                 <span className={`text-base font-semibold ${ink}`}>
                   {str(row.question) || "Question"}
@@ -2569,11 +2796,11 @@ function FaqAccordion({ data, activeItem = null }: SectionProps) {
                 </span>
               </button>
 
-              {isOpen && str(row.answer) && (
+              {isOpen && answer && (
                 <p
                   className={`max-w-[68ch] pb-7 text-sm leading-relaxed ${muted}`}
                 >
-                  {str(row.answer)}
+                  {answer}
                 </p>
               )}
             </div>

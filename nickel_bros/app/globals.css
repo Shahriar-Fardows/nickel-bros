@@ -56,6 +56,35 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   cursor: pointer;
 }
 
+/*
+ * A rail is a row that runs past the edge of the screen: the story
+ * timeline, the photo row. The overflow is the point — it says the row
+ * carries on — but a native scrollbar under it says "this is a window
+ * with a bar", which is not the same thing and is not in the design.
+ * The arrows beside the row are the control.
+ */
+.nb-rail {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  scroll-behavior: smooth;
+}
+.nb-rail::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+/* A rail under GSAP is positioned by the timeline, not by the browser. */
+.nb-rail[data-scrubbed="true"] {
+  scroll-behavior: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nb-rail {
+    scroll-behavior: auto;
+  }
+}
+
 /* Custom scrollbar styling */
 .custom-scrollbar::-webkit-scrollbar {
   width: 6px;

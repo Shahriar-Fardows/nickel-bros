@@ -2411,7 +2411,26 @@ const DUO_PANELS: SectionDef = {
       itemNoun: "panel",
       itemTitleField: "title",
       itemFields: [
-        { name: "image", label: "Photo", kind: "image", group: "Panel" },
+        {
+          name: "fill",
+          label: "Panel is",
+          kind: "select",
+          group: "Panel",
+          display: "segmented",
+          options: [
+            { value: "photo", label: "A photo" },
+            { value: "amber", label: "Amber" },
+            { value: "ink", label: "Dark" },
+          ],
+          help: "A photo reads as a window, a colour as a card.",
+        },
+        {
+          name: "image",
+          label: "Photo",
+          kind: "image",
+          group: "Panel",
+          showWhen: { field: "fill", equals: "photo", whenUnset: true },
+        },
         {
           name: "title",
           label: "Title",
@@ -2425,6 +2444,14 @@ const DUO_PANELS: SectionDef = {
           kind: "textarea",
           group: "Panel",
           maxLength: 120,
+        },
+        {
+          name: "buttonLabel",
+          label: "Button label",
+          kind: "text",
+          group: "Panel",
+          maxLength: 28,
+          help: "Leave empty and the whole panel is the link.",
         },
         { name: "action", label: "Links to", kind: "link", group: "Panel" },
       ],
@@ -2513,7 +2540,8 @@ const TESTIMONIALS: SectionDef = {
       group: "Style",
       display: "segmented",
       options: [
-        { value: "bone", label: "Light", swatch: "#f2efe9" },
+        { value: "bone", label: "Cream", swatch: "#f2efe9" },
+        { value: "white", label: "White", swatch: "#ffffff" },
         { value: "ink", label: "Dark", swatch: "#0f1115" },
       ],
     },
@@ -2561,7 +2589,8 @@ const PHOTO_ROW: SectionDef = {
       group: "Style",
       display: "segmented",
       options: [
-        { value: "bone", label: "Light", swatch: "#f2efe9" },
+        { value: "bone", label: "Cream", swatch: "#f2efe9" },
+        { value: "white", label: "White", swatch: "#ffffff" },
         { value: "ink", label: "Dark", swatch: "#0f1115" },
       ],
     },
@@ -2650,7 +2679,8 @@ const FAQ_ACCORDION: SectionDef = {
       group: "Style",
       display: "segmented",
       options: [
-        { value: "bone", label: "Light", swatch: "#f2efe9" },
+        { value: "bone", label: "Cream", swatch: "#f2efe9" },
+        { value: "white", label: "White", swatch: "#ffffff" },
         { value: "ink", label: "Dark", swatch: "#0f1115" },
       ],
     },

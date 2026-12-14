@@ -25,7 +25,7 @@ export default function DashboardLayout({
   // The API is the real gate; this only keeps signed-out visitors from
   // staring at an empty shell while every request 401s.
   useEffect(() => {
-    if (!loading && !user) router.replace("/");
+    if (!loading && !user) router.replace("/login");
   }, [loading, user, router]);
 
   // While the drawer covers the page, Escape closes it and the page behind

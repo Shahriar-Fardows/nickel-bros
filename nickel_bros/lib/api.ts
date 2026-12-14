@@ -194,5 +194,12 @@ export const api = {
 export function fileUrl(path?: string | null): string {
   if (!path) return "";
   if (/^https?:\/\//i.test(path)) return path;
+  /*
+   * /seed/… is shipped with this app, not uploaded to the API: the stock
+   * artwork a page template arrives with, so a new page looks like the
+   * design before anyone has opened the media library. Replacing one in
+   * the editor stores an ordinary upload URL and the path goes away.
+   */
+  if (path.startsWith("/seed/")) return path;
   return `${API_ORIGIN}${path.startsWith("/") ? path : `/${path}`}`;
 }

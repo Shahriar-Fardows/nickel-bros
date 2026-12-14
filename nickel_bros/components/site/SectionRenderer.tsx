@@ -578,7 +578,7 @@ function LogoStrip({ data, activeItem = null }: SectionProps) {
       {logos.length > 0 && (
         <div
           className={`flex items-center gap-x-7 gap-y-4 ${
-            above ? "flex-wrap justify-center gap-x-12" : "flex-1 justify-start overflow-hidden"
+            above ? "flex-wrap justify-center gap-x-10" : "flex-1 justify-start overflow-hidden"
           }`}
         >
           {logos.map((logo, index) => {
@@ -586,9 +586,15 @@ function LogoStrip({ data, activeItem = null }: SectionProps) {
             return (
               <span
                 key={index}
-                className={`inline-flex shrink-0 items-center ${above ? "h-9" : "h-6"} ${
-                  dividers && index > 0 ? "border-l pl-7" : ""
-                } ${itemOutline(index, activeItem)}`}
+                /* A fixed box rather than a fixed height: logos arrive at
+                   every aspect ratio, and a wordmark set to the same height
+                   as a round crest ends up four times its width. */
+                className={`inline-flex shrink-0 items-center justify-center ${
+                  above ? "h-12 w-32" : "h-7 w-24"
+                } ${dividers && index > 0 ? "border-l pl-7" : ""} ${itemOutline(
+                  index,
+                  activeItem
+                )}`}
                 style={
                   dividers && index > 0 ? { borderColor: hairline } : undefined
                 }
@@ -598,7 +604,7 @@ function LogoStrip({ data, activeItem = null }: SectionProps) {
                   <img
                     src={fileUrl(file.url)}
                     alt={str(logo.alt) || str(logo.name)}
-                    className="h-full w-auto object-contain"
+                    className="max-h-full max-w-full object-contain"
                   />
                 ) : (
                   <span
@@ -2076,6 +2082,21 @@ const plainText = (html: string) =>
 /* Home page                                                           */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Which side of the business a switched section should open on.
+ *
+ * The first one that actually has something to show, not always the first
+ * one in the list: a section whose only quote is residential should not
+ * greet a visitor with an empty industrial panel.
+ */
+function firstStockedSide(items: Record<string, unknown>[]): string {
+  const fallback = BUSINESS_SIDES[0].value;
+  const stocked = BUSINESS_SIDES.find((side) =>
+    items.some((item) => (str(item.side) || fallback) === side.value)
+  );
+  return (stocked ?? BUSINESS_SIDES[0]).value;
+}
+
 function HeroGateway({ data, activeItem = null }: SectionProps) {
   const image = ref(data.backgroundImage);
   const overlay = typeof data.overlay === "number" ? data.overlay : 45;
@@ -2295,7 +2316,7 @@ function Testimonials({ data, activeItem = null }: SectionProps) {
   const quotes = rows(data.quotes);
   const sides = data.showSides !== false;
 
-  const [side, setSide] = React.useState(BUSINESS_SIDES[0].value);
+  const [side, setSide] = React.useState(() => firstStockedSide(sides ? quotes : []));
   const [picked, setPicked] = React.useState(0);
 
   const shown = sides
@@ -2468,7 +2489,7 @@ function FaqAccordion({ data, activeItem = null }: SectionProps) {
   const questions = rows(data.questions);
   const sides = data.showSides !== false;
 
-  const [side, setSide] = React.useState(BUSINESS_SIDES[0].value);
+  const [side, setSide] = React.useState(() => firstStockedSide(sides ? questions : []));
   const [openRow, setOpenRow] = React.useState<number | null>(0);
 
   const shown = sides

@@ -2873,76 +2873,38 @@ export function blankSection(type: string, order: number): PageSectionData {
  */
 const SAMPLES: Record<string, Record<string, unknown>> = {
   hero_gateway: {
-    heading: "Trusted for Big Moves. From Homes to Industrial Structures.",
+    heading: "Replace this with the headline for this page",
     overlay: 45,
     links: [
-      { label: "Industrial", tone: "amber", action: { mode: "page", href: "/industrial" } },
-      { label: "Residential", tone: "outline", action: { mode: "page", href: "/residential" } },
+      { label: "First choice", tone: "amber", action: { mode: "page" } },
+      { label: "Second choice", tone: "outline", action: { mode: "page" } },
     ],
-    noteHighlight: "Safety. Precision. Integrity.",
-    noteTail: "Since 1956",
+    noteHighlight: "A short promise",
+    noteTail: "and the line after it",
   },
   story_timeline: {
-    heading: "Our Story",
-    buttonLabel: "Read Our Story",
+    heading: "Replace this with the heading for this list",
+    buttonLabel: "Read more",
     background: "ink",
     milestones: [
-      {
-        year: "1956",
-        title: "Two Brothers. Where it All Began",
-        body: "Nick and Gerry Nickel start moving houses on Vancouver Island with one truck between them.",
-      },
-      {
-        year: "1968",
-        title: "Lifting New Possibilities",
-        body: "Hydraulic jacking lets the company take on buildings nobody else would touch.",
-      },
-      {
-        year: "1984",
-        title: "A New Generation Opens New Roads",
-        body: "Barging takes the work off the island and up and down the coast.",
-      },
-      {
-        year: "Today",
-        title: "Moving the Impossible",
-        body: "Factory-to-foundation deliveries across Canada and the continental United States.",
-      },
+      { year: "Year", title: "What happened", body: "" },
+      { year: "Year", title: "What happened next", body: "" },
+      { year: "Year", title: "And after that", body: "" },
     ],
   },
   duo_panels: {
     height: "tall",
     panels: [
-      {
-        title: "Industrial",
-        body: "Trusted to deliver the world's biggest industrial projects",
-        action: { mode: "page", href: "/industrial" },
-      },
-      {
-        title: "Residential",
-        body: "We believe homes shouldn't be treated like garbage",
-        action: { mode: "page", href: "/residential" },
-      },
+      { title: "First panel", body: "One line on where this one goes." },
+      { title: "Second panel", body: "One line on where this one goes." },
     ],
   },
   testimonials: {
     eyebrow: "TESTIMONIALS",
-    heading: "What Our Clients Say About Us",
-    showSides: true,
+    heading: "Replace this with the heading for this section",
+    showSides: false,
     background: "bone",
-    quotes: [
-      {
-        quote:
-          "The Nickel Bros team made a complex move feel completely manageable. They treated our home with care, answered every question, and delivered exactly as promised.",
-        attribution: "Residential homeowner · Vancouver Island",
-        side: "residential",
-      },
-      {
-        quote:
-          "They planned the lift around our shutdown window and hit every date. The crew knew the site better than we did by the end of it.",
-        attribution: "Project manager · Port of Vancouver",
-        side: "industrial",
-      },
-    ],
+    quotes: [{ quote: "", attribution: "", side: "industrial" }],
   },
   photo_row: {
     showArrows: true,
@@ -2952,40 +2914,18 @@ const SAMPLES: Record<string, Record<string, unknown>> = {
   faq_accordion: {
     eyebrow: "GOOD TO KNOW",
     heading: "Frequently Asked Questions",
-    showSides: true,
+    showSides: false,
     background: "bone",
-    buttonLabel: "See All Industrial FAQs",
+    buttonLabel: "See all questions",
     questions: [
-      {
-        question: "What does your industrial division do?",
-        answer:
-          "We lift, transport, and install heavy equipment and structures. We move them by road or barge and can help plan the job from the start.",
-        side: "industrial",
-      },
-      {
-        question: "Which industries does Nickel Bros Industrial serve?",
-        answer:
-          "We work with ports and shipyards and support projects in mining, forestry, energy, aerospace and other industries.",
-        side: "industrial",
-      },
-      {
-        question: "Where does Nickel Bros Industrial take on projects?",
-        answer:
-          "While our work has historically centered on British Columbia and the U.S. Northwest, we carry out industrial projects throughout Canada and the continental United States. We also provide factory-to-foundation deliveries from overseas to North America.",
-        side: "industrial",
-      },
-      {
-        question: "How do I get started?",
-        answer:
-          "Tell us what needs moving and where it has to go. We will come back with the route, the method and the cost.",
-        side: "residential",
-      },
+      { question: "A question people ask", answer: "", side: "industrial" },
+      { question: "Another one", answer: "", side: "industrial" },
     ],
   },
   newsletter: {
     eyebrow: "NEWSLETTER",
-    heading: "Stay Connected with Nickel Bros",
-    body: "Get to know the Nickel Bros family and discover the stories behind every move. See how we move the impossible and find homes ready for a second life.",
+    heading: "Replace this with the heading for this band",
+    body: "A sentence or two on what people get for signing up.",
     placeholder: "Email address",
     buttonLabel: "Subscribe",
     background: "amber",

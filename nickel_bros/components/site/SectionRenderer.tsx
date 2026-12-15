@@ -9,7 +9,7 @@ import { BUSINESS_SIDES, LinkValue, PageSectionData } from "@/lib/sections";
 import { ICONS, IconValue, isUploadedIcon } from "@/lib/icons";
 import { projectsByIds, useProjects } from "@/lib/portfolio";
 import { stepRailBy } from "@/lib/motion";
-import { useOnSite } from "./SiteContext";
+import { useMotionRunning } from "./SiteContext";
 import { text as localText } from "@/lib/types";
 
 /**
@@ -650,7 +650,7 @@ function TagList({ data, activeItem = null }: SectionProps) {
  * white and some pages need the strip to sit back rather than shout.
  */
 function LogoStrip({ data, activeItem = null }: SectionProps) {
-  const onSite = useOnSite();
+  const motionRunning = useMotionRunning();
   const logos = rows(data.logos);
   const tone = str(data.background) || "amber";
   const dark = tone === "ink";
@@ -667,7 +667,7 @@ function LogoStrip({ data, activeItem = null }: SectionProps) {
   /* Looping belongs to the site. In the editor the row is a list of
      logos to point at, so it is drawn once and stands still. */
   const marquee =
-    onSite && data.scroll !== false && !above && logos.length > 2;
+    motionRunning && data.scroll !== false && !above && logos.length > 2;
   const hairline = dark ? "#ffffff2e" : "#0f111526";
 
   return (

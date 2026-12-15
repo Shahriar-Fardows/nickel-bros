@@ -5,7 +5,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 
-import { SiteScope } from "./SiteContext";
+import { MotionScope } from "./SiteContext";
 
 import {
   DURATION,
@@ -16,31 +16,52 @@ import {
 } from "@/lib/motion";
 
 /**
- * The public site's scroll choreography.
+ * The scroll choreography, for the site and for the editor's preview of it.
  *
- * It lives outside the section renderers on purpose. Those same components
- * draw the editor's preview, where a heading that waits for a scroll before
- * it appears would be a bug, not a flourish — so the motion is attached
- * from here, by the `data-nb` marks the renderers leave behind, and the
- * editor simply never mounts this.
+ * It lives outside the section renderers so the renderers stay about what
+ * a section *is*; the motion attaches from here by the `data-nb` marks
+ * they leave behind. Both places mount it, because an editor that cannot
+ * show you the motion is not showing you the page.
  *
  * Four moments, not fourteen. The hero, the two rails that run off the
  * edge of the screen, the one statement the page is built around, and the
  * pair of panels. Everything else just appears, which is what most content
  * should do.
  */
-export default function SiteMotion({ children }: { children: React.ReactNode }) {
+export default function SiteMotion({
+  children,
+  scroller = null,
+  smooth = true,
+  enabled = true,
+  refreshKey,
+}: {
+  children: React.ReactNode;
+  /** The element that scrolls, when it is not the window. */
+  scroller?: HTMLElement | null;
+  /** Smooth scrolling. Only the window gets it; a panel does not need it. */
+  smooth?: boolean;
+  /** Off leaves every section exactly as drawn. */
+  enabled?: boolean;
+  /** Changes when the content does, so the triggers remeasure. */
+  refreshKey?: unknown;
+}) {
   const scope = React.useRef<HTMLDivElement | null>(null);
 
   React.useEffect(() => {
     const root = scope.current;
-    if (!root) return;
+    if (!root || !enabled) return;
 
     /* Honour the OS setting rather than guessing: someone who has asked
        for less motion has asked for less motion. */
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     gsap.registerPlugin(ScrollTrigger);
+
+    /* A panel that scrolls inside the editor is not the window, and
+       ScrollTrigger has to be told which one to watch. */
+    const useSmooth = smooth && !scroller;
+    const withScroller = <T extends object>(trigger: T) =>
+      scroller ? { ...trigger, scroller } : trigger;
 
     /*
      * Smooth scrolling.
@@ -56,21 +77,26 @@ export default function SiteMotion({ children }: { children: React.ReactNode }) 
      * drives it, and lag smoothing is off because it would let GSAP
      * silently skip the frames Lenis is interpolating across.
      */
-    const lenis = new Lenis({
-      duration: 1.05,
-      /* Steep at first, flat at the end: it answers immediately and then
+    const lenis = useSmooth
+      ? new Lenis({
+          duration: 1.05,
+          /* Steep at first, flat at the end: it answers immediately and then
          settles, rather than drifting on after the hand has stopped. */
-      easing: (t: number) => 1 - Math.pow(1 - t, 3),
-      wheelMultiplier: 1,
-      /* A phone's own scrolling is already smooth and already physical;
+          easing: (t: number) => 1 - Math.pow(1 - t, 3),
+          wheelMultiplier: 1,
+          /* A phone's own scrolling is already smooth and already physical;
          replacing it with ours only makes it feel laggy. */
-      syncTouch: false,
-    });
+          syncTouch: false,
+        })
+      : null;
 
-    lenis.on("scroll", ScrollTrigger.update);
-    const drive = (time: number) => lenis.raf(time * 1000);
-    gsap.ticker.add(drive);
-    gsap.ticker.lagSmoothing(0);
+    const drive = (time: number) => lenis?.raf(time * 1000);
+
+    if (lenis) {
+      lenis.on("scroll", ScrollTrigger.update);
+      gsap.ticker.add(drive);
+      gsap.ticker.lagSmoothing(0);
+    }
 
     /** The rows this mount claimed, so it can hand them back on teardown. */
     const rails: HTMLElement[] = [];
@@ -102,7 +128,7 @@ export default function SiteMotion({ children }: { children: React.ReactNode }) 
           intro.from(
             actions,
             { y: 14, opacity: 0, duration: DURATION.card, stagger: 0.08 },
-            0.5
+            0.5,
           );
         }
         if (note) {
@@ -114,12 +140,12 @@ export default function SiteMotion({ children }: { children: React.ReactNode }) 
           gsap.to(photo, {
             yPercent: 12,
             ease: EASE.linear,
-            scrollTrigger: {
+            scrollTrigger: withScroller({
               trigger: hero,
               start: "top top",
               end: "bottom top",
               scrub: true,
-            },
+            }),
           });
         }
       }
@@ -154,20 +180,22 @@ export default function SiteMotion({ children }: { children: React.ReactNode }) 
            own smooth scrolling must stay out of it. */
         rail.dataset.driven = "true";
 
-        ScrollTrigger.create({
-          trigger: section,
-          start: "top 85%",
-          end: "bottom 15%",
-          invalidateOnRefresh: true,
-          onUpdate: (self) => {
-            base = self.progress * overflow();
-            apply();
-          },
-          onRefresh: (self) => {
-            base = self.progress * overflow();
-            apply();
-          },
-        });
+        ScrollTrigger.create(
+          withScroller({
+            trigger: section,
+            start: "top 85%",
+            end: "bottom 15%",
+            invalidateOnRefresh: true,
+            onUpdate: (self) => {
+              base = self.progress * overflow();
+              apply();
+            },
+            onRefresh: (self) => {
+              base = self.progress * overflow();
+              apply();
+            },
+          }),
+        );
 
         setRailStepper(rail, (delta) => {
           /* Clamped against the row, not against the press, so holding
@@ -197,40 +225,76 @@ export default function SiteMotion({ children }: { children: React.ReactNode }) 
             opacity: 0,
             duration: DURATION.section,
             ease: EASE.out,
-            scrollTrigger: { trigger: el, start: "top 80%" },
+            scrollTrigger: withScroller({
+              trigger: el,
+              start: "top 80%",
+              once: true,
+            }),
           });
         });
 
       /* ---------------------------------------------------------- */
       /* 4 — The two panels, each from its own side                  */
       /* ---------------------------------------------------------- */
-      root.querySelectorAll<HTMLElement>('[data-nb="panel"]').forEach((el, i) => {
-        gsap.from(el, {
-          xPercent: i === 0 ? -6 : 6,
-          opacity: 0,
-          duration: DURATION.section,
-          ease: EASE.out,
-          scrollTrigger: { trigger: el, start: "top 85%" },
+      root
+        .querySelectorAll<HTMLElement>('[data-nb="panel"]')
+        .forEach((el, i) => {
+          gsap.from(el, {
+            xPercent: i === 0 ? -6 : 6,
+            opacity: 0,
+            duration: DURATION.section,
+            ease: EASE.out,
+            scrollTrigger: withScroller({
+              trigger: el,
+              start: "top 85%",
+              once: true,
+            }),
+          });
         });
-      });
     }, scope);
 
+    /*
+     * Sections arrive, grow and disappear while the editor is open, and
+     * every trigger was measured against the page as it was. Watching the
+     * root means nobody has to remember to say so: when the page changes
+     * height, the triggers are measured again.
+     */
+    const measured = requestAnimationFrame(() => ScrollTrigger.refresh());
+
+    let settle = 0;
+    const resized = new ResizeObserver(() => {
+      window.clearTimeout(settle);
+      settle = window.setTimeout(() => ScrollTrigger.refresh(), 120);
+    });
+    resized.observe(root);
+
     return () => {
+      cancelAnimationFrame(measured);
+      window.clearTimeout(settle);
+      resized.disconnect();
       ctx.revert();
-      gsap.ticker.remove(drive);
-      gsap.ticker.lagSmoothing(500, 33); // GSAP's own default, restored
-      rails.forEach(clearRailStepper);
-      lenis.destroy();
+      /* The row was positioned by hand rather than by a tween, so
+         reverting the context does not put it back. */
+      rails.forEach((rail) => {
+        clearRailStepper(rail);
+        delete rail.dataset.driven;
+        rail.scrollLeft = 0;
+      });
+      if (lenis) {
+        gsap.ticker.remove(drive);
+        gsap.ticker.lagSmoothing(500, 33); // GSAP's own default, restored
+        lenis.destroy();
+      }
     };
-  }, []);
+  }, [enabled, scroller, smooth, refreshKey]);
 
   /* The class is the site saying "motion lives here". CSS-only motion —
      the drifting logo row — hangs off it, so the editor, which draws the
      same components without this wrapper, stays still and stays
      clickable. */
   return (
-    <div ref={scope} className="nb-motion">
-      <SiteScope>{children}</SiteScope>
+    <div ref={scope} className={enabled ? "nb-motion" : undefined}>
+      <MotionScope running={enabled}>{children}</MotionScope>
     </div>
   );
 }

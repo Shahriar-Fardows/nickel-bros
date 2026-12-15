@@ -3,21 +3,28 @@
 import React from "react";
 
 /**
- * Whether these sections are being drawn as the live site.
+ * Whether the motion layer is running around these sections.
  *
- * The same components draw the editor's preview, and a few of them need
- * to know which: a row that loops forever is printed twice so the loop
- * has no seam, but in the editor there is no loop, and a second copy of
- * every logo would only be clipped off the edge and confuse the person
- * trying to click the first one.
+ * Most of the choreography attaches from outside, by `data-nb` marks, and
+ * the sections never need to know. One thing does: a row that loops
+ * forever is printed twice so the loop has no seam, and those second
+ * copies are meaningless — worse than meaningless, they are duplicate
+ * logos to click — when nothing is moving.
  *
- * False by default, so the editor gets the plain reading without having
- * to say anything. Only the site says otherwise.
+ * False by default, so a section drawn on its own gets the plain reading.
  */
-const OnSite = React.createContext(false);
+const MotionRunning = React.createContext(false);
 
-export const useOnSite = () => React.useContext(OnSite);
+export const useMotionRunning = () => React.useContext(MotionRunning);
 
-export function SiteScope({ children }: { children: React.ReactNode }) {
-  return <OnSite.Provider value={true}>{children}</OnSite.Provider>;
+export function MotionScope({
+  running,
+  children,
+}: {
+  running: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <MotionRunning.Provider value={running}>{children}</MotionRunning.Provider>
+  );
 }

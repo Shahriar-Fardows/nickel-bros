@@ -17,6 +17,8 @@ import {
   Globe,
   Layout,
   Monitor,
+  Pause,
+  Play,
   Plus,
   SlidersHorizontal,
   Redo2,
@@ -47,6 +49,8 @@ import PublishDialog, { PublishWhen } from "@/components/editor/PublishDialog";
 import StartBuilding from "@/components/editor/StartBuilding";
 import ProjectPicker from "@/components/editor/ProjectPicker";
 import SectionRenderer from "@/components/site/SectionRenderer";
+import SiteMotion from "@/components/site/SiteMotion";
+import { useStoredFlag } from "@/lib/useStoredFlag";
 import { FileRef, SitePage, text as localText } from "@/lib/types";
 import { primeSitePages } from "@/lib/sitePages";
 import { siteUrl } from "@/lib/hosts";
@@ -89,6 +93,20 @@ export default function PageEditor() {
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
+  /*
+   * The preview runs the site's motion, because a preview that cannot
+   * show the motion is not showing the page. It is a switch rather than
+   * a fact: a reveal that waits for a scroll keeps content out of sight
+   * while you are trying to edit it, so anyone doing a long copy pass
+   * turns it off — and the choice is remembered.
+   */
+  const [motion, setMotion] = useStoredFlag("nb:preview-motion", true);
+  const toggleMotion = () => setMotion(!motion);
+
+  /* The element the preview scrolls inside: ScrollTrigger watches that
+     rather than the window. State, not a ref, so the motion mounts once
+     it exists. */
+  const [previewEl, setPreviewEl] = useState<HTMLElement | null>(null);
   const [showSwitcher, setShowSwitcher] = useState(false);
   const [panel, setPanel] = useState<"sections" | "preview" | "settings">(
     "preview"
@@ -780,8 +798,31 @@ export default function PageEditor() {
           </label>
         )}
 
+        <button
+          type="button"
+          onClick={toggleMotion}
+          aria-pressed={motion}
+          title={
+            motion
+              ? "Motion is on — the preview animates the way the site does"
+              : "Motion is off — every section is drawn where it lands"
+          }
+          className={`ml-auto hidden h-8 items-center gap-1.5 rounded-[5px] border px-2.5 text-xs font-semibold transition-colors cursor-pointer lg:inline-flex ${
+            motion
+              ? "border-[#fca311]/40 bg-[#fca311]/15 text-[#fca311]"
+              : "border-white/15 text-gray-300 hover:bg-white/10 hover:text-white"
+          }`}
+        >
+          {motion ? (
+            <Play className="h-3.5 w-3.5" />
+          ) : (
+            <Pause className="h-3.5 w-3.5" />
+          )}
+          <span>Motion</span>
+        </button>
+
         {/* Device toggle */}
-        <div className="ml-auto hidden items-center gap-0.5 rounded-[5px] bg-white/10 p-0.5 lg:flex">
+        <div className="hidden items-center gap-0.5 rounded-[5px] bg-white/10 p-0.5 lg:flex">
           {(
             [
               { key: "desktop", Icon: Monitor, label: "Desktop preview" },
@@ -1069,6 +1110,7 @@ export default function PageEditor() {
 
         {/* Centre — the real page */}
         <main
+          ref={setPreviewEl}
           className={`min-w-0 flex-1 overflow-y-auto bg-[#e9edf1] p-4 custom-scrollbar ${
             panel === "preview" ? "block" : "hidden"
           } lg:block`}
@@ -1119,6 +1161,18 @@ export default function PageEditor() {
             </div>
           )}
 
+          {/*
+            The same choreography the site runs, watching this panel
+            instead of the window. refreshKey makes it remeasure when the
+            page changes shape under it — a section added, reordered or
+            given a taller photograph.
+          */}
+          <SiteMotion
+            scroller={previewEl}
+            smooth={false}
+            enabled={motion}
+            refreshKey={device}
+          >
           <div
             className={`@container/page mx-auto bg-[#0f1115] shadow-sm transition-[max-width] duration-200 ${
               device === "mobile" ? "max-w-[390px]" : "max-w-[1100px]"
@@ -1224,6 +1278,7 @@ export default function PageEditor() {
               />
             )}
           </div>
+          </SiteMotion>
           </>
           )}
         </main>

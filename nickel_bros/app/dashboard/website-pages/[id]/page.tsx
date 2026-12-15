@@ -50,6 +50,7 @@ import StartBuilding from "@/components/editor/StartBuilding";
 import ProjectPicker from "@/components/editor/ProjectPicker";
 import SectionRenderer from "@/components/site/SectionRenderer";
 import SiteMotion from "@/components/site/SiteMotion";
+import { EditorScope } from "@/components/site/SiteContext";
 import { useStoredFlag } from "@/lib/useStoredFlag";
 import { FileRef, SitePage, text as localText } from "@/lib/types";
 import { primeSitePages } from "@/lib/sitePages";
@@ -1167,6 +1168,7 @@ export default function PageEditor() {
             page changes shape under it — a section added, reordered or
             given a taller photograph.
           */}
+          <EditorScope>
           <SiteMotion
             scroller={previewEl}
             smooth={false}
@@ -1279,6 +1281,7 @@ export default function PageEditor() {
             )}
           </div>
           </SiteMotion>
+          </EditorScope>
           </>
           )}
         </main>

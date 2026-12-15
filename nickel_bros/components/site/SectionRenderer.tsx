@@ -9,7 +9,7 @@ import { BUSINESS_SIDES, LinkValue, PageSectionData } from "@/lib/sections";
 import { ICONS, IconValue, isUploadedIcon } from "@/lib/icons";
 import { projectsByIds, useProjects } from "@/lib/portfolio";
 import { stepRailBy } from "@/lib/motion";
-import { useMotionRunning } from "./SiteContext";
+import { useInEditor, useMotionRunning } from "./SiteContext";
 import { text as localText } from "@/lib/types";
 
 /**
@@ -2957,8 +2957,78 @@ function Newsletter({ data }: SectionProps) {
   );
 }
 
+/**
+ * A heading, some prose and whatever pictures came with it.
+ *
+ * This is the shape every page had before the section library existed,
+ * and most of the site is still made of it. It is the plainest thing
+ * the renderer can draw and it has to stay that way: these sections
+ * carry no layout of their own, only words.
+ *
+ * An empty one draws nothing. Pages imported from the old site arrived
+ * with rows of blank sections, and a blank section is a gap in the
+ * page, not a thing to reserve space for.
+ */
+function RichText({ data, activeItem = null }: SectionProps) {
+  const light = !str(data.background) || isLight(data.background);
+  const heading = str(data.heading);
+  const body = str(data.body);
+  const media = rows(data.media);
+
+  if (!heading && !body && !media.length) return null;
+
+  const ink = light ? "text-slate-900" : "text-white";
+  const muted = light ? "text-slate-900/70" : "text-white/70";
+
+  return (
+    <section
+      className="nb-measure px-6 py-12 @2xl/page:px-10 @2xl/page:py-16"
+      style={{ background: light ? lightGround(data.background) : INK }}
+    >
+      {heading && (
+        <Display className={`t-h2 max-w-[20ch] font-medium ${ink}`}>
+          {heading}
+        </Display>
+      )}
+
+      {body && (
+        <div
+          className={`t-body mt-6 max-w-[70ch] [&_a]:text-[#ffaf00] [&_a]:underline [&_li]:mt-1 [&_p+p]:mt-4 [&_ul]:list-disc [&_ul]:pl-5 ${muted}`}
+          dangerouslySetInnerHTML={{ __html: body }}
+        />
+      )}
+
+      {media.length > 0 && (
+        <div className="mt-10 grid gap-4 @xl/page:grid-cols-2 @3xl/page:grid-cols-3">
+          {media.map((row, index) => {
+            const photo = ref(row.image) ?? ref(row);
+            if (!photo?.url) return null;
+            return (
+              <figure
+                key={index}
+                className={`relative aspect-[4/3] overflow-hidden ${itemOutline(
+                  index,
+                  activeItem,
+                )}`}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={fileUrl(photo.url)}
+                  alt={photo.alt ?? ""}
+                  className="absolute inset-0 h-full w-full object-cover"
+                />
+              </figure>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
+
 const RENDERERS: Record<string, React.ComponentType<SectionProps>> = {
   hero: Hero,
+  richtext: RichText,
   text_image: TextImage,
   image_bullets: ImageBullets,
   bullet_list: BulletList,
@@ -3010,17 +3080,42 @@ export default function SectionRenderer({
   activeItem?: number | null;
   record?: ItemRecord | null;
 }) {
+  const inEditor = useInEditor();
+
+  /*
+   * Sections written before the library existed keep their fields on
+   * the section itself rather than under `data`, and localised. Reading
+   * them here means the renderers never have to know there were two
+   * shapes.
+   */
+  const old = section as unknown as Record<string, unknown>;
+  const legacy =
+    section.data && Object.keys(section.data).length
+      ? null
+      : {
+          heading: localText(old.heading as never),
+          body: localText(old.body as never),
+          media: old.media,
+        };
   const Component = RENDERERS[section.type];
 
   if (!Component) {
-    return (
+    /* The editor has to show something: an invisible section cannot be
+       selected, moved or deleted. A visitor gets nothing, because to
+       them this is not a missing renderer, it is a hole in the page
+       with developer text in it. */
+    return inEditor ? (
       <section className="border border-dashed border-white/20 px-10 py-10 text-center text-xs font-medium text-white/50">
         No preview for “{section.type}” yet.
       </section>
-    );
+    ) : null;
   }
 
   return (
-    <Component data={section.data} activeItem={activeItem} record={record} />
+    <Component
+      data={legacy ?? section.data}
+      activeItem={activeItem}
+      record={record}
+    />
   );
 }

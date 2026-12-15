@@ -17,6 +17,23 @@ const MotionRunning = React.createContext(false);
 
 export const useMotionRunning = () => React.useContext(MotionRunning);
 
+/**
+ * Whether these sections are being drawn inside the page editor.
+ *
+ * A visitor and an editor want opposite things from a section the
+ * renderer does not recognise. The editor has to say so — an invisible
+ * section cannot be selected, moved or deleted. A visitor must never
+ * be told; to them it is not a missing renderer, it is a hole in the
+ * page with developer text in it.
+ */
+const InEditor = React.createContext(false);
+
+export const useInEditor = () => React.useContext(InEditor);
+
+export function EditorScope({ children }: { children: React.ReactNode }) {
+  return <InEditor.Provider value={true}>{children}</InEditor.Provider>;
+}
+
 export function MotionScope({
   running,
   children,

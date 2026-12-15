@@ -431,3 +431,110 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     padding-inline-end: max(1.5rem, calc((100cqw - 1440px) / 2));
   }
 }
+
+/*
+ * The type scale, as the design file sets it.
+ *
+ * It was not being honoured: headings were running at 48 where the
+ * design says 68, body copy at 14 where it says 16, and the small caps
+ * at 11 where they are 16 with three points of tracking. Everything
+ * read a size too quiet, which is what you notice before you can name
+ * it. These are the design's own tokens, in one place, so the next
+ * section built does not have to guess them again.
+ *
+ *            size / line-height / tracking
+ *   h1       80 / 82   / -2     Host Grotesk Medium
+ *   h2       68 / 70.56 / 0     Host Grotesk Medium
+ *   h3       32 / 48   / -1     Inter Medium
+ *   h4       20 / 28   / 0      Inter Semibold
+ *   body     16 / 22   / 0      Inter Regular
+ *   tagline  16 / 1    / 3      Inter Bold, uppercase
+ *
+ * Below the design's own width they step down: 80px of heading in a
+ * 700px column is not the design, it is the design broken.
+ */
+.t-h1 {
+  font-size: 34px;
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+}
+.t-h2 {
+  font-size: 32px;
+  line-height: 1.06;
+  letter-spacing: -0.01em;
+}
+.t-h3 {
+  font-size: 21px;
+  line-height: 1.45;
+  letter-spacing: -0.02em;
+}
+.t-h4 {
+  font-size: 17px;
+  line-height: 1.4;
+}
+.t-body {
+  font-size: 15px;
+  line-height: 1.45;
+}
+.t-tag {
+  font-size: 12px;
+  line-height: 1;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+}
+
+@container page (min-width: 672px) {
+  .t-h1 {
+    font-size: 56px;
+    line-height: 1.04;
+  }
+  .t-h2 {
+    font-size: 48px;
+    line-height: 1.04;
+  }
+  .t-h3 {
+    font-size: 26px;
+    line-height: 1.5;
+  }
+  .t-h4 {
+    font-size: 18px;
+    line-height: 1.5;
+  }
+  .t-body {
+    font-size: 16px;
+    line-height: 22px;
+  }
+  .t-tag {
+    font-size: 14px;
+    letter-spacing: 0.18em;
+  }
+}
+
+/* The design's own width. Below it the page is a narrower page, not a
+   shrunken one, so the display sizes wait until there is room for them
+   — the editor's preview frame included. */
+@container page (min-width: 1280px) {
+  .t-h1 {
+    font-size: 80px;
+    line-height: 82px;
+    letter-spacing: -2px;
+  }
+  .t-h2 {
+    font-size: 68px;
+    line-height: 70.56px;
+    letter-spacing: 0;
+  }
+  .t-h3 {
+    font-size: 32px;
+    line-height: 48px;
+    letter-spacing: -1px;
+  }
+  .t-h4 {
+    font-size: 20px;
+    line-height: 28px;
+  }
+  .t-tag {
+    font-size: 16px;
+    letter-spacing: 3px;
+  }
+}

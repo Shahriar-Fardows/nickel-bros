@@ -304,7 +304,7 @@ function SideSwitch({
 
 const Eyebrow = ({ children }: { children: React.ReactNode }) =>
   children ? (
-    <span className="block text-[11px] font-bold uppercase tracking-[0.18em] text-white/55">
+    <span className="block t-tag font-bold text-white/55">
       {children}
     </span>
   ) : null;
@@ -411,7 +411,7 @@ function Hero({ data }: SectionProps) {
           </Display>
           {str(data.body) && (
             <div
-              className="max-w-[52ch] text-sm leading-relaxed text-white/70 [&_a]:text-[#ffaf00]"
+              className="max-w-[52ch] t-body text-white/70 [&_a]:text-[#ffaf00]"
               dangerouslySetInnerHTML={{ __html: str(data.body) }}
             />
           )}
@@ -485,7 +485,7 @@ function TextImage({ data }: SectionProps) {
         </Display>
         {str(data.body) && (
           <div
-            className="max-w-[48ch] text-sm leading-relaxed text-white/65 [&_a]:text-[#ffaf00]"
+            className="max-w-[48ch] t-body text-white/65 [&_a]:text-[#ffaf00]"
             dangerouslySetInnerHTML={{ __html: str(data.body) }}
           />
         )}
@@ -533,7 +533,7 @@ function RichTextBlock({ data }: SectionProps) {
       )}
       {/* 68ch keeps the measure readable; full-width body copy does not. */}
       <div
-        className="mt-4 max-w-[68ch] text-sm leading-relaxed text-white/70 [&_a]:text-[#ffaf00] [&_h3]:mt-6 [&_h3]:font-bold [&_h3]:text-white [&_li]:ml-4 [&_li]:list-disc [&_p]:mb-3"
+        className="mt-4 max-w-[68ch] t-body text-white/70 [&_a]:text-[#ffaf00] [&_h3]:mt-6 [&_h3]:font-bold [&_h3]:text-white [&_li]:ml-4 [&_li]:list-disc [&_p]:mb-3"
         dangerouslySetInnerHTML={{ __html: str(data.body) }}
       />
     </section>
@@ -554,7 +554,7 @@ function ChecklistColumns({ data, activeItem = null }: SectionProps) {
           }`}
           style={{ background: AMBER }}
         >
-          <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-900/60">
+          <span className="t-tag font-bold text-slate-900/60">
             {str(data.eyebrow)}
           </span>
           <Display className="text-2xl font-extrabold text-slate-900 @2xl/page:text-3xl">
@@ -562,7 +562,7 @@ function ChecklistColumns({ data, activeItem = null }: SectionProps) {
           </Display>
           {str(data.body) && (
             <div
-              className="max-w-[46ch] text-sm leading-relaxed text-slate-900/70 [&_a]:underline"
+              className="max-w-[46ch] t-body text-slate-900/70 [&_a]:underline"
               dangerouslySetInnerHTML={{ __html: str(data.body) }}
             />
           )}
@@ -929,14 +929,14 @@ function SplitCta({ data }: SectionProps) {
         }`}
         style={{ background: AMBER }}
       >
-        <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-900/60">
+        <span className="t-tag font-bold text-slate-900/60">
           {str(data.eyebrow)}
         </span>
         <Display className="text-3xl font-extrabold text-slate-900">
           {str(data.heading) || "Untitled heading"}
         </Display>
         {str(data.body) && (
-          <p className="max-w-[46ch] text-sm leading-relaxed text-slate-900/70">
+          <p className="max-w-[46ch] t-body text-slate-900/70">
             {str(data.body)}
           </p>
         )}
@@ -1097,7 +1097,7 @@ function SiteFooter({ data, activeItem = null }: SectionProps) {
           <span className="block font-site text-2xl font-semibold tracking-tight text-white">
             NICKEL BROS
           </span>
-          <p className="mt-2 max-w-[46ch] text-sm leading-relaxed text-white/55">
+          <p className="mt-2 max-w-[46ch] t-body text-white/55">
             {str(data.tagline)}
           </p>
         </div>
@@ -1202,7 +1202,7 @@ function Bullets({
       {items.map((item, index) => (
         <li
           key={index}
-          className={`flex items-start gap-2.5 text-sm leading-relaxed ${
+          className={`flex items-start gap-2.5 t-body ${
             tone === "dark" ? "text-white/80" : "text-slate-700"
           } ${itemOutline(index, activeItem)}`}
         >
@@ -1241,7 +1241,7 @@ function BulletList({ data, activeItem = null }: SectionProps) {
       <div className="space-y-5">
         {str(data.body) && (
           <div
-            className="max-w-[52ch] text-sm leading-relaxed text-white/60 [&_a]:text-[#ffaf00]"
+            className="max-w-[52ch] t-body text-white/60 [&_a]:text-[#ffaf00]"
             dangerouslySetInnerHTML={{ __html: str(data.body) }}
           />
         )}
@@ -1273,7 +1273,7 @@ function ImageBullets({ data, activeItem = null }: SectionProps) {
         </Display>
         {str(data.body) && (
           <div
-            className="max-w-[52ch] text-sm leading-relaxed text-white/60 [&_a]:text-[#ffaf00]"
+            className="max-w-[52ch] t-body text-white/60 [&_a]:text-[#ffaf00]"
             dangerouslySetInnerHTML={{ __html: str(data.body) }}
           />
         )}
@@ -1413,7 +1413,7 @@ function HighlightStatement({ data }: SectionProps) {
     >
       <div>
         <span
-          className={`block text-[11px] font-bold uppercase tracking-[0.18em] ${
+          className={`block t-tag font-bold ${
             light ? "text-slate-900/55" : "text-white/55"
           }`}
         >
@@ -1421,9 +1421,7 @@ function HighlightStatement({ data }: SectionProps) {
         </span>
         <Display
           className={`mt-3 font-medium ${ink} ${
-            stacked
-              ? "text-3xl @2xl/page:text-[56px]"
-              : "text-2xl @2xl/page:text-3xl"
+            stacked ? "t-h2" : "t-h3 font-medium"
           }`}
         >
           {str(data.heading) || "Untitled heading"}
@@ -1433,14 +1431,14 @@ function HighlightStatement({ data }: SectionProps) {
       <div className={`space-y-6 ${stacked ? "mt-5" : ""}`}>
         {str(data.body) && (
           <div
-            className={`max-w-[66ch] text-sm leading-relaxed [&_a]:text-[#ffaf00] ${muted}`}
+            className={`max-w-[66ch] t-body [&_a]:text-[#ffaf00] ${muted}`}
             dangerouslySetInnerHTML={{ __html: str(data.body) }}
           />
         )}
 
         {show && statement && (
           <p
-            className={`max-w-[40ch] text-lg font-semibold leading-snug @2xl/page:text-xl ${ink}`}
+            className={`t-h3 max-w-[40ch] font-semibold ${ink}`}
           >
             {statement}
           </p>
@@ -1530,7 +1528,7 @@ function MapCoverage({ data, activeItem = null }: SectionProps) {
             <span className="block text-[11px] font-bold uppercase tracking-wide text-slate-900">
               {str(block.label)}
             </span>
-            <p className="mt-1 text-sm leading-relaxed text-slate-600">
+            <p className="mt-1 t-body text-slate-600">
               {str(block.text)}
             </p>
           </div>
@@ -1815,7 +1813,7 @@ function ContactForm({ data, activeItem = null }: SectionProps) {
             {str(data.heading) || "Untitled heading"}
           </Display>
           <p
-            className={`mt-3 max-w-[46ch] text-sm leading-relaxed ${
+            className={`mt-3 max-w-[46ch] t-body ${
               dark ? "text-white/60" : "text-slate-600"
             }`}
           >
@@ -2327,7 +2325,7 @@ function HeroGateway({ data, activeItem = null }: SectionProps) {
         <span className="block overflow-hidden">
           <Display
             data-nb="hero-heading"
-            className="block max-w-[17ch] text-[34px] font-medium text-white @xl/page:text-5xl @3xl/page:text-[64px]"
+            className="t-h1 block max-w-[17ch] font-medium text-white"
           >
             {str(data.heading) || "Untitled heading"}
           </Display>
@@ -2384,7 +2382,7 @@ function StoryTimeline({ data, activeItem = null }: SectionProps) {
     >
       <div className="flex flex-wrap items-center justify-between gap-5 px-6 nb-measure @2xl/page:px-10">
         <Display
-          className={`text-3xl font-medium @2xl/page:text-5xl ${ink}`}
+          className={`t-h2 font-medium ${ink}`}
           data-nb="reveal"
         >
           {str(data.heading) || "Untitled heading"}
@@ -2489,7 +2487,7 @@ function StoryTimeline({ data, activeItem = null }: SectionProps) {
 
                   {isOpen && body && (
                     <p
-                      className={`mt-3 text-sm leading-relaxed ${
+                      className={`mt-3 t-body ${
                         light ? "text-slate-900/60" : "text-white/55"
                       }`}
                     >
@@ -2569,7 +2567,7 @@ function DuoPanels({ data, activeItem = null }: SectionProps) {
 
             <div className="py-8 @2xl/page:py-10">
               <Display
-                className={`text-3xl font-medium @2xl/page:text-[40px] ${ink}`}
+                className={`t-h2 font-medium ${ink}`}
               >
                 {str(row.title) || "Panel title"}
               </Display>
@@ -2632,12 +2630,12 @@ function Testimonials({ data, activeItem = null }: SectionProps) {
     >
       <div>
         <span
-          className={`block text-[11px] font-bold uppercase tracking-[0.18em] ${muted}`}
+          className={`block t-tag font-bold ${muted}`}
         >
           {str(data.eyebrow)}
         </span>
         <Display
-          className={`mt-3 max-w-[12ch] text-3xl font-medium @2xl/page:text-5xl ${ink}`}
+          className={`mt-3 max-w-[12ch] t-h2 font-medium ${ink}`}
         >
           {str(data.heading) || "Untitled heading"}
         </Display>
@@ -2662,7 +2660,7 @@ function Testimonials({ data, activeItem = null }: SectionProps) {
         }`}
       >
         <span
-          className="absolute right-0 top-6 font-site text-5xl leading-none"
+          className="absolute right-0 top-4 font-site text-[56px] leading-none @3xl/page:text-[80px]"
           style={{ color: AMBER }}
           aria-hidden
         >
@@ -2670,7 +2668,7 @@ function Testimonials({ data, activeItem = null }: SectionProps) {
         </span>
 
         <blockquote
-          className={`max-w-[42ch] text-xl font-normal leading-[1.45] @2xl/page:text-[28px] ${ink}`}
+          className={`t-h3 max-w-[42ch] font-medium ${ink}`}
         >
           {current
             ? str(current.quote)
@@ -2679,7 +2677,7 @@ function Testimonials({ data, activeItem = null }: SectionProps) {
 
         {current && (
           <figcaption
-            className={`mt-7 text-[11px] font-bold uppercase tracking-[0.14em] ${muted}`}
+            className={`mt-7 t-tag font-bold ${muted}`}
           >
             {str(current.attribution)}
           </figcaption>
@@ -2811,12 +2809,12 @@ function FaqAccordion({ data, activeItem = null }: SectionProps) {
     >
       <div>
         <span
-          className={`block text-[11px] font-bold uppercase tracking-[0.18em] ${muted}`}
+          className={`block t-tag font-bold ${muted}`}
         >
           {str(data.eyebrow)}
         </span>
         <Display
-          className={`mt-3 max-w-[11ch] text-3xl font-medium @2xl/page:text-5xl ${ink}`}
+          className={`mt-3 max-w-[11ch] t-h2 font-medium ${ink}`}
         >
           {str(data.heading) || "Untitled heading"}
         </Display>
@@ -2874,7 +2872,7 @@ function FaqAccordion({ data, activeItem = null }: SectionProps) {
                   answer ? "cursor-pointer" : "cursor-default"
                 }`}
               >
-                <span className={`text-base font-semibold ${ink}`}>
+                <span className={`t-h4 font-semibold ${ink}`}>
                   {str(row.question) || "Question"}
                 </span>
                 <span className={`shrink-0 text-xl ${ink}`} aria-hidden>
@@ -2884,7 +2882,7 @@ function FaqAccordion({ data, activeItem = null }: SectionProps) {
 
               {isOpen && answer && (
                 <p
-                  className={`max-w-[68ch] pb-7 text-sm leading-relaxed ${muted}`}
+                  className={`t-body max-w-[68ch] pb-7 ${muted}`}
                 >
                   {answer}
                 </p>
@@ -2920,7 +2918,7 @@ function Newsletter({ data }: SectionProps) {
     >
       <div>
         <span
-          className={`block text-[11px] font-bold uppercase tracking-[0.18em] ${muted}`}
+          className={`block t-tag font-bold ${muted}`}
         >
           {str(data.eyebrow)}
         </span>
@@ -2930,7 +2928,7 @@ function Newsletter({ data }: SectionProps) {
           {str(data.heading) || "Untitled heading"}
         </Display>
         {str(data.body) && (
-          <p className={`mt-4 max-w-[52ch] text-sm leading-relaxed ${muted}`}>
+          <p className={`mt-4 max-w-[52ch] t-body ${muted}`}>
             {str(data.body)}
           </p>
         )}

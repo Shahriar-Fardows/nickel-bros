@@ -49,6 +49,7 @@ import ProjectPicker from "@/components/editor/ProjectPicker";
 import SectionRenderer from "@/components/site/SectionRenderer";
 import { FileRef, SitePage, text as localText } from "@/lib/types";
 import { primeSitePages } from "@/lib/sitePages";
+import { siteUrl } from "@/lib/hosts";
 import { pageTemplate, sectionName } from "@/lib/pageTemplates";
 import {
   ITEM_SOURCE,
@@ -845,8 +846,10 @@ export default function PageEditor() {
           </button>
         </div>
 
+        {/* Absolute, because the editor answers on its own host and the
+            page it is previewing is not served there. */}
         <a
-          href={page.path}
+          href={siteUrl(page.path ?? "/")}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex h-8 items-center gap-1.5 rounded-[5px] border border-white/15 px-2.5 text-xs font-semibold text-gray-200 transition-colors hover:bg-white/10 hover:text-white"

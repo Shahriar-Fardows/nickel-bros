@@ -403,7 +403,7 @@ function Hero({ data }: SectionProps) {
         style={{ opacity: overlay / 100 }}
       />
 
-      <div className="px-6 py-14 @2xl/page:px-10 @2xl/page:py-20">
+      <div className="px-6 py-14 nb-measure @2xl/page:px-10 @2xl/page:py-20">
         <div className="max-w-[34ch] space-y-4">
           <Eyebrow>{str(data.eyebrow)}</Eyebrow>
           <Display className="text-3xl font-extrabold text-white @2xl/page:text-4xl">
@@ -433,7 +433,7 @@ function FeatureGrid({ data, activeItem = null }: SectionProps) {
 
   return (
     <section
-      className="px-6 py-12 @2xl/page:px-10 @2xl/page:py-16"
+      className="px-6 py-12 nb-measure @2xl/page:px-10 @2xl/page:py-16"
       style={{ background: INK }}
     >
       <Eyebrow>{str(data.eyebrow)}</Eyebrow>
@@ -473,9 +473,9 @@ function TextImage({ data }: SectionProps) {
   const first = imageFirst(data);
 
   return (
-    <section className="grid @2xl/page:grid-cols-2" style={{ background: INK }}>
+    <section className="nb-measure-split grid @2xl/page:grid-cols-2" style={{ background: INK }}>
       <div
-        className={`flex flex-col justify-center gap-3 px-6 py-12 @2xl/page:px-10 @2xl/page:py-16 ${
+        className={`flex flex-col justify-center gap-3 px-6 py-12 nb-measure @2xl/page:px-10 @2xl/page:py-16 ${
           first ? "@2xl/page:order-2" : ""
         }`}
       >
@@ -523,7 +523,7 @@ function Photo({
 function RichTextBlock({ data }: SectionProps) {
   return (
     <section
-      className="px-6 py-12 @2xl/page:px-10 @2xl/page:py-16"
+      className="px-6 py-12 nb-measure @2xl/page:px-10 @2xl/page:py-16"
       style={{ background: INK }}
     >
       {str(data.heading) && (
@@ -547,9 +547,9 @@ function ChecklistColumns({ data, activeItem = null }: SectionProps) {
   return (
     <section style={{ background: INK }}>
       {/* The intro sits on amber beside the photo; the columns below on ink. */}
-      <div className="grid @2xl/page:grid-cols-2">
+      <div className="nb-measure-split grid @2xl/page:grid-cols-2">
         <div
-          className={`flex flex-col justify-center gap-3 px-6 py-10 @2xl/page:px-10 @2xl/page:py-12 ${
+          className={`flex flex-col justify-center gap-3 px-6 py-10 nb-measure @2xl/page:px-10 @2xl/page:py-12 ${
             imageFirst(data) ? "@2xl/page:order-2" : ""
           }`}
           style={{ background: AMBER }}
@@ -576,7 +576,7 @@ function ChecklistColumns({ data, activeItem = null }: SectionProps) {
       </div>
 
       {columns.length > 0 && (
-        <div className="grid gap-4 px-6 py-10 @md/page:grid-cols-2 @3xl/page:grid-cols-3 @2xl/page:px-10 @2xl/page:py-12">
+        <div className="grid gap-4 px-6 py-10 @md/page:grid-cols-2 @3xl/page:grid-cols-3 nb-measure @2xl/page:px-10 @2xl/page:py-12">
           {columns.map((column, index) => {
             const items = rows(column.items);
             return (
@@ -617,7 +617,7 @@ function TagList({ data, activeItem = null }: SectionProps) {
 
   return (
     <section
-      className="px-6 py-10 @2xl/page:px-10 @2xl/page:py-14"
+      className="px-6 py-10 nb-measure @2xl/page:px-10 @2xl/page:py-14"
       style={{ background: INK }}
     >
       <Display className="text-2xl font-extrabold text-white">
@@ -672,7 +672,7 @@ function LogoStrip({ data, activeItem = null }: SectionProps) {
 
   return (
     <section
-      className={`px-6 py-5 @2xl/page:px-10 ${
+      className={`px-6 py-5 nb-measure @2xl/page:px-10 ${
         above
           ? "space-y-5 text-center"
           : "flex flex-wrap items-center gap-x-10 gap-y-5"
@@ -804,7 +804,7 @@ function CaseStudies({ data, activeItem = null }: SectionProps) {
   return (
     <section style={{ background: INK }}>
       {(str(data.eyebrow) || str(data.heading)) && (
-        <div className="px-6 pb-2 pt-12 @2xl/page:px-10 @2xl/page:pt-16">
+        <div className="px-6 pb-2 pt-12 nb-measure @2xl/page:px-10 @2xl/page:pt-16">
           <Eyebrow>{str(data.eyebrow)}</Eyebrow>
           <Display className="mt-3 text-2xl font-extrabold text-white @2xl/page:text-3xl">
             {str(data.heading) || "Untitled heading"}
@@ -922,9 +922,9 @@ function SplitCta({ data }: SectionProps) {
   const first = imageFirst(data);
 
   return (
-    <section className="grid @2xl/page:grid-cols-2">
+    <section className="nb-measure-split grid @2xl/page:grid-cols-2">
       <div
-        className={`flex flex-col justify-center gap-4 px-6 py-12 @2xl/page:px-10 @2xl/page:py-14 ${
+        className={`flex flex-col justify-center gap-4 px-6 py-12 nb-measure @2xl/page:px-10 @2xl/page:py-14 ${
           first ? "@2xl/page:order-2" : ""
         }`}
         style={{ background: AMBER }}
@@ -976,7 +976,7 @@ function SiteHeader({ data, activeItem = null }: SectionProps) {
 
   return (
     <header className="relative z-20" style={{ background: INK }}>
-      <div className="flex flex-wrap items-center gap-x-8 gap-y-3 px-6 py-3 @2xl/page:px-10">
+      <div className="flex flex-wrap items-center gap-x-8 gap-y-3 px-6 py-3 nb-measure @2xl/page:px-10">
         {/*
          * The logo carries its own white banner, so it sits straight on
          * the dark header. Only the typed fallback needs a box drawn
@@ -1089,7 +1089,7 @@ function SiteFooter({ data, activeItem = null }: SectionProps) {
 
   return (
     <footer
-      className="px-6 py-12 @2xl/page:px-10 @2xl/page:py-14"
+      className="px-6 py-12 nb-measure @2xl/page:px-10 @2xl/page:py-14"
       style={{ background: "#0a0c0f" }}
     >
       <div className="flex flex-wrap items-start justify-between gap-6 border-b border-white/10 pb-8">
@@ -1228,7 +1228,7 @@ function Bullets({
 function BulletList({ data, activeItem = null }: SectionProps) {
   return (
     <section
-      className="grid gap-6 px-6 py-12 @2xl/page:grid-cols-2 @2xl/page:gap-12 @2xl/page:px-10 @2xl/page:py-16"
+      className="grid gap-6 px-6 py-12 @2xl/page:grid-cols-2 @2xl/page:gap-12 nb-measure @2xl/page:px-10 @2xl/page:py-16"
       style={{ background: INK }}
     >
       <div>
@@ -1255,7 +1255,7 @@ function ImageBullets({ data, activeItem = null }: SectionProps) {
   const first = imageFirst(data);
 
   return (
-    <section className="grid @2xl/page:grid-cols-2" style={{ background: INK }}>
+    <section className="nb-measure-split grid @2xl/page:grid-cols-2" style={{ background: INK }}>
       <Photo
         image={ref(data.image)}
         minHeight="min-h-[260px]"
@@ -1263,7 +1263,7 @@ function ImageBullets({ data, activeItem = null }: SectionProps) {
       />
 
       <div
-        className={`flex flex-col justify-center gap-4 px-6 py-12 @2xl/page:px-10 @2xl/page:py-14 ${
+        className={`flex flex-col justify-center gap-4 px-6 py-12 nb-measure @2xl/page:px-10 @2xl/page:py-14 ${
           first ? "" : "@2xl/page:order-1"
         }`}
       >
@@ -1295,7 +1295,7 @@ function StatsBand({ data, activeItem = null }: SectionProps) {
 
   return (
     <section
-      className="px-6 py-12 @2xl/page:px-10 @2xl/page:py-14"
+      className="px-6 py-12 nb-measure @2xl/page:px-10 @2xl/page:py-14"
       style={{ background: INK }}
     >
       <div className="flex flex-wrap items-end justify-between gap-5">
@@ -1349,7 +1349,7 @@ function ServiceLinks({ data, activeItem = null }: SectionProps) {
 
   return (
     <section
-      className="grid gap-6 px-6 py-12 @2xl/page:grid-cols-2 @2xl/page:gap-12 @2xl/page:px-10 @2xl/page:py-16"
+      className="grid gap-6 px-6 py-12 @2xl/page:grid-cols-2 @2xl/page:gap-12 nb-measure @2xl/page:px-10 @2xl/page:py-16"
       style={{ background: INK }}
     >
       <div>
@@ -1405,8 +1405,8 @@ function HighlightStatement({ data }: SectionProps) {
 
   return (
     <section
-      className={`gap-6 px-6 py-12 @2xl/page:gap-12 @2xl/page:px-10 @2xl/page:py-16 ${
-        stacked ? "block" : "grid @2xl/page:grid-cols-2"
+      className={`gap-6 px-6 py-12 @2xl/page:gap-12 nb-measure @2xl/page:px-10 @2xl/page:py-16 ${
+        stacked ? "block" : "nb-measure-split grid @2xl/page:grid-cols-2"
       }`}
       style={{ background: light ? lightGround(data.background) : INK }}
       data-nb="statement"
@@ -1461,7 +1461,7 @@ function CtaBanner({ data }: SectionProps) {
 
   return (
     <section
-      className="flex flex-wrap items-center justify-between gap-6 px-6 py-10 @2xl/page:px-10 @2xl/page:py-12"
+      className="flex flex-wrap items-center justify-between gap-6 px-6 py-10 nb-measure @2xl/page:px-10 @2xl/page:py-12"
       style={{ background: dark ? "#141b2d" : AMBER }}
     >
       <div>
@@ -1511,8 +1511,8 @@ function MapCoverage({ data, activeItem = null }: SectionProps) {
   const map = ref(data.map);
 
   return (
-    <section className="grid @2xl/page:grid-cols-2">
-      <div className="flex flex-col justify-center gap-5 bg-[#e9edf1] px-6 py-12 @2xl/page:px-10 @2xl/page:py-14">
+    <section className="nb-measure-split grid @2xl/page:grid-cols-2">
+      <div className="flex flex-col justify-center gap-5 bg-[#e9edf1] px-6 py-12 nb-measure @2xl/page:px-10 @2xl/page:py-14">
         <div>
           <span className="block text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">
             {str(data.eyebrow)}
@@ -1719,7 +1719,7 @@ function ProjectGrid({ data }: SectionProps) {
   const cards = perPage === "all" ? 6 : Number(perPage) || 6;
 
   return (
-    <section className="px-6 py-10 @2xl/page:px-10" style={{ background: INK }}>
+    <section className="px-6 py-10 nb-measure @2xl/page:px-10" style={{ background: INK }}>
       {data.showIndustry !== false && (
         <div className="mb-5 flex flex-wrap items-center gap-2">
           <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/40">
@@ -1793,7 +1793,7 @@ function ContactForm({ data, activeItem = null }: SectionProps) {
 
   return (
     <section
-      className={`px-6 py-10 @2xl/page:px-10 @2xl/page:py-14 ${
+      className={`px-6 py-10 nb-measure @2xl/page:px-10 @2xl/page:py-14 ${
         dark ? "" : "bg-white"
       }`}
       style={dark ? { background: "#141b2d" } : undefined}
@@ -1940,7 +1940,7 @@ function ProjectHero({ data, record }: SectionProps) {
         style={{ opacity: overlay / 100 }}
       />
 
-      <div className="space-y-3 px-6 py-16 @2xl/page:px-10 @2xl/page:py-24">
+      <div className="space-y-3 px-6 py-16 nb-measure @2xl/page:px-10 @2xl/page:py-24">
         {data.showSector !== false && (
           <Linked className="w-fit">
             <span className="block px-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[#ffaf00]">
@@ -2122,7 +2122,7 @@ function HomeSummary({ data, record }: SectionProps) {
         </span>
       </Linked>
 
-      <div className="grid gap-6 px-6 py-8 @2xl/page:grid-cols-2 @2xl/page:px-10">
+      <div className="grid gap-6 px-6 py-8 @2xl/page:grid-cols-2 nb-measure @2xl/page:px-10">
         <div className="space-y-3">
           <Linked className="w-fit">
             <Display className="px-1 text-3xl font-extrabold text-white">
@@ -2205,7 +2205,7 @@ function HomeVideo({ data, record }: SectionProps) {
   if (data.hideWhenEmpty !== false && record && !house?.videoUrl) return null;
 
   return (
-    <section className="px-6 py-10 @2xl/page:px-10" style={{ background: INK }}>
+    <section className="px-6 py-10 nb-measure @2xl/page:px-10" style={{ background: INK }}>
       <Display className="text-2xl font-extrabold text-white">
         {str(data.heading) || "House Video"}
       </Display>
@@ -2222,7 +2222,7 @@ function HomeAbout({ data, record }: SectionProps) {
   const house = record?.kind === "house" ? (record.raw as House) : null;
 
   return (
-    <section className="px-6 py-10 @2xl/page:px-10" style={{ background: INK }}>
+    <section className="px-6 py-10 nb-measure @2xl/page:px-10" style={{ background: INK }}>
       <Display className="text-2xl font-extrabold text-white">
         {str(data.heading) || "About The Home"}
       </Display>
@@ -2247,7 +2247,7 @@ function HomeLocation({ data, record }: SectionProps) {
     .join(", ");
 
   return (
-    <section className="px-6 py-10 @2xl/page:px-10" style={{ background: INK }}>
+    <section className="px-6 py-10 nb-measure @2xl/page:px-10" style={{ background: INK }}>
       <Display className="text-2xl font-extrabold text-white">
         {str(data.heading) || "Home Location"}
       </Display>
@@ -2323,7 +2323,7 @@ function HeroGateway({ data, activeItem = null }: SectionProps) {
       />
       <div className="absolute inset-x-0 bottom-0 -z-10 h-2/3 bg-gradient-to-t from-black/75 to-transparent" />
 
-      <div className="px-6 pb-8 pt-28 @2xl/page:px-10 @2xl/page:pb-10 @2xl/page:pt-44">
+      <div className="px-6 pb-8 pt-28 nb-measure @2xl/page:px-10 @2xl/page:pb-10 @2xl/page:pt-44">
         <span className="block overflow-hidden">
           <Display
             data-nb="hero-heading"
@@ -2382,7 +2382,7 @@ function StoryTimeline({ data, activeItem = null }: SectionProps) {
       style={{ background: light ? lightGround(data.background) : INK }}
       data-nb="timeline"
     >
-      <div className="flex flex-wrap items-center justify-between gap-5 px-6 @2xl/page:px-10">
+      <div className="flex flex-wrap items-center justify-between gap-5 px-6 nb-measure @2xl/page:px-10">
         <Display
           className={`text-3xl font-medium @2xl/page:text-5xl ${ink}`}
           data-nb="reveal"
@@ -2404,7 +2404,7 @@ function StoryTimeline({ data, activeItem = null }: SectionProps) {
             ref={railRef}
             onScroll={rail.onScroll}
             data-nb="rail"
-            className="nb-rail mt-9 flex gap-6 overflow-x-auto px-6 @2xl/page:px-10"
+            className="nb-rail mt-9 flex gap-6 overflow-x-auto px-6 nb-measure @2xl/page:px-10"
           >
             {milestones.map((row, index) => {
               const photo = ref(row.image);
@@ -2504,7 +2504,7 @@ function StoryTimeline({ data, activeItem = null }: SectionProps) {
           <RailArrows
             railRef={railRef}
             at={rail.at}
-            className="mt-8 px-6 @2xl/page:px-10"
+            className="mt-8 px-6 nb-measure @2xl/page:px-10"
           />
         </>
       )}
@@ -2522,7 +2522,9 @@ function DuoPanels({ data, activeItem = null }: SectionProps) {
        page a horizontal scrollbar. */
     <section
       className={`grid overflow-hidden ${
-        panels.length > 2 ? "@2xl/page:grid-cols-3" : "@2xl/page:grid-cols-2"
+        panels.length > 2
+          ? "@2xl/page:grid-cols-3"
+          : "nb-measure-split @2xl/page:grid-cols-2"
       }`}
       style={{ background: INK }}
     >
@@ -2541,7 +2543,7 @@ function DuoPanels({ data, activeItem = null }: SectionProps) {
           <div
             key={index}
             data-nb="panel"
-            className={`relative isolate flex flex-col overflow-hidden ${
+            className={`relative isolate flex flex-col overflow-hidden px-6 @2xl/page:px-9 ${
               isPhoto ? "justify-end" : "justify-center"
             } ${tall ? "min-h-[320px]" : "min-h-[220px]"} ${itemOutline(
               index,
@@ -2565,7 +2567,7 @@ function DuoPanels({ data, activeItem = null }: SectionProps) {
               </>
             )}
 
-            <div className="px-6 py-8 @2xl/page:px-9 @2xl/page:py-10">
+            <div className="py-8 @2xl/page:py-10">
               <Display
                 className={`text-3xl font-medium @2xl/page:text-[40px] ${ink}`}
               >
@@ -2625,7 +2627,7 @@ function Testimonials({ data, activeItem = null }: SectionProps) {
 
   return (
     <section
-      className="grid gap-8 px-6 py-12 @2xl/page:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] @2xl/page:gap-14 @2xl/page:px-10 @2xl/page:py-16"
+      className="grid gap-8 px-6 py-12 @2xl/page:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] @2xl/page:gap-14 nb-measure @2xl/page:px-10 @2xl/page:py-16"
       style={{ background: light ? lightGround(data.background) : INK }}
     >
       <div>
@@ -2729,7 +2731,7 @@ function PhotoRow({ data, activeItem = null }: SectionProps) {
         ref={railRef}
         onScroll={rail.onScroll}
         data-nb="rail"
-        className="nb-rail flex gap-2 overflow-x-auto"
+        className="nb-rail nb-measure flex gap-2 overflow-x-auto px-6 @2xl/page:px-10"
       >
         {photos.map((row, index) => {
           const photo = ref(row.image);
@@ -2745,7 +2747,7 @@ function PhotoRow({ data, activeItem = null }: SectionProps) {
                * as a row of photographs rather than a carousel of
                * identical slots.
                */
-              className={`relative h-[220px] shrink-0 @2xl/page:h-[340px] ${
+              className={`relative h-[220px] shrink-0 @2xl/page:h-[340px] @5xl/page:h-[440px] ${
                 photo?.url ? "w-auto" : "w-[62%] @2xl/page:w-[420px]"
               } ${itemOutline(index, activeItem)}`}
             >
@@ -2772,7 +2774,7 @@ function PhotoRow({ data, activeItem = null }: SectionProps) {
         <RailArrows
           railRef={railRef}
           at={rail.at}
-          className="mt-6 px-6 @2xl/page:px-10"
+          className="mt-6 px-6 nb-measure @2xl/page:px-10"
         />
       )}
     </section>
@@ -2804,7 +2806,7 @@ function FaqAccordion({ data, activeItem = null }: SectionProps) {
 
   return (
     <section
-      className="grid gap-8 px-6 py-12 @2xl/page:grid-cols-[minmax(0,1fr)_minmax(0,1.8fr)] @2xl/page:gap-14 @2xl/page:px-10 @2xl/page:py-16"
+      className="grid gap-8 px-6 py-12 @2xl/page:grid-cols-[minmax(0,1fr)_minmax(0,1.8fr)] @2xl/page:gap-14 nb-measure @2xl/page:px-10 @2xl/page:py-16"
       style={{ background: light ? lightGround(data.background) : INK }}
     >
       <div>
@@ -2913,7 +2915,7 @@ function Newsletter({ data }: SectionProps) {
 
   return (
     <section
-      className="grid gap-8 px-6 py-12 @2xl/page:grid-cols-2 @2xl/page:gap-16 @2xl/page:px-10 @2xl/page:py-14"
+      className="grid gap-8 px-6 py-12 @2xl/page:grid-cols-2 @2xl/page:gap-16 nb-measure @2xl/page:px-10 @2xl/page:py-14"
       style={{ background: ground }}
     >
       <div>

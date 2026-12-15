@@ -397,3 +397,37 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     animation: none;
   }
 }
+
+/*
+ * The measure.
+ *
+ * Every section is drawn edge to edge, which is right for the amber
+ * bands and the photographs. The words are another matter: the design
+ * sets them to a 1440 page, and on a 1900 monitor the same rules leave
+ * a heading pinned to the far left with a third of the screen empty
+ * beside it, and lines of body copy too long to track back from.
+ *
+ * So past 1440 the content stops widening and the surplus goes to the
+ * margins. Backgrounds are untouched — this is padding, inside the
+ * section, not a box around it.
+ */
+@container page (min-width: 1520px) {
+  .nb-measure {
+    /* max() so the same class is harmless on a narrow half-panel, where
+       the subtraction would otherwise go negative. */
+    padding-inline: max(2.5rem, calc((100% - 1440px) / 2));
+  }
+
+  /*
+   * A section split down the middle keeps both halves full width — the
+   * split is the design — but the words inside them line up with the
+   * measure, so a panel heading sits under the heading above it rather
+   * than 200px to its left.
+   */
+  .nb-measure-split > :first-child {
+    padding-inline-start: max(1.5rem, calc((100cqw - 1440px) / 2));
+  }
+  .nb-measure-split > :last-child {
+    padding-inline-end: max(1.5rem, calc((100cqw - 1440px) / 2));
+  }
+}

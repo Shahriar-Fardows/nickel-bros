@@ -128,13 +128,15 @@ function Pill({
 
   return (
     <span
-      className={`inline-flex items-center gap-2.5 rounded-full px-5 py-3 text-sm font-medium ${skin}`}
+      /* 56 tall, 32 of side padding, 16px label — the design's
+         numbers, once the page is wide enough to hold them. */
+      className={`inline-flex items-center gap-2.5 rounded-full px-5 py-3 text-sm font-medium @2xl/page:h-14 @2xl/page:gap-4 @2xl/page:px-8 @2xl/page:py-0 @2xl/page:text-base ${skin}`}
     >
       <span>{label}</span>
       {action?.mode === "file" ? (
-        <Download className="h-3.5 w-3.5" />
+        <Download className="h-3.5 w-3.5 @2xl/page:h-4 @2xl/page:w-4" />
       ) : (
-        <ArrowRight className="h-3.5 w-3.5" />
+        <ArrowRight className="h-3.5 w-3.5 @2xl/page:h-4 @2xl/page:w-4" />
       )}
     </span>
   );
@@ -2511,6 +2513,21 @@ function StoryTimeline({ data, activeItem = null }: SectionProps) {
   );
 }
 
+/**
+ * The two doors: Industrial and Residential.
+ *
+ * At rest each panel is a photograph with the name of the business on
+ * it and one line under that. Point at one and the photograph gives
+ * way to amber, the line is replaced by what that side actually does,
+ * and the way in appears — half a second, on the curve the design
+ * names.
+ *
+ * The swap is CSS rather than script. It costs nothing, it runs in the
+ * editor's preview as readily as on the site, and a pointer that
+ * cannot hover never starts it: on a touch screen the panel simply
+ * carries its button from the first moment, since there is no second
+ * state to reach.
+ */
 function DuoPanels({ data, activeItem = null }: SectionProps) {
   const panels = rows(data.panels);
   const tall = str(data.height) !== "short";
@@ -2520,84 +2537,81 @@ function DuoPanels({ data, activeItem = null }: SectionProps) {
        a panel that is briefly off the edge would otherwise give the whole
        page a horizontal scrollbar. */
     <section
+      data-nb="duo"
       className={`grid overflow-hidden ${
         panels.length > 2
           ? "@2xl/page:grid-cols-3"
-          : "nb-measure-split @2xl/page:grid-cols-2"
+          : "nb-split-60 @2xl/page:grid-cols-2"
       }`}
       style={{ background: INK }}
     >
       {panels.map((row, index) => {
         const photo = ref(row.image);
-        /* A panel is a photo or a block of colour. The two read very
-           differently side by side — one is a window, the other a card —
-           and the design uses both at once, so it is per panel. */
-        const fill = str(row.fill) || (photo?.url ? "photo" : "amber");
-        const isPhoto = fill === "photo";
-        const onAmber = fill === "amber";
-
-        const ink = onAmber ? "text-slate-900" : "text-white";
+        const body = str(row.body);
+        const hotHeading = str(row.hoverHeading);
+        const hotBody = str(row.hoverBody);
+        const label = str(row.buttonLabel);
 
         return (
           <div
             key={index}
             data-nb="panel"
-            className={`relative isolate flex flex-col overflow-hidden px-6 @2xl/page:px-9 ${
-              isPhoto ? "justify-end" : "justify-center"
-            } ${tall ? "min-h-[320px]" : "min-h-[220px]"} ${itemOutline(
+            className={`nb-panel ${
+              tall ? "" : "nb-panel-short"
+            } relative isolate flex flex-col justify-end overflow-hidden px-6 py-8 @2xl/page:px-10 @2xl/page:py-10 @6xl/page:p-[60px] ${itemOutline(
               index,
               activeItem,
             )}`}
-            style={onAmber ? { background: AMBER } : undefined}
           >
-            {isPhoto && (
-              <>
-                {photo?.url ? (
-                  /* eslint-disable-next-line @next/next/no-img-element */
-                  <img
-                    src={fileUrl(photo.url)}
-                    alt={photo.alt ?? ""}
-                    className="absolute inset-0 -z-10 h-full w-full object-cover"
-                  />
-                ) : (
-                  <div className="absolute inset-0 -z-10 bg-white/[0.06]" />
-                )}
-                <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-              </>
-            )}
-
-            <div className="py-8 @2xl/page:py-10">
-              <Display
-                className={`t-h2 font-medium ${ink}`}
-              >
-                {str(row.title) || "Panel title"}
-              </Display>
-              {str(row.body) && (
-                <p
-                  className={`mt-2 max-w-[28ch] text-base leading-snug ${
-                    onAmber ? "text-slate-900/80" : "text-white/85"
-                  }`}
-                >
-                  {str(row.body)}
-                </p>
+            <div className="nb-panel-photo absolute inset-0 -z-20">
+              {photo?.url ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={fileUrl(photo.url)}
+                  alt={photo.alt ?? ""}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <div className="h-full w-full bg-white/[0.06]" />
               )}
-              {str(row.buttonLabel) && (
-                <div className="mt-6">
-                  <Pill
-                    label={str(row.buttonLabel)}
-                    action={link(row.action)}
-                    tone={onAmber ? "ink" : "outline"}
-                  />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+            </div>
+
+            {/* The amber lies over the photograph rather than replacing
+                it, so returning to rest has nothing to fetch back. */}
+            <div
+              className="nb-panel-wash absolute inset-0 -z-10"
+              style={{ background: AMBER }}
+            />
+
+            <Display className="nb-panel-title t-h2 font-medium">
+              {str(row.title) || "Panel title"}
+            </Display>
+
+            {/* One well, two things in it: the two lines never both
+                occupy the panel, so they are never both in its flow. */}
+            <div className="nb-panel-swap relative mt-4 max-w-[600px]">
+              {body && <p className="nb-panel-rest t-h3">{body}</p>}
+
+              {(hotHeading || hotBody) && (
+                <div className="nb-panel-hot absolute inset-x-0 bottom-0 text-[#171813]">
+                  {hotHeading && <p className="t-h3">{hotHeading}</p>}
+                  {hotBody && <p className="t-body mt-4">{hotBody}</p>}
                 </div>
               )}
             </div>
+
+            {label && (
+              <div className="nb-panel-cta mt-8">
+                <Pill label={label} action={link(row.action)} tone="ink" />
+              </div>
+            )}
           </div>
         );
       })}
     </section>
   );
 }
-
 function Testimonials({ data, activeItem = null }: SectionProps) {
   const light = !str(data.background) || isLight(data.background);
   const quotes = rows(data.quotes);

@@ -2412,7 +2412,8 @@ const STORY_TIMELINE: SectionDef = {
 const DUO_PANELS: SectionDef = {
   type: "duo_panels",
   label: "Split panels",
-  description: "Two or three photo panels, each a door into one part of the site.",
+  description:
+    "Two or three photo panels, each a door into one part of the site. Pointing at one turns it amber and shows the way in.",
   scope: "template",
   category: "Hero & banners",
   thumb: "duo",
@@ -2427,24 +2428,11 @@ const DUO_PANELS: SectionDef = {
       itemTitleField: "title",
       itemFields: [
         {
-          name: "fill",
-          label: "Panel is",
-          kind: "select",
-          group: "Panel",
-          display: "segmented",
-          options: [
-            { value: "photo", label: "A photo" },
-            { value: "amber", label: "Amber" },
-            { value: "ink", label: "Dark" },
-          ],
-          help: "A photo reads as a window, a colour as a card.",
-        },
-        {
           name: "image",
           label: "Photo",
           kind: "image",
           group: "Panel",
-          showWhen: { field: "fill", equals: "photo", whenUnset: true },
+          help: "What the panel is until someone points at it.",
         },
         {
           name: "title",
@@ -2461,14 +2449,28 @@ const DUO_PANELS: SectionDef = {
           maxLength: 120,
         },
         {
+          name: "hoverHeading",
+          label: "On hover, instead",
+          kind: "textarea",
+          group: "On hover",
+          maxLength: 120,
+          help: "Replaces the line above when someone points at the panel. Leave both empty and the panel simply stays as it is.",
+        },
+        {
+          name: "hoverBody",
+          label: "Small line under that",
+          kind: "text",
+          group: "On hover",
+          maxLength: 60,
+        },
+        {
           name: "buttonLabel",
           label: "Button label",
           kind: "text",
-          group: "Panel",
+          group: "On hover",
           maxLength: 28,
-          help: "Leave empty and the whole panel is the link.",
         },
-        { name: "action", label: "Links to", kind: "link", group: "Panel" },
+        { name: "action", label: "Links to", kind: "link", group: "On hover" },
       ],
     },
     {

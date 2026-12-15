@@ -572,3 +572,105 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     min-height: calc(100cqw * 0.0882);
   }
 }
+
+/*
+ * The two doors.
+ *
+ * At rest a panel is a photograph with a name on it. Hovered, the
+ * photograph gives way to amber, the line under the name is replaced
+ * by what that side of the business does, and the way in appears.
+ * Half a second on the design's own curve, for all of it at once.
+ *
+ * Gated on `hover: hover`, so a touch screen — which has no hovering,
+ * and where a first tap would otherwise be spent revealing a button
+ * rather than pressing it — shows the button from the start instead.
+ *
+ * 560 of a 1440-wide frame is the height the design draws, with a
+ * floor so a narrow page keeps a panel worth looking at and a ceiling
+ * so a wide one does not turn the pair into a wall.
+ */
+.nb-panel {
+  height: clamp(320px, 38.9cqw, 560px);
+}
+.nb-panel-short {
+  height: clamp(220px, 27cqw, 390px);
+}
+.nb-panel-title,
+.nb-panel-rest {
+  color: #fff;
+}
+.nb-panel-wash {
+  opacity: 0;
+}
+.nb-panel-hot {
+  display: none;
+}
+
+@media (hover: hover) {
+  @container page (min-width: 672px) {
+    .nb-panel-photo,
+    .nb-panel-wash,
+    .nb-panel-title,
+    .nb-panel-rest,
+    .nb-panel-hot,
+    .nb-panel-cta {
+      transition:
+        opacity 0.5s cubic-bezier(0.772, 0, 0.061, 1),
+        transform 0.5s cubic-bezier(0.772, 0, 0.061, 1),
+        color 0.5s cubic-bezier(0.772, 0, 0.061, 1);
+    }
+    .nb-panel-hot {
+      display: block;
+      opacity: 0;
+      transform: translateY(1.5rem);
+    }
+    .nb-panel-cta {
+      opacity: 0;
+      transform: translateY(1.5rem);
+    }
+    .nb-panel:hover .nb-panel-photo {
+      opacity: 0;
+    }
+    .nb-panel:hover .nb-panel-wash {
+      opacity: 1;
+    }
+    .nb-panel:hover .nb-panel-title {
+      color: #171813;
+    }
+    .nb-panel:hover .nb-panel-rest {
+      opacity: 0;
+      transform: translateY(-1rem);
+    }
+    .nb-panel:hover .nb-panel-hot,
+    .nb-panel:hover .nb-panel-cta {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nb-panel-photo,
+  .nb-panel-wash,
+  .nb-panel-title,
+  .nb-panel-rest,
+  .nb-panel-hot,
+  .nb-panel-cta {
+    transition-duration: 1ms;
+  }
+}
+
+/*
+ * The doors run edge to edge, but their words do not: past 1440 the
+ * text keeps the 60 of inset the design gives it and the rest of the
+ * growth goes to the outer margins, so the two halves stay a pair
+ * rather than drifting apart.
+ */
+@container page (min-width: 1280px) {
+  .nb-split-60 > :first-child {
+    padding-inline-start: max(60px, calc((100cqw - 1320px) / 2));
+  }
+  .nb-split-60 > :last-child {
+    padding-inline-end: max(60px, calc((100cqw - 1320px) / 2));
+  }
+}

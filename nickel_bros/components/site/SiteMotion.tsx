@@ -5,6 +5,8 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 
+import { SiteScope } from "./SiteContext";
+
 import {
   DURATION,
   EASE,
@@ -222,5 +224,13 @@ export default function SiteMotion({ children }: { children: React.ReactNode }) 
     };
   }, []);
 
-  return <div ref={scope}>{children}</div>;
+  /* The class is the site saying "motion lives here". CSS-only motion —
+     the drifting logo row — hangs off it, so the editor, which draws the
+     same components without this wrapper, stays still and stays
+     clickable. */
+  return (
+    <div ref={scope} className="nb-motion">
+      <SiteScope>{children}</SiteScope>
+    </div>
+  );
 }

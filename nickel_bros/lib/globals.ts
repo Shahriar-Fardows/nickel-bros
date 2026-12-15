@@ -156,6 +156,7 @@ export function defaultGlobal(kind: GlobalKind): PageSectionData {
   const residential = kind.id === "header-residential";
   section.data = {
     ...section.data,
+    logo: { url: "/seed/brand/logo.png", alt: "Nickel Bros" },
     tagline: "Structural moving since 1956",
     /*
      * The two sides carry different menus because they are selling to

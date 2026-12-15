@@ -599,6 +599,13 @@ const LOGO_STRIP: SectionDef = {
       group: "Style",
     },
     {
+      name: "scroll",
+      label: "Scroll the logos",
+      kind: "toggle",
+      group: "Style",
+      help: "The row drifts sideways and loops. It pauses when someone points at it, and holds still for anyone who has asked for less motion.",
+    },
+    {
       name: "background",
       label: "Background",
       kind: "select",

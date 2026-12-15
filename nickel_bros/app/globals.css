@@ -356,3 +356,44 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 
 /* Google Places address search, sized to sit with the toolbar's controls. */
 .nb-place-search { display: block; width: 100%; color-scheme: light; font-family: inherit; }
+
+/*
+ * A logo row that drifts.
+ *
+ * The list is printed twice and the track slides by exactly half its own
+ * width before snapping back, so the loop has no seam and no empty gap to
+ * sit through. Pure CSS because it is one continuous linear motion with
+ * no scroll position and no state in it — nothing for a timeline library
+ * to hold. It pauses under the pointer, so a logo can be read, and it
+ * holds still for anyone who asked for less motion.
+ */
+@keyframes nb-marquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.nb-marquee {
+  width: max-content;
+  flex: none;
+}
+/* Only on the site. The editor draws the same row and must hold still:
+   a logo that drifts cannot be pointed at, and the outline that says
+   which one is selected would drift with it. */
+.nb-motion .nb-marquee {
+  animation: nb-marquee 34s linear infinite;
+  will-change: transform;
+}
+.nb-marquee:hover,
+.nb-marquee:focus-within {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nb-marquee {
+    animation: none;
+  }
+}

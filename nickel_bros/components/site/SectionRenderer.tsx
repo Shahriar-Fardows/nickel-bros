@@ -9,6 +9,7 @@ import { BUSINESS_SIDES, LinkValue, PageSectionData } from "@/lib/sections";
 import { ICONS, IconValue, isUploadedIcon } from "@/lib/icons";
 import { projectsByIds, useProjects } from "@/lib/portfolio";
 import { stepRailBy } from "@/lib/motion";
+import { useOnSite } from "./SiteContext";
 import { text as localText } from "@/lib/types";
 
 /**
@@ -163,7 +164,10 @@ function useRail(ref: React.RefObject<HTMLDivElement | null>) {
     const el = ref.current;
     if (!el) return;
     const max = el.scrollWidth - el.clientWidth;
-    setAt({ start: el.scrollLeft <= 1, end: max <= 1 || el.scrollLeft >= max - 1 });
+    setAt({
+      start: el.scrollLeft <= 1,
+      end: max <= 1 || el.scrollLeft >= max - 1,
+    });
   }, [ref]);
 
   React.useEffect(() => {
@@ -195,7 +199,7 @@ function stepRail(el: HTMLDivElement | null, direction: 1 | -1) {
      should move the row, not teleport it. */
   const step = Math.min(
     card ? card.offsetWidth + 24 : Infinity,
-    el.clientWidth * 0.75
+    el.clientWidth * 0.75,
   );
 
   /* However far it goes, it stops at the end of the row. */
@@ -342,7 +346,8 @@ function ActionButton({
  * tile colour is the fastest route to a page that looks assembled.
  */
 function CardIcon({ value }: { value: IconValue }) {
-  const Icon = !isUploadedIcon(value) && value ? ICONS[String(value)] : undefined;
+  const Icon =
+    !isUploadedIcon(value) && value ? ICONS[String(value)] : undefined;
 
   /*
    * Nothing chosen draws nothing. A solid amber square with no glyph in it
@@ -379,7 +384,10 @@ function Hero({ data }: SectionProps) {
   const overlay = typeof data.overlay === "number" ? data.overlay : 40;
 
   return (
-    <section className="relative isolate overflow-hidden" style={{ background: INK }}>
+    <section
+      className="relative isolate overflow-hidden"
+      style={{ background: INK }}
+    >
       {image?.url ? (
         /* eslint-disable-next-line @next/next/no-img-element */
         <img
@@ -576,7 +584,7 @@ function ChecklistColumns({ data, activeItem = null }: SectionProps) {
                 key={index}
                 className={`border border-white/10 bg-white/[0.03] p-5 ${itemOutline(
                   index,
-                  activeItem
+                  activeItem,
                 )}`}
               >
                 <CardIcon value={column.icon as IconValue} />
@@ -622,7 +630,7 @@ function TagList({ data, activeItem = null }: SectionProps) {
             key={index}
             className={`border border-white/15 px-3 py-1.5 text-xs font-semibold text-white/75 ${itemOutline(
               index,
-              activeItem
+              activeItem,
             )}`}
           >
             {str(tag.label) || "Tag"}
@@ -642,6 +650,7 @@ function TagList({ data, activeItem = null }: SectionProps) {
  * white and some pages need the strip to sit back rather than shout.
  */
 function LogoStrip({ data, activeItem = null }: SectionProps) {
+  const onSite = useOnSite();
   const logos = rows(data.logos);
   const tone = str(data.background) || "amber";
   const dark = tone === "ink";
@@ -654,6 +663,11 @@ function LogoStrip({ data, activeItem = null }: SectionProps) {
      line wants, and they are the same section with the label moved. */
   const above = str(data.layout) === "above";
   const dividers = data.dividers === true;
+  /* Only a row that overflows has anywhere to go. */
+  /* Looping belongs to the site. In the editor the row is a list of
+     logos to point at, so it is drawn once and stands still. */
+  const marquee =
+    onSite && data.scroll !== false && !above && logos.length > 2;
   const hairline = dark ? "#ffffff2e" : "#0f111526";
 
   return (
@@ -667,17 +681,17 @@ function LogoStrip({ data, activeItem = null }: SectionProps) {
     >
       <div
         className={
-          above
-            ? ""
-            : dividers
-              ? "shrink-0 border-r pr-10"
-              : "shrink-0"
+          above ? "" : dividers ? "shrink-0 border-r pr-10" : "shrink-0"
         }
         style={!above && dividers ? { borderColor: hairline } : undefined}
       >
         <span
           className={`block text-[10px] font-bold uppercase tracking-[0.18em] ${
-            dark && !above ? "text-[#ffaf00]" : dark ? "text-white/70" : "text-slate-900/55"
+            dark && !above
+              ? "text-[#ffaf00]"
+              : dark
+                ? "text-white/70"
+                : "text-slate-900/55"
           }`}
         >
           {str(data.eyebrow)}
@@ -692,48 +706,66 @@ function LogoStrip({ data, activeItem = null }: SectionProps) {
       </div>
 
       {logos.length > 0 && (
-        <div
-          className={`flex items-center gap-x-7 gap-y-4 ${
-            above ? "flex-wrap justify-center gap-x-10" : "flex-1 justify-start overflow-hidden"
-          }`}
-        >
-          {logos.map((logo, index) => {
-            const file = ref(logo.image);
-            return (
-              <span
-                key={index}
-                /* A fixed box rather than a fixed height: logos arrive at
-                   every aspect ratio, and a wordmark set to the same height
-                   as a round crest ends up four times its width. */
-                className={`inline-flex shrink-0 items-center justify-center ${
-                  above ? "h-12 w-32" : "h-7 w-24"
-                } ${dividers && index > 0 ? "border-l pl-7" : ""} ${itemOutline(
-                  index,
-                  activeItem
-                )}`}
-                style={
-                  dividers && index > 0 ? { borderColor: hairline } : undefined
-                }
-              >
-                {file?.url ? (
-                  /* eslint-disable-next-line @next/next/no-img-element */
-                  <img
-                    src={fileUrl(file.url)}
-                    alt={str(logo.alt) || str(logo.name)}
-                    className="max-h-full max-w-full object-contain"
-                  />
-                ) : (
-                  <span
-                    className={`text-xs font-bold uppercase tracking-wider ${
-                      dark ? "text-white/45" : "text-slate-900/45"
-                    }`}
-                  >
-                    {str(logo.name) || "Logo"}
-                  </span>
-                )}
-              </span>
-            );
-          })}
+        /* Two elements, because a track that moves has to be wider than
+           what you see of it: this one is the window, the one inside is
+           the row. */
+        <div className={above ? "" : "min-w-0 flex-1 overflow-hidden"}>
+          <div
+            className={`flex items-center gap-x-7 gap-y-4 ${
+              above ? "flex-wrap justify-center gap-x-10" : "justify-start"
+            } ${marquee ? "nb-marquee" : ""}`}
+          >
+            {/* The row is printed twice when it scrolls: the track slides by
+              exactly its own first half and snaps back, so the seam never
+              shows and there is no gap to wait through. */}
+            {(marquee ? [0, 1] : [0]).map((pass) => (
+              <React.Fragment key={pass}>
+                {logos.map((logo, index) => {
+                  const file = ref(logo.image);
+                  return (
+                    <span
+                      key={`${pass}-${index}`}
+                      aria-hidden={pass === 1 || undefined}
+                      /* A fixed box rather than a fixed height: logos arrive at
+                       every aspect ratio, and a wordmark set to the same height
+                       as a round crest ends up four times its width. */
+                      className={`inline-flex shrink-0 items-center justify-center ${
+                        above ? "h-12 w-32" : "h-10 w-32"
+                      } ${
+                        dividers && (index > 0 || pass > 0)
+                          ? "border-l pl-7"
+                          : ""
+                      } ${pass === 0 ? itemOutline(index, activeItem) : ""}`}
+                      style={
+                        dividers && (index > 0 || pass > 0)
+                          ? { borderColor: hairline }
+                          : undefined
+                      }
+                    >
+                      {file?.url ? (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={fileUrl(file.url)}
+                          alt={
+                            pass === 1 ? "" : str(logo.alt) || str(logo.name)
+                          }
+                          className="max-h-full max-w-full object-contain"
+                        />
+                      ) : (
+                        <span
+                          className={`text-xs font-bold uppercase tracking-wider ${
+                            dark ? "text-white/45" : "text-slate-900/45"
+                          }`}
+                        >
+                          {str(logo.name) || "Logo"}
+                        </span>
+                      )}
+                    </span>
+                  );
+                })}
+              </React.Fragment>
+            ))}
+          </div>
         </div>
       )}
     </section>
@@ -795,8 +827,7 @@ function CaseStudies({ data, activeItem = null }: SectionProps) {
         <div className="mt-6 grid @2xl/page:grid-cols-2">
           {cards.map((card, index) => {
             const photoFirst =
-              side === "left" ||
-              (side === "alternate" && index % 2 === 0);
+              side === "left" || (side === "alternate" && index % 2 === 0);
             const amber = !allDark && index % 2 === 1;
 
             return (
@@ -940,24 +971,37 @@ function SiteHeader({ data, activeItem = null }: SectionProps) {
   const logo = ref(data.logo);
   const menu = rows(data.menu);
   const topLinks = rows(data.topLinks);
-  const residential = str(data.switchResidentialHref).length > 0 &&
-    str(data.ctaLabel).length > 0;
+  const residential =
+    str(data.switchResidentialHref).length > 0 && str(data.ctaLabel).length > 0;
 
   return (
     <header className="relative z-20" style={{ background: INK }}>
       <div className="flex flex-wrap items-center gap-x-8 gap-y-3 px-6 py-3 @2xl/page:px-10">
-        <span className="flex h-[52px] shrink-0 items-center bg-white px-3">
-          {logo?.url ? (
-            /* eslint-disable-next-line @next/next/no-img-element */
-            <img src={fileUrl(logo.url)} alt="" className="h-8 w-auto" />
-          ) : (
-            <span className="text-[13px] font-extrabold leading-[1.1] tracking-tight text-slate-900">
-              NICKEL
-              <br />
-              BROS
-            </span>
-          )}
-        </span>
+        {/*
+         * The logo carries its own white banner, so it sits straight on
+         * the dark header. Only the typed fallback needs a box drawn
+         * for it, and that box is a stand-in rather than the brand.
+         */}
+        {logo?.url ? (
+          /*
+           * Taller than the row and allowed to hang below it, which is
+           * how the design has it: the banner reads as a plate fixed to
+           * the header rather than as a picture sitting inside it. The
+           * -mb keeps it from pushing the row open.
+           */
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            src={fileUrl(logo.url)}
+            alt="Nickel Bros"
+            className="relative z-10 -mb-5 h-[72px] w-auto shrink-0 self-start"
+          />
+        ) : (
+          <span className="flex h-[52px] shrink-0 items-center bg-white px-3 text-[13px] font-extrabold leading-[1.1] tracking-tight text-slate-900">
+            NICKEL
+            <br />
+            BROS
+          </span>
+        )}
 
         {str(data.tagline) && (
           <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-white/55">
@@ -971,7 +1015,7 @@ function SiteHeader({ data, activeItem = null }: SectionProps) {
               key={index}
               className={`inline-flex items-center gap-0.5 text-[15px] font-medium capitalize text-white ${itemOutline(
                 index,
-                activeItem
+                activeItem,
               )}`}
             >
               {str(item.label) || "Menu item"}
@@ -1079,7 +1123,10 @@ function SiteFooter({ data, activeItem = null }: SectionProps) {
             </span>
             <ul className="mt-5 space-y-2">
               {rows(column.links).map((entry, i) => (
-                <li key={i} className="text-[15px] leading-[22px] text-white/70">
+                <li
+                  key={i}
+                  className="text-[15px] leading-[22px] text-white/70"
+                >
                   {str(entry.label) || "Link"}
                 </li>
               ))}
@@ -1131,7 +1178,6 @@ function SiteFooter({ data, activeItem = null }: SectionProps) {
     </footer>
   );
 }
-
 
 /**
  * The amber-dotted list every page uses for its "what this covers" block.
@@ -1324,7 +1370,7 @@ function ServiceLinks({ data, activeItem = null }: SectionProps) {
             key={index}
             className={`flex items-center justify-between gap-4 border-b border-white/15 py-3.5 ${itemOutline(
               index,
-              activeItem
+              activeItem,
             )}`}
           >
             <span className="text-sm font-semibold text-white">
@@ -1867,13 +1913,20 @@ function ProjectHero({ data, record }: SectionProps) {
   const overlay = typeof data.overlay === "number" ? data.overlay : 45;
   const cover = project?.heroImage ?? project?.thumbnail ?? null;
   const details = project
-    ? [project.client, project.location, project.year ? String(project.year) : ""]
+    ? [
+        project.client,
+        project.location,
+        project.year ? String(project.year) : "",
+      ]
         .filter(Boolean)
         .join(" | ")
     : "";
 
   return (
-    <section className="relative isolate overflow-hidden" style={{ background: INK }}>
+    <section
+      className="relative isolate overflow-hidden"
+      style={{ background: INK }}
+    >
       {cover?.url ? (
         /* eslint-disable-next-line @next/next/no-img-element */
         <img
@@ -1917,11 +1970,7 @@ function ProjectHero({ data, record }: SectionProps) {
 function ProjectChallenge({ data, record }: SectionProps) {
   const project = record?.kind === "project" ? (record.raw as Project) : null;
 
-  const card = (
-    label: string,
-    body: string,
-    tone: "ink" | "amber"
-  ) => (
+  const card = (label: string, body: string, tone: "ink" | "amber") => (
     <div
       className="space-y-3 p-6 @2xl/page:p-8"
       style={{ background: tone === "amber" ? AMBER : "#161a22" }}
@@ -1953,12 +2002,12 @@ function ProjectChallenge({ data, record }: SectionProps) {
       {card(
         str(data.challengeLabel) || "The Challenge",
         plainText(localText(project?.challenge)),
-        "ink"
+        "ink",
       )}
       {card(
         str(data.solutionLabel) || "The Solution",
         plainText(localText(project?.solution)),
-        "amber"
+        "amber",
       )}
     </section>
   );
@@ -2011,24 +2060,29 @@ function ProjectStats({ data, record }: SectionProps) {
 function ProjectGallery({ data, record }: SectionProps) {
   const project = record?.kind === "project" ? (record.raw as Project) : null;
   const photos = project?.gallery ?? [];
-  const cols = str(data.columns) === "three" ? "@md/page:grid-cols-3" : "@md/page:grid-cols-2";
+  const cols =
+    str(data.columns) === "three"
+      ? "@md/page:grid-cols-3"
+      : "@md/page:grid-cols-2";
 
   return (
     <section className="px-1 py-1" style={{ background: INK }}>
       <Linked>
         <span className={`grid gap-1 ${cols}`}>
-          {(photos.length ? photos.slice(0, 6) : [null, null]).map((photo, i) => (
-            <span key={i} className="block aspect-4/3 w-full bg-white/10">
-              {photo?.url ? (
-                /* eslint-disable-next-line @next/next/no-img-element */
-                <img
-                  src={fileUrl(photo.url)}
-                  alt={photo.alt ?? ""}
-                  className="h-full w-full object-cover"
-                />
-              ) : null}
-            </span>
-          ))}
+          {(photos.length ? photos.slice(0, 6) : [null, null]).map(
+            (photo, i) => (
+              <span key={i} className="block aspect-4/3 w-full bg-white/10">
+                {photo?.url ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={fileUrl(photo.url)}
+                    alt={photo.alt ?? ""}
+                    className="h-full w-full object-cover"
+                  />
+                ) : null}
+              </span>
+            ),
+          )}
         </span>
       </Linked>
     </section>
@@ -2093,7 +2147,7 @@ function HomeSummary({ data, record }: SectionProps) {
                       —
                     </span>
                   </span>
-                )
+                ),
               )}
             </span>
           </Linked>
@@ -2140,7 +2194,9 @@ function HomeSummary({ data, record }: SectionProps) {
 }
 
 const linkLabel = (value: unknown) =>
-  value && typeof value === "object" && "label" in (value as Record<string, unknown>)
+  value &&
+  typeof value === "object" &&
+  "label" in (value as Record<string, unknown>)
     ? str((value as Record<string, unknown>).label)
     : "";
 
@@ -2210,7 +2266,10 @@ function HomeLocation({ data, record }: SectionProps) {
 }
 
 const plainText = (html: string) =>
-  html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  html
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 
 /* ------------------------------------------------------------------ */
 /* Home page                                                           */
@@ -2226,7 +2285,7 @@ const plainText = (html: string) =>
 function firstStockedSide(items: Record<string, unknown>[]): string {
   const fallback = BUSINESS_SIDES[0].value;
   const stocked = BUSINESS_SIDES.find((side) =>
-    items.some((item) => (str(item.side) || fallback) === side.value)
+    items.some((item) => (str(item.side) || fallback) === side.value),
   );
   return (stocked ?? BUSINESS_SIDES[0]).value;
 }
@@ -2357,7 +2416,7 @@ function StoryTimeline({ data, activeItem = null }: SectionProps) {
                   key={index}
                   className={`w-[300px] shrink-0 @2xl/page:w-[330px] ${itemOutline(
                     index,
-                    activeItem
+                    activeItem,
                   )}`}
                 >
                   <div
@@ -2458,8 +2517,11 @@ function DuoPanels({ data, activeItem = null }: SectionProps) {
   const tall = str(data.height) !== "short";
 
   return (
+    /* Clipped, because on the site these arrive from their own sides and
+       a panel that is briefly off the edge would otherwise give the whole
+       page a horizontal scrollbar. */
     <section
-      className={`grid ${
+      className={`grid overflow-hidden ${
         panels.length > 2 ? "@2xl/page:grid-cols-3" : "@2xl/page:grid-cols-2"
       }`}
       style={{ background: INK }}
@@ -2483,7 +2545,7 @@ function DuoPanels({ data, activeItem = null }: SectionProps) {
               isPhoto ? "justify-end" : "justify-center"
             } ${tall ? "min-h-[320px]" : "min-h-[220px]"} ${itemOutline(
               index,
-              activeItem
+              activeItem,
             )}`}
             style={onAmber ? { background: AMBER } : undefined}
           >
@@ -2540,7 +2602,9 @@ function Testimonials({ data, activeItem = null }: SectionProps) {
   const quotes = rows(data.quotes);
   const sides = data.showSides !== false;
 
-  const [side, setSide] = React.useState(() => firstStockedSide(sides ? quotes : []));
+  const [side, setSide] = React.useState(() =>
+    firstStockedSide(sides ? quotes : []),
+  );
   const [picked, setPicked] = React.useState(0);
 
   const shown = sides
@@ -2713,7 +2777,9 @@ function FaqAccordion({ data, activeItem = null }: SectionProps) {
   const questions = rows(data.questions);
   const sides = data.showSides !== false;
 
-  const [side, setSide] = React.useState(() => firstStockedSide(sides ? questions : []));
+  const [side, setSide] = React.useState(() =>
+    firstStockedSide(sides ? questions : []),
+  );
 
   /* Several answers open at once, as the design shows them. An accordion
      that closes the last answer to show the next makes comparing two of
@@ -2721,9 +2787,7 @@ function FaqAccordion({ data, activeItem = null }: SectionProps) {
   const [closed, setClosed] = React.useState<Set<number>>(() => new Set());
 
   const shown = sides
-    ? questions.filter(
-        (q) => (str(q.side) || BUSINESS_SIDES[0].value) === side
-      )
+    ? questions.filter((q) => (str(q.side) || BUSINESS_SIDES[0].value) === side)
     : questions;
 
   const fromPanel = questions[activeItem ?? -1];
@@ -2782,7 +2846,7 @@ function FaqAccordion({ data, activeItem = null }: SectionProps) {
               key={index}
               className={`border-t ${rule} ${itemOutline(
                 questions.indexOf(row),
-                activeItem
+                activeItem,
               )}`}
             >
               <button
@@ -2868,7 +2932,9 @@ function Newsletter({ data }: SectionProps) {
       <div className="flex flex-col justify-center gap-6">
         <span
           className={`border-b pb-4 text-base ${
-            dark ? "border-white/30 text-white/50" : "border-slate-900/30 text-slate-900/50"
+            dark
+              ? "border-white/30 text-white/50"
+              : "border-slate-900/30 text-slate-900/50"
           }`}
         >
           {str(data.placeholder) || "Email address"}

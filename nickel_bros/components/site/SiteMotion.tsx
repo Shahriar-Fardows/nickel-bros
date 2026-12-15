@@ -92,6 +92,14 @@ export default function SiteMotion({
 
     const drive = (time: number) => lenis?.raf(time * 1000);
 
+    /* Moving whatever is doing the scrolling, through whoever owns it:
+       Lenis on the site, the panel itself in the editor. */
+    const scrollTo = (y: number) => {
+      if (lenis) lenis.scrollTo(y);
+      else if (scroller) scroller.scrollTo({ top: y, behavior: "smooth" });
+      else window.scrollTo({ top: y, behavior: "smooth" });
+    };
+
     if (lenis) {
       lenis.on("scroll", ScrollTrigger.update);
       gsap.ticker.add(drive);
@@ -151,7 +159,7 @@ export default function SiteMotion({
       }
 
       /* ---------------------------------------------------------- */
-      /* 2 — The rails: the page scroll carries the row sideways     */
+      /* 2 — The rails: the section holds still, the row goes by      */
       /* ---------------------------------------------------------- */
       root.querySelectorAll<HTMLElement>('[data-nb="rail"]').forEach((rail) => {
         const section = rail.closest("section");
@@ -161,55 +169,52 @@ export default function SiteMotion({
         if (overflow() <= 40) return; // nothing to travel
 
         /*
-         * Two things want to move this row: the page scroll, and the two
-         * arrows beside it. They are added, not raced. The scroll sets
-         * `base`, an arrow moves `nudge`, and this one function writes
-         * the sum — so a press moves the row and nothing else, and
-         * scrolling on from there carries on from where the press left
-         * it instead of yanking it back.
+         * The section is pinned and the scroll is spent on the row.
+         *
+         * Without the pin the row is tied to the section going past, so
+         * by the time you are looking at it, it has already moved — you
+         * arrive at the middle of a timeline and never see its first
+         * card. Pinned, the section stops in the middle of the screen,
+         * each card comes along in turn, and the page carries on only
+         * once the last one has been seen.
+         *
+         * The scroll distance is exactly the row's own overflow, so the
+         * wheel and the row move one for one. That is also what makes
+         * the arrows honest: while the section is pinned, scrolling the
+         * page moves nothing but the row, so an arrow can simply scroll
+         * the page by one card.
          */
-        const nudge = { x: 0 };
-        let base = 0;
-
-        const apply = () => {
-          const max = overflow();
-          rail.scrollLeft = Math.min(max, Math.max(0, base + nudge.x));
-        };
-
-        /* The row is written frame by frame from here, so the browser's
-           own smooth scrolling must stay out of it. */
         rail.dataset.driven = "true";
 
-        ScrollTrigger.create(
+        const trigger = ScrollTrigger.create(
           withScroller({
             trigger: section,
-            start: "top 85%",
-            end: "bottom 15%",
+            start: "center center",
+            end: () => "+=" + Math.max(overflow(), 1),
+            pin: true,
+            pinSpacing: true,
+            anticipatePin: 1,
             invalidateOnRefresh: true,
             onUpdate: (self) => {
-              base = self.progress * overflow();
-              apply();
+              rail.scrollLeft = self.progress * overflow();
             },
             onRefresh: (self) => {
-              base = self.progress * overflow();
-              apply();
+              rail.scrollLeft = self.progress * overflow();
             },
-          }),
+          })
         );
 
         setRailStepper(rail, (delta) => {
-          /* Clamped against the row, not against the press, so holding
-             the arrow at the end does not build up invisible travel that
-             has to be unwound before the row moves back. */
-          const max = overflow();
-          const target = Math.min(max - base, Math.max(-base, nudge.x + delta));
-          gsap.to(nudge, {
-            x: target,
-            duration: DURATION.section,
-            ease: EASE.out,
-            overwrite: true,
-            onUpdate: apply,
-          });
+          /* One for one with the page while pinned, so this reads as the
+             row moving and nothing else. Clamped to the pinned stretch
+             so the last press cannot shove the page past the section. */
+          const from = trigger.scroll();
+          const to = Math.min(
+            trigger.end,
+            Math.max(trigger.start, from + delta)
+          );
+          if (to === from) return;
+          scrollTo(to);
         });
         rails.push(rail);
       });

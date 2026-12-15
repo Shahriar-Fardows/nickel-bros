@@ -1,0 +1,25 @@
+import { PageSectionData } from "./sections";
+
+/** Sections that can open a page by filling the screen. */
+const HEROES = new Set(["hero_gateway", "hero"]);
+
+/** Sections small enough to share that screen with the hero. */
+const COMPANIONS = new Set(["logo_strip"]);
+
+/**
+ * How many leading sections belong to the opening screen.
+ *
+ * The design gives the first screenful to the hero and the row of
+ * client logos beneath it: 820 and 127 of a 947-tall frame. Together
+ * they are everything you see before scrolling, so they are laid out
+ * together rather than one after the other and hoping.
+ *
+ * Returns 0 when the page does not open with a hero — a page of plain
+ * sections has no opening screen to make, and forcing one would just
+ * push its first paragraph below the fold.
+ */
+export function openingLength(sections: PageSectionData[]): number {
+  const visible = sections.filter((section) => !section.hidden);
+  if (!visible.length || !HEROES.has(visible[0].type)) return 0;
+  return visible.length > 1 && COMPANIONS.has(visible[1].type) ? 2 : 1;
+}

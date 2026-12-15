@@ -672,6 +672,7 @@ function LogoStrip({ data, activeItem = null }: SectionProps) {
 
   return (
     <section
+      data-nb="logo-strip"
       className={`px-6 py-5 nb-measure @2xl/page:px-10 ${
         above
           ? "space-y-5 text-center"
@@ -3075,10 +3076,13 @@ export default function SectionRenderer({
   section,
   activeItem = null,
   record = null,
+  grow = false,
 }: {
   section: PageSectionData;
   activeItem?: number | null;
   record?: ItemRecord | null;
+  /** Take the leftover height of the opening screen. */
+  grow?: boolean;
 }) {
   const inEditor = useInEditor();
 
@@ -3111,11 +3115,22 @@ export default function SectionRenderer({
     ) : null;
   }
 
-  return (
+  const drawn = (
     <Component
       data={legacy ?? section.data}
       activeItem={activeItem}
       record={record}
     />
+  );
+
+  /* The section itself knows nothing about screens, so the stretch is
+     put around it rather than into it: every renderer would otherwise
+     need a prop it has no use for. */
+  return grow ? (
+    <div className="flex min-h-0 flex-1 flex-col [&>section]:flex-1">
+      {drawn}
+    </div>
+  ) : (
+    drawn
   );
 }

@@ -538,3 +538,37 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     letter-spacing: 3px;
   }
 }
+
+/*
+ * The opening screen.
+ *
+ * The header, the hero and the row of client logos under it are one
+ * screenful between them — the design gives them 820 and 127 of a
+ * 947-tall frame — so the first thing anyone sees is the whole of that
+ * and nothing of what follows.
+ *
+ * svh rather than vh: on a phone, vh is the window with the browser
+ * chrome retracted, so a 100vh opening is cut off until you scroll.
+ */
+.nb-screen {
+  min-height: 100svh;
+}
+
+/*
+ * The editor's frame is a stand-in for a screen, not a screen: it is
+ * 1100 wide inside a panel of some other height entirely, and svh
+ * there would measure the application window. Nor can it be one flex
+ * column, because every section there is wrapped in its own chrome.
+ *
+ * So in the editor the two take the design's own proportions of the
+ * frame's width — 820 and 127 of 1440 — which is the shape the screen
+ * gives them, drawn from the one dimension the frame stands for.
+ */
+@container page (min-width: 672px) {
+  .nb-editor [data-nb="hero"] {
+    min-height: calc(100cqw * 0.5694);
+  }
+  .nb-editor [data-nb="logo-strip"] {
+    min-height: calc(100cqw * 0.0882);
+  }
+}

@@ -1176,7 +1176,7 @@ export default function PageEditor() {
             refreshKey={device}
           >
           <div
-            className={`@container/page mx-auto bg-[#0f1115] shadow-sm transition-[max-width] duration-200 ${
+            className={`nb-editor @container/page mx-auto bg-[#0f1115] shadow-sm transition-[max-width] duration-200 ${
               device === "mobile" ? "max-w-[390px]" : "max-w-[1100px]"
             }`}
           >

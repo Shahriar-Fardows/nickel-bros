@@ -2736,10 +2736,17 @@ function PhotoRow({ data, activeItem = null }: SectionProps) {
           return (
             <figure
               key={index}
-              /* The first photo is the subject and the rest lean in from
-                 the edge, which is what says the row scrolls. */
+              /*
+               * One height for the row, and each photograph takes the
+               * width its own proportions ask for. Forcing them all to
+               * one shape meant cropping into every one of them — a
+               * barge loses its length, a tall lift loses its height,
+               * which is the part worth seeing. Mixed widths also read
+               * as a row of photographs rather than a carousel of
+               * identical slots.
+               */
               className={`relative h-[220px] shrink-0 @2xl/page:h-[340px] ${
-                index === 0 ? "w-[78%]" : "w-[58%]"
+                photo?.url ? "w-auto" : "w-[62%] @2xl/page:w-[420px]"
               } ${itemOutline(index, activeItem)}`}
             >
               {photo?.url ? (
@@ -2747,7 +2754,7 @@ function PhotoRow({ data, activeItem = null }: SectionProps) {
                 <img
                   src={fileUrl(photo.url)}
                   alt={photo.alt ?? str(row.caption)}
-                  className="absolute inset-0 h-full w-full object-cover"
+                  className="block h-full w-auto max-w-none"
                 />
               ) : (
                 <div

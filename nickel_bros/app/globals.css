@@ -588,12 +588,17 @@ input[type="date"]::-webkit-calendar-picker-indicator {
  * 560 of a 1440-wide frame is the height the design draws, with a
  * floor so a narrow page keeps a panel worth looking at and a ceiling
  * so a wide one does not turn the pair into a wall.
+ *
+ * A minimum, not a height. Between 768 and 1100 the two sit side by
+ * side in half the width they were drawn for, where the name alone
+ * can want more than 320. A panel that grows is untidy; a panel that
+ * clips its own heading is broken.
  */
 .nb-panel {
-  height: clamp(320px, 38.9cqw, 560px);
+  min-height: clamp(320px, 38.9cqw, 560px);
 }
 .nb-panel-short {
-  height: clamp(220px, 27cqw, 390px);
+  min-height: clamp(220px, 27cqw, 390px);
 }
 .nb-panel-title,
 .nb-panel-rest {

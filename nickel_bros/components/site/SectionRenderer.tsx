@@ -2588,13 +2588,15 @@ function DuoPanels({ data, activeItem = null }: SectionProps) {
               {str(row.title) || "Panel title"}
             </Display>
 
-            {/* One well, two things in it: the two lines never both
-                occupy the panel, so they are never both in its flow. */}
-            <div className="nb-panel-swap relative mt-4 max-w-[600px]">
+            {/* One cell, two things stacked in it. A grid rather than
+                absolute positioning, because the cell then takes the
+                height of whichever line is taller and neither can land
+                on top of the name above them. */}
+            <div className="nb-panel-swap mt-4 grid max-w-[600px] [&>*]:col-start-1 [&>*]:row-start-1">
               {body && <p className="nb-panel-rest t-h3">{body}</p>}
 
               {(hotHeading || hotBody) && (
-                <div className="nb-panel-hot absolute inset-x-0 bottom-0 text-[#171813]">
+                <div className="nb-panel-hot text-[#171813]">
                   {hotHeading && <p className="t-h3">{hotHeading}</p>}
                   {hotBody && <p className="t-body mt-4">{hotBody}</p>}
                 </div>

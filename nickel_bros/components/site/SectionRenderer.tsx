@@ -2623,6 +2623,7 @@ function Testimonials({ data, activeItem = null }: SectionProps) {
     firstStockedSide(sides ? quotes : []),
   );
   const [picked, setPicked] = React.useState(0);
+  const [held, setHeld] = React.useState(false);
 
   const shown = sides
     ? quotes.filter((q) => (str(q.side) || BUSINESS_SIDES[0].value) === side)
@@ -2637,23 +2638,46 @@ function Testimonials({ data, activeItem = null }: SectionProps) {
       : shown[Math.min(picked, Math.max(shown.length - 1, 0))];
   const currentIndex = current ? shown.indexOf(current) : 0;
 
+  /*
+   * The quotes move on by themselves.
+   *
+   * A timeout rather than an interval, keyed on which quote is up, so
+   * clicking a dot buys a full seven seconds rather than landing in
+   * whatever was left of someone else's tick. It stops while a pointer
+   * is on the quote, stops while a quote is open in the editor — moving
+   * off what is being edited would be its own small betrayal — and does
+   * not start at all for a reader who has asked for less movement, who
+   * can still move through them by hand.
+   */
+  const count = shown.length;
+  const editing = Boolean(open);
+
+  React.useEffect(() => {
+    if (count < 2 || held || editing) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const id = window.setTimeout(
+      () => setPicked((currentIndex + 1) % count),
+      7000,
+    );
+    return () => window.clearTimeout(id);
+  }, [count, held, editing, currentIndex, side]);
+
   const ink = light ? "text-slate-900" : "text-white";
   const muted = light ? "text-slate-900/55" : "text-white/55";
 
   return (
+    /* Centred, not stacked at the top: the heading on the left is
+       shorter than the quote beside it more often than not, and the
+       design hangs the pair from the middle. */
     <section
-      className="grid gap-8 px-6 py-12 @2xl/page:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] @2xl/page:gap-14 nb-measure @2xl/page:px-10 @2xl/page:py-16"
+      className="grid gap-8 px-6 py-12 @2xl/page:grid-cols-[minmax(0,1fr)_minmax(0,1.8fr)] @2xl/page:items-center @2xl/page:gap-10 nb-measure @2xl/page:px-10 @2xl/page:py-[50px]"
       style={{ background: light ? lightGround(data.background) : INK }}
     >
       <div>
-        <span
-          className={`block t-tag font-bold ${muted}`}
-        >
+        <span className={`block t-tag font-bold ${muted}`}>
           {str(data.eyebrow)}
         </span>
-        <Display
-          className={`mt-3 max-w-[12ch] t-h2 font-medium ${ink}`}
-        >
+        <Display className={`mt-3 max-w-[12ch] t-h2 font-medium ${ink}`}>
           {str(data.heading) || "Untitled heading"}
         </Display>
 
@@ -2675,30 +2699,32 @@ function Testimonials({ data, activeItem = null }: SectionProps) {
         className={`relative border-t pt-8 ${
           light ? "border-slate-900/15" : "border-white/15"
         }`}
+        onPointerEnter={() => setHeld(true)}
+        onPointerLeave={() => setHeld(false)}
+        onFocusCapture={() => setHeld(true)}
+        onBlurCapture={() => setHeld(false)}
       >
         <span
           className="absolute right-0 top-4 font-site text-[56px] leading-none @3xl/page:text-[80px]"
           style={{ color: AMBER }}
           aria-hidden
         >
-          &rdquo;
+          &ldquo;
         </span>
 
-        <blockquote
-          className={`t-h3 max-w-[42ch] font-medium ${ink}`}
-        >
-          {current
-            ? str(current.quote)
-            : "No quote for this side of the business yet."}
-        </blockquote>
+        <div key={`${side}-${currentIndex}`} className="nb-quote">
+          <blockquote className={`t-h3 max-w-[768px] font-medium ${ink}`}>
+            {current
+              ? str(current.quote)
+              : "No quote for this side of the business yet."}
+          </blockquote>
 
-        {current && (
-          <figcaption
-            className={`mt-7 t-tag font-bold ${muted}`}
-          >
-            {str(current.attribution)}
-          </figcaption>
-        )}
+          {current && (
+            <figcaption className={`mt-7 t-tag font-bold ${muted}`}>
+              {str(current.attribution)}
+            </figcaption>
+          )}
+        </div>
 
         {shown.length > 1 && (
           <div className="mt-5 flex items-center gap-2">
@@ -2713,7 +2739,7 @@ function Testimonials({ data, activeItem = null }: SectionProps) {
                 }}
                 className="h-1.5 cursor-pointer rounded-full transition-all"
                 style={{
-                  width: index === currentIndex ? 30 : 22,
+                  width: index === currentIndex ? 32 : 22,
                   background:
                     index === currentIndex
                       ? AMBER
@@ -2729,7 +2755,6 @@ function Testimonials({ data, activeItem = null }: SectionProps) {
     </section>
   );
 }
-
 function PhotoRow({ data, activeItem = null }: SectionProps) {
   const light = !str(data.background) || isLight(data.background);
   const photos = rows(data.photos);

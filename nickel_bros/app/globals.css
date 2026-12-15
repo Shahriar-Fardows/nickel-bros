@@ -642,9 +642,10 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     .nb-panel:hover .nb-panel-title {
       color: #171813;
     }
+    /* Fades where it stands. Lifting it as it went put it over the
+       name above for the half second it took to disappear. */
     .nb-panel:hover .nb-panel-rest {
       opacity: 0;
-      transform: translateY(-1rem);
     }
     .nb-panel:hover .nb-panel-hot,
     .nb-panel:hover .nb-panel-cta {
@@ -677,5 +678,34 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   }
   .nb-split-60 > :last-child {
     padding-inline-end: max(60px, calc((100cqw - 1320px) / 2));
+  }
+}
+
+/*
+ * A quote arriving.
+ *
+ * The testimonials move on by themselves, and a quote that simply
+ * swaps character for character is hard to read as a new one. This is
+ * the whole of the motion: a short rise as it fades in, keyed on which
+ * quote is showing, so it plays on a click as readily as on a tick.
+ */
+.nb-quote {
+  animation: nb-quote-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes nb-quote-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nb-quote {
+    animation: none;
   }
 }

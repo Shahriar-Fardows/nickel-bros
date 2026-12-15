@@ -11,8 +11,6 @@ import {
   DURATION,
   EASE,
   RISE,
-  clearRailStepper,
-  setRailStepper,
 } from "@/lib/motion";
 
 /**
@@ -92,25 +90,12 @@ export default function SiteMotion({
 
     const drive = (time: number) => lenis?.raf(time * 1000);
 
-    /* Moving whatever is doing the scrolling, through whoever owns it:
-       Lenis on the site, the panel itself in the editor. */
-    const scrollTo = (y: number) => {
-      if (lenis) lenis.scrollTo(y, { duration: 0.5 });
-      else if (scroller) scroller.scrollTo({ top: y, behavior: "smooth" });
-      else window.scrollTo({ top: y, behavior: "smooth" });
-    };
-
     if (lenis) {
       lenis.on("scroll", ScrollTrigger.update);
       gsap.ticker.add(drive);
       gsap.ticker.lagSmoothing(0);
     }
 
-    /** The rows this mount claimed, so it can hand them back on teardown. */
-    const rails: HTMLElement[] = [];
-    /* Pending card-settling timers, so none of them fires into a torn
-       down page. */
-    const settles: Array<() => void> = [];
 
     const ctx = gsap.context(() => {
       /* ---------------------------------------------------------- */
@@ -160,136 +145,6 @@ export default function SiteMotion({
           });
         }
       }
-
-      /* ---------------------------------------------------------- */
-      /* 2 — The rails: the section holds still, the row goes by      */
-      /* ---------------------------------------------------------- */
-      root.querySelectorAll<HTMLElement>('[data-nb="rail"]').forEach((rail) => {
-        const section = rail.closest("section");
-        if (!section) return;
-
-        const overflow = () => rail.scrollWidth - rail.clientWidth;
-        if (overflow() <= 40) return; // nothing to travel
-
-        /*
-         * The section is pinned and the scroll is spent on the row.
-         *
-         * Without the pin the row is tied to the section going past, so
-         * by the time you are looking at it, it has already moved — you
-         * arrive at the middle of a timeline and never see its first
-         * card. Pinned, the section stops in the middle of the screen,
-         * each card comes along in turn, and the page carries on only
-         * once the last one has been seen.
-         *
-         * The scroll distance is exactly the row's own overflow, so the
-         * wheel and the row move one for one. That is also what makes
-         * the arrows honest: while the section is pinned, scrolling the
-         * page moves nothing but the row, so an arrow can simply scroll
-         * the page by one card.
-         */
-        rail.dataset.driven = "true";
-
-        /*
-         * Where each card would sit if it were the one being read, as a
-         * fraction of the way through. Measured rather than divided into
-         * equal parts, because the cards are not equal: a photograph is
-         * as wide as its own proportions ask for.
-         */
-        const stops = () => {
-          const max = overflow();
-          const cards = [...rail.children] as HTMLElement[];
-          if (max <= 0 || !cards.length) return [0];
-          /* Against the first card, not against the rail: the row is
-             inset from the edge of the screen, and that inset is not
-             travel. */
-          const origin = cards[0].offsetLeft;
-          const seen = new Set(
-            cards.map((card) =>
-              Math.round(
-                Math.min(1, Math.max(0, (card.offsetLeft - origin) / max)) * 1e4
-              ) / 1e4
-            )
-          );
-          return [...seen];
-        };
-
-        /* The row trails the wheel by a few frames and settles, instead
-           of being welded to it. Pinned and welded, the section reads as
-           a scrollbar being dragged; trailing, it reads as a row of
-           cards being moved. */
-        const glide = gsap.quickTo(rail, "scrollLeft", {
-          duration: 0.45,
-          ease: EASE.out,
-        });
-
-        const trigger = ScrollTrigger.create(
-          withScroller({
-            trigger: section,
-            start: "center center",
-            end: () => "+=" + Math.max(overflow(), 1),
-            pin: true,
-            pinSpacing: true,
-            anticipatePin: 1,
-            invalidateOnRefresh: true,
-            onUpdate: (self) => {
-              glide(self.progress * overflow());
-              settle();
-            },
-            onRefresh: (self) => {
-              gsap.killTweensOf(rail);
-              rail.scrollLeft = self.progress * overflow();
-            },
-          })
-        );
-
-        /* Where the row is, in its own pixels, from the page's position
-           inside the pinned stretch. */
-        const travelled = () => trigger.scroll() - trigger.start;
-        const points = () => stops().map((p) => p * overflow());
-
-        /*
-         * Let go anywhere and it finishes on a card.
-         *
-         * ScrollTrigger has a snap of its own, but not one that can be
-         * used here: Lenis owns the scroll position and overwrites
-         * whatever the snap sets. So we wait for the scrolling to stop
-         * and then move to the nearest card ourselves, through the same
-         * scrollTo that knows who is in charge.
-         *
-         * Seven dates should arrive one at a time, each holding still
-         * long enough to be read. Stopping half-way between two of them
-         * is how a timeline turns into a smear.
-         */
-        let idle = 0;
-        const settle = () => {
-          window.clearTimeout(idle);
-          idle = window.setTimeout(() => {
-            if (!trigger.isActive) return;
-            const here = travelled();
-            const nearest = points().reduce((best, point) =>
-              Math.abs(point - here) < Math.abs(best - here) ? point : best
-            );
-            if (Math.abs(nearest - here) < 2) return;
-            scrollTo(trigger.start + nearest);
-          }, 150);
-        };
-        settles.push(() => window.clearTimeout(idle));
-
-        setRailStepper(rail, (delta) => {
-          /* Exactly one card, to the same stops the settling uses. While
-             the section is pinned this moves the row and nothing else. */
-          const here = travelled();
-          const ahead = points();
-          const next =
-            delta > 0
-              ? ahead.find((p) => p > here + 2)
-              : [...ahead].reverse().find((p) => p < here - 2);
-          if (next === undefined) return;
-          window.clearTimeout(idle);
-          scrollTo(trigger.start + next);
-        });
-        rails.push(rail);
-      });
 
       /* ---------------------------------------------------------- */
       /* 3 — The statement the page is built around                  */
@@ -347,17 +202,9 @@ export default function SiteMotion({
 
     return () => {
       cancelAnimationFrame(measured);
-      settles.forEach((stop) => stop());
       window.clearTimeout(settle);
       resized.disconnect();
       ctx.revert();
-      /* The row was positioned by hand rather than by a tween, so
-         reverting the context does not put it back. */
-      rails.forEach((rail) => {
-        clearRailStepper(rail);
-        delete rail.dataset.driven;
-        rail.scrollLeft = 0;
-      });
       if (lenis) {
         gsap.ticker.remove(drive);
         gsap.ticker.lagSmoothing(500, 33); // GSAP's own default, restored

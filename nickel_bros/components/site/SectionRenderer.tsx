@@ -1408,7 +1408,7 @@ function HighlightStatement({ data }: SectionProps) {
 
   return (
     <section
-      className={`gap-6 px-6 py-12 @2xl/page:gap-12 nb-measure @2xl/page:px-10 @2xl/page:py-16 ${
+      className={`gap-6 px-6 py-12 @2xl/page:gap-12 nb-measure @2xl/page:px-10 @2xl/page:py-[50px] ${
         stacked ? "block" : "nb-measure-split grid @2xl/page:grid-cols-2"
       }`}
       style={{ background: light ? lightGround(data.background) : INK }}
@@ -1423,18 +1423,18 @@ function HighlightStatement({ data }: SectionProps) {
           {str(data.eyebrow)}
         </span>
         <Display
-          className={`mt-3 font-medium ${ink} ${
-            stacked ? "t-h2" : "t-h3 font-medium"
+          className={`font-medium ${ink} ${
+            stacked ? "mt-6 t-h2" : "mt-3 t-h3 font-medium"
           }`}
         >
           {str(data.heading) || "Untitled heading"}
         </Display>
       </div>
 
-      <div className={`space-y-6 ${stacked ? "mt-5" : ""}`}>
+      <div className={`space-y-6 ${stacked ? "mt-3" : ""}`}>
         {str(data.body) && (
           <div
-            className={`max-w-[66ch] t-body [&_a]:text-[#ffaf00] ${muted}`}
+            className={`max-w-[898px] t-body [&_a]:text-[#ffaf00] ${muted}`}
             dangerouslySetInnerHTML={{ __html: str(data.body) }}
           />
         )}

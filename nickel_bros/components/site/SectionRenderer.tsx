@@ -665,6 +665,12 @@ function LogoStrip({ data, activeItem = null }: SectionProps) {
      line wants, and they are the same section with the label moved. */
   const above = str(data.layout) === "above";
   const dividers = data.dividers === true;
+  /* The height of the tallest logo, which is what makes the band: in the
+     design each logo keeps its own shape inside it, so a square crest fills
+     the band and a wordmark is a third of it. A single box for both is what
+     made every logo here the size of the smallest one. */
+  const band =
+    typeof data.logoHeight === "number" ? data.logoHeight : above ? 80 : 120;
   /* Only a row that overflows has anywhere to go. */
   /* Looping belongs to the site. In the editor the row is a list of
      logos to point at, so it is drawn once and stands still. */
@@ -675,21 +681,29 @@ function LogoStrip({ data, activeItem = null }: SectionProps) {
   return (
     <section
       data-nb="logo-strip"
-      className={`px-6 py-5 nb-measure @2xl/page:px-10 ${
+      className={`px-6 nb-measure @2xl/page:px-10 ${
         above
-          ? "space-y-5 text-center"
-          : "flex flex-wrap items-center gap-x-10 gap-y-5"
+          ? "py-8 text-center @2xl/page:py-10"
+          : "flex flex-wrap items-center gap-x-10 gap-y-5 py-4 @2xl/page:gap-x-[69px] @2xl/page:py-[3px]"
       }`}
-      style={{ background: ground }}
+      /* The band goes out as a variable so the narrow page can hold it
+         down: a 120px logo on a phone is a logo per screenful. */
+      style={
+        { background: ground, "--nb-band": `${band}px` } as React.CSSProperties
+      }
     >
       <div
         className={
-          above ? "" : dividers ? "shrink-0 border-r pr-10" : "shrink-0"
+          above
+            ? "mb-4"
+            : dividers
+              ? "shrink-0 border-r pr-10 @2xl/page:w-[184px] @2xl/page:pr-0"
+              : "shrink-0 @2xl/page:w-[184px]"
         }
         style={!above && dividers ? { borderColor: hairline } : undefined}
       >
         <span
-          className={`block text-[10px] font-bold uppercase tracking-[0.18em] ${
+          className={`t-tag block font-bold ${
             dark && !above
               ? "text-[#ffaf00]"
               : dark
@@ -714,8 +728,10 @@ function LogoStrip({ data, activeItem = null }: SectionProps) {
            the row. */
         <div className={above ? "" : "min-w-0 flex-1 overflow-hidden"}>
           <div
-            className={`flex items-center gap-x-7 gap-y-4 ${
-              above ? "flex-wrap justify-center gap-x-10" : "justify-start"
+            className={`flex items-center gap-x-7 gap-y-4 @2xl/page:gap-x-[50px] ${
+              above
+                ? "flex-wrap justify-center @2xl/page:gap-x-20"
+                : "justify-start"
             } ${marquee ? "nb-marquee" : ""}`}
           >
             {/* The row is printed twice when it scrolls: the track slides by
@@ -729,12 +745,12 @@ function LogoStrip({ data, activeItem = null }: SectionProps) {
                     <span
                       key={`${pass}-${index}`}
                       aria-hidden={pass === 1 || undefined}
-                      /* A fixed box rather than a fixed height: logos arrive at
-                       every aspect ratio, and a wordmark set to the same height
-                       as a round crest ends up four times its width. */
-                      className={`inline-flex shrink-0 items-center justify-center ${
-                        above ? "h-12 w-32" : "h-10 w-32"
-                      } ${
+                      /* The box is the band's height and nothing else: logos
+                       arrive at every aspect ratio, so each one is capped
+                       rather than fitted, and a wordmark comes out a third
+                       of a round crest instead of being stretched to match
+                       it. */
+                      className={`nb-logo inline-flex shrink-0 items-center justify-center ${
                         dividers && (index > 0 || pass > 0)
                           ? "border-l pl-7"
                           : ""
@@ -752,7 +768,7 @@ function LogoStrip({ data, activeItem = null }: SectionProps) {
                           alt={
                             pass === 1 ? "" : str(logo.alt) || str(logo.name)
                           }
-                          className="max-h-full max-w-full object-contain"
+                          className="nb-logo-img w-auto object-contain"
                         />
                       ) : (
                         <span

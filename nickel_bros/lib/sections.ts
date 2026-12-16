@@ -593,6 +593,17 @@ const LOGO_STRIP: SectionDef = {
       help: "Beside the logos, or centred above them.",
     },
     {
+      name: "logoHeight",
+      label: "Logo height",
+      kind: "slider",
+      group: "Style",
+      min: 40,
+      max: 160,
+      step: 4,
+      unit: "px",
+      help: "How tall the band is. Each logo keeps its own shape inside it, so a wide wordmark comes out shorter than a square crest.",
+    },
+    {
       name: "dividers",
       label: "Rules between logos",
       kind: "toggle",

@@ -476,6 +476,31 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   font-size: 15px;
   line-height: 1.45;
 }
+/* A logo band. Its height is the section's own --nb-band, which the drawing
+   sets per band: the tallest logo fills it and the rest keep their own shape
+   inside it. The narrow page holds it to 64, where the full height would be
+   one logo per screenful. 1.4 is the widest logo in the drawing measured
+   against its band. */
+.nb-logo {
+  height: min(var(--nb-band, 80px), 64px);
+}
+
+.nb-logo-img {
+  max-height: min(var(--nb-band, 80px), 64px);
+  max-width: calc(min(var(--nb-band, 80px), 64px) * 1.4);
+}
+
+@container page (min-width: 672px) {
+  .nb-logo {
+    height: var(--nb-band, 80px);
+  }
+
+  .nb-logo-img {
+    max-height: var(--nb-band, 80px);
+    max-width: calc(var(--nb-band, 80px) * 1.4);
+  }
+}
+
 .t-tag {
   font-size: 12px;
   line-height: 1;
@@ -505,8 +530,9 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     line-height: 22px;
   }
   .t-tag {
-    font-size: 14px;
-    letter-spacing: 0.18em;
+    font-size: 16px;
+    line-height: 1.1875;
+    letter-spacing: 0.1875em;
   }
 }
 

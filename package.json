@@ -5,6 +5,7 @@
   "description": "One repo, two programs: the Next site in nickel_bros/ and the Express API in server/. Run both from here.",
   "scripts": {
     "dev": "node scripts/dev.mjs",
+    "nbros": "node scripts/dev.mjs",
     "build": "npm --prefix nickel_bros run build",
     "lint": "npm --prefix nickel_bros run lint",
     "typecheck": "node nickel_bros/node_modules/typescript/bin/tsc --noEmit -p nickel_bros",

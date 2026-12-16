@@ -15,19 +15,23 @@ Vercel শুধু `nickel_bros/` দেখে, Render শুধু `server/` �
 
 ## চালানো
 
-Repo-র root থেকে, একটা command:
+একটা command:
 
 ```bash
-npm run dev
+npm run nbros
 ```
 
 দুটোই ওঠে, এক terminal-এ, প্রতিটা line-এর পাশে কার output তা লেখা থাকে।
 
+`nbros` repo-র তিনটে `package.json`-এই আছে আর script নিজের অবস্থান থেকে root
+বের করে — তাই root, `nickel_bros/`, `server/` যেখান থেকেই দাও, একই কাজ।
+Root থেকে `npm run dev`-ও একই জিনিস।
+
 | | |
 |---|---|
-| `npm run dev` | API + site |
-| `npm run dev api` | শুধু API (5000) |
-| `npm run dev site` | শুধু site (3000) |
+| `npm run nbros` | API + site |
+| `npm run nbros api` | শুধু API (5000) |
+| `npm run nbros site` | শুধু site (3000) |
 
 প্রথমবার `node_modules` না থাকলে নিজেই `npm install` চালায়।
 

@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "node --watch src/server.js",
+    "nbros": "node ../scripts/dev.mjs",
     "start": "node src/server.js",
     "seed": "node src/utils/seed.js",
     "test": "node tests/docs.test.mjs && node tests/smoke.test.mjs",

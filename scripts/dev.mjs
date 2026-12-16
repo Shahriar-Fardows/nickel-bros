@@ -37,7 +37,8 @@ const SERVICES = [
     dir: "server",
     port: 5000,
     colour: "\u001b[38;5;214m", // amber, as on the site
-    url: "http://localhost:5000/api/v1",
+    shows: 2,
+    addresses: [{ label: "api", url: "http://localhost:5000/api/v1" }],
     needsEnv: ".env",
   },
   {
@@ -46,8 +47,11 @@ const SERVICES = [
     dir: "nickel_bros",
     port: 3000,
     colour: "\u001b[38;5;39m",
-    url: "http://localhost:3000",
-    alsoUrl: "http://admin.localhost:3000",
+    shows: 1,
+    addresses: [
+      { label: "Site", url: "http://localhost:3000" },
+      { label: "admin panel", url: "http://admin.localhost:3000" },
+    ],
     needsEnv: ".env.local",
   },
 ];
@@ -58,6 +62,28 @@ const RED = "\u001b[31m";
 const OFF = "\u001b[0m";
 
 const say = (text) => process.stdout.write(`${text}\n`);
+
+/**
+ * The addresses, labelled and lined up.
+ *
+ * Written by whichever path reaches the end — the one that started
+ * the servers and the one that found them already up — so the
+ * command finishes the same way either way, and what you came for
+ * is the last thing on the screen rather than the first thing to
+ * scroll off it.
+ */
+function addresses(services) {
+  const rows = [...services]
+    .sort((a, b) => a.shows - b.shows)
+    .flatMap((service) => service.addresses.map((a) => ({ ...a, service })));
+  const width = Math.max(...rows.map((r) => r.label.length));
+  say("");
+  for (const row of rows) {
+    say(
+      `  ${row.label.padEnd(width)} ${DIM}:${OFF}  ${row.service.colour}${BOLD}${row.url}${OFF}`,
+    );
+  }
+}
 
 /** Is something already answering on this port? */
 function inUse(port) {
@@ -161,7 +187,8 @@ async function main() {
   if (!starting.length) {
     say("");
     say(`${BOLD}Everything asked for is already running.${OFF}`);
-    for (const s of wanted) say(`  ${s.url}`);
+    addresses(wanted);
+    say("");
     return;
   }
 
@@ -190,10 +217,8 @@ async function main() {
     children.push({ service, child });
   }
 
+  addresses(wanted);
   say("");
-  for (const s of wanted) {
-    say(`  ${s.colour}${BOLD}${s.url}${OFF}${s.alsoUrl ? `  ${DIM}·${OFF}  ${s.colour}${s.alsoUrl}${OFF}` : ""}`);
-  }
   say(`  ${DIM}ctrl-c stops the ones this command started${OFF}`);
   say("");
 

@@ -2866,7 +2866,7 @@ function FaqAccordion({ data, activeItem = null }: SectionProps) {
 
   return (
     <section
-      className="grid gap-8 px-6 py-12 @2xl/page:grid-cols-[minmax(0,1fr)_minmax(0,1.8fr)] @2xl/page:gap-14 nb-measure @2xl/page:px-10 @2xl/page:py-16"
+      className="grid gap-8 px-6 py-12 @2xl/page:grid-cols-[minmax(0,1fr)_minmax(0,1.8fr)] @2xl/page:gap-14 nb-measure @2xl/page:px-10 @2xl/page:py-[50px] @7xl/page:grid-cols-[minmax(0,477fr)_minmax(0,883fr)] @7xl/page:gap-0"
       style={{ background: light ? lightGround(data.background) : INK }}
     >
       <div>
@@ -2876,7 +2876,7 @@ function FaqAccordion({ data, activeItem = null }: SectionProps) {
           {str(data.eyebrow)}
         </span>
         <Display
-          className={`mt-3 max-w-[11ch] t-h2 font-medium ${ink}`}
+          className={`mt-4 max-w-[11ch] t-h2 font-medium ${ink}`}
         >
           {str(data.heading) || "Untitled heading"}
         </Display>

@@ -248,13 +248,15 @@ function RailArrows({
             e.stopPropagation();
             stepRail(railRef.current, dir);
           }}
-          className={`inline-flex h-11 w-11 items-center justify-center rounded-full transition-opacity ${
+          className={`inline-flex h-12 w-12 items-center justify-center rounded-full transition-opacity @2xl/page:h-14 @2xl/page:w-14 ${
             tone === "amber"
               ? "bg-[#ffaf00] text-slate-900"
               : "border border-white/35 text-white"
           } ${disabled ? "cursor-default opacity-30" : "cursor-pointer hover:opacity-85"}`}
         >
-          <ArrowRight className={`h-4 w-4 ${dir === -1 ? "rotate-180" : ""}`} />
+          <ArrowRight
+            className={`h-5 w-5 @2xl/page:h-6 @2xl/page:w-6 ${dir === -1 ? "rotate-180" : ""}`}
+          />
         </button>
       ))}
     </div>
@@ -477,17 +479,17 @@ function TextImage({ data }: SectionProps) {
   return (
     <section className="nb-measure-split grid @2xl/page:grid-cols-2" style={{ background: INK }}>
       <div
-        className={`flex flex-col justify-center gap-3 px-6 py-12 nb-measure @2xl/page:px-10 @2xl/page:py-16 ${
+        className={`flex flex-col justify-center gap-4 px-6 py-12 nb-measure @2xl/page:px-10 @2xl/page:py-[66px] ${
           first ? "@2xl/page:order-2" : ""
         }`}
       >
         <Eyebrow>{str(data.eyebrow)}</Eyebrow>
-        <Display className="text-2xl font-extrabold text-white @2xl/page:text-3xl">
+        <Display className="t-h2 font-medium text-white">
           {str(data.heading) || "Untitled heading"}
         </Display>
         {str(data.body) && (
           <div
-            className="max-w-[48ch] t-body text-white/65 [&_a]:text-[#ffaf00]"
+            className="max-w-[634px] t-body text-white/65 [&_a]:text-[#ffaf00]"
             dangerouslySetInnerHTML={{ __html: str(data.body) }}
           />
         )}
@@ -665,6 +667,12 @@ function LogoStrip({ data, activeItem = null }: SectionProps) {
      line wants, and they are the same section with the label moved. */
   const above = str(data.layout) === "above";
   const dividers = data.dividers === true;
+  /* The height of the tallest logo, which is what makes the band: in the
+     design each logo keeps its own shape inside it, so a square crest fills
+     the band and a wordmark is a third of it. A single box for both is what
+     made every logo here the size of the smallest one. */
+  const band =
+    typeof data.logoHeight === "number" ? data.logoHeight : above ? 80 : 120;
   /* Only a row that overflows has anywhere to go. */
   /* Looping belongs to the site. In the editor the row is a list of
      logos to point at, so it is drawn once and stands still. */
@@ -675,21 +683,29 @@ function LogoStrip({ data, activeItem = null }: SectionProps) {
   return (
     <section
       data-nb="logo-strip"
-      className={`px-6 py-5 nb-measure @2xl/page:px-10 ${
+      className={`px-6 nb-measure @2xl/page:px-10 ${
         above
-          ? "space-y-5 text-center"
-          : "flex flex-wrap items-center gap-x-10 gap-y-5"
+          ? "py-8 text-center @2xl/page:py-10"
+          : "flex flex-wrap items-center gap-x-10 gap-y-5 py-4 @2xl/page:gap-x-[69px] @2xl/page:py-[3px]"
       }`}
-      style={{ background: ground }}
+      /* The band goes out as a variable so the narrow page can hold it
+         down: a 120px logo on a phone is a logo per screenful. */
+      style={
+        { background: ground, "--nb-band": `${band}px` } as React.CSSProperties
+      }
     >
       <div
         className={
-          above ? "" : dividers ? "shrink-0 border-r pr-10" : "shrink-0"
+          above
+            ? "mb-4"
+            : dividers
+              ? "shrink-0 border-r pr-10 @2xl/page:w-[184px] @2xl/page:pr-0"
+              : "shrink-0 @2xl/page:w-[184px]"
         }
         style={!above && dividers ? { borderColor: hairline } : undefined}
       >
         <span
-          className={`block text-[10px] font-bold uppercase tracking-[0.18em] ${
+          className={`t-tag block font-bold ${
             dark && !above
               ? "text-[#ffaf00]"
               : dark
@@ -714,8 +730,10 @@ function LogoStrip({ data, activeItem = null }: SectionProps) {
            the row. */
         <div className={above ? "" : "min-w-0 flex-1 overflow-hidden"}>
           <div
-            className={`flex items-center gap-x-7 gap-y-4 ${
-              above ? "flex-wrap justify-center gap-x-10" : "justify-start"
+            className={`flex items-center gap-x-7 gap-y-4 @2xl/page:gap-x-[50px] ${
+              above
+                ? "flex-wrap justify-center @2xl/page:gap-x-20"
+                : "justify-start"
             } ${marquee ? "nb-marquee" : ""}`}
           >
             {/* The row is printed twice when it scrolls: the track slides by
@@ -729,12 +747,12 @@ function LogoStrip({ data, activeItem = null }: SectionProps) {
                     <span
                       key={`${pass}-${index}`}
                       aria-hidden={pass === 1 || undefined}
-                      /* A fixed box rather than a fixed height: logos arrive at
-                       every aspect ratio, and a wordmark set to the same height
-                       as a round crest ends up four times its width. */
-                      className={`inline-flex shrink-0 items-center justify-center ${
-                        above ? "h-12 w-32" : "h-10 w-32"
-                      } ${
+                      /* The box is the band's height and nothing else: logos
+                       arrive at every aspect ratio, so each one is capped
+                       rather than fitted, and a wordmark comes out a third
+                       of a round crest instead of being stretched to match
+                       it. */
+                      className={`nb-logo inline-flex shrink-0 items-center justify-center ${
                         dividers && (index > 0 || pass > 0)
                           ? "border-l pl-7"
                           : ""
@@ -752,7 +770,7 @@ function LogoStrip({ data, activeItem = null }: SectionProps) {
                           alt={
                             pass === 1 ? "" : str(logo.alt) || str(logo.name)
                           }
-                          className="max-h-full max-w-full object-contain"
+                          className="nb-logo-img w-auto object-contain"
                         />
                       ) : (
                         <span
@@ -2379,7 +2397,7 @@ function StoryTimeline({ data, activeItem = null }: SectionProps) {
 
   return (
     <section
-      className="overflow-hidden py-12 @2xl/page:py-16"
+      className="overflow-hidden py-12 @2xl/page:py-[50px]"
       style={{ background: light ? lightGround(data.background) : INK }}
       data-nb="timeline"
     >
@@ -2405,7 +2423,7 @@ function StoryTimeline({ data, activeItem = null }: SectionProps) {
             ref={railRef}
             onScroll={rail.onScroll}
             data-nb="rail"
-            className="nb-rail mt-9 flex gap-6 overflow-x-auto px-6 nb-measure @2xl/page:px-10"
+            className="nb-rail mt-9 flex gap-6 overflow-x-auto px-6 nb-measure @2xl/page:px-10 @7xl/page:mt-[50px]"
           >
             {milestones.map((row, index) => {
               const photo = ref(row.image);
@@ -2415,13 +2433,13 @@ function StoryTimeline({ data, activeItem = null }: SectionProps) {
               return (
                 <article
                   key={index}
-                  className={`w-[300px] shrink-0 @2xl/page:w-[330px] ${itemOutline(
+                  className={`w-[300px] shrink-0 @2xl/page:w-[330px] @7xl/page:w-[391px] ${itemOutline(
                     index,
                     activeItem,
                   )}`}
                 >
                   <div
-                    className={`relative h-[180px] overflow-hidden ${
+                    className={`relative h-[180px] overflow-hidden @7xl/page:h-[254px] ${
                       light ? "bg-slate-900/10" : "bg-white/[0.06]"
                     }`}
                   >
@@ -2440,7 +2458,7 @@ function StoryTimeline({ data, activeItem = null }: SectionProps) {
                       a row of cards. The gap is bridged by the negative
                       margin on each side. */}
                   <div
-                    className="relative mt-7 -mx-3 h-px"
+                    className="relative mt-7 -mx-3 h-px @7xl/page:mt-16"
                     style={{ background: hairline }}
                   >
                     <span
@@ -2450,11 +2468,13 @@ function StoryTimeline({ data, activeItem = null }: SectionProps) {
                   </div>
 
                   <div className="mt-5 flex items-baseline justify-between gap-3">
-                    <Display className={`text-3xl font-medium ${ink}`}>
+                    <Display
+                      className={`text-3xl font-medium @7xl/page:text-5xl ${ink}`}
+                    >
                       {str(row.year) || "Year"}
                     </Display>
                     <span
-                      className="text-xs font-semibold tabular-nums"
+                      className="text-xs font-semibold tabular-nums @7xl/page:text-base"
                       style={{ color: AMBER }}
                     >
                       {String(index + 1).padStart(2, "0")}
@@ -2763,7 +2783,7 @@ function PhotoRow({ data, activeItem = null }: SectionProps) {
 
   return (
     <section
-      className="overflow-hidden py-10 @2xl/page:py-12"
+      className="overflow-hidden pb-10 @2xl/page:pb-[50px]"
       style={{ background: light ? lightGround(data.background) : INK }}
       data-nb="photo-row"
     >
@@ -2771,7 +2791,7 @@ function PhotoRow({ data, activeItem = null }: SectionProps) {
         ref={railRef}
         onScroll={rail.onScroll}
         data-nb="rail"
-        className="nb-rail nb-measure flex gap-2 overflow-x-auto px-6 @2xl/page:px-10"
+        className="nb-rail flex gap-2 overflow-x-auto"
       >
         {photos.map((row, index) => {
           const photo = ref(row.image);
@@ -2787,7 +2807,7 @@ function PhotoRow({ data, activeItem = null }: SectionProps) {
                * as a row of photographs rather than a carousel of
                * identical slots.
                */
-              className={`relative h-[220px] shrink-0 @2xl/page:h-[340px] @5xl/page:h-[440px] ${
+              className={`relative h-[220px] shrink-0 @2xl/page:h-[340px] @5xl/page:h-[440px] @7xl/page:h-[543px] ${
                 photo?.url ? "w-auto" : "w-[62%] @2xl/page:w-[420px]"
               } ${itemOutline(index, activeItem)}`}
             >
@@ -2814,7 +2834,7 @@ function PhotoRow({ data, activeItem = null }: SectionProps) {
         <RailArrows
           railRef={railRef}
           at={rail.at}
-          className="mt-6 px-6 nb-measure @2xl/page:px-10"
+          className="mt-5 px-6 nb-measure @2xl/page:px-10"
         />
       )}
     </section>
@@ -2846,7 +2866,7 @@ function FaqAccordion({ data, activeItem = null }: SectionProps) {
 
   return (
     <section
-      className="grid gap-8 px-6 py-12 @2xl/page:grid-cols-[minmax(0,1fr)_minmax(0,1.8fr)] @2xl/page:gap-14 nb-measure @2xl/page:px-10 @2xl/page:py-16"
+      className="grid gap-8 px-6 py-12 @2xl/page:grid-cols-[minmax(0,1fr)_minmax(0,1.8fr)] @2xl/page:gap-14 nb-measure @2xl/page:px-10 @2xl/page:py-[50px] @7xl/page:grid-cols-[minmax(0,477fr)_minmax(0,883fr)] @7xl/page:gap-0"
       style={{ background: light ? lightGround(data.background) : INK }}
     >
       <div>
@@ -2856,7 +2876,7 @@ function FaqAccordion({ data, activeItem = null }: SectionProps) {
           {str(data.eyebrow)}
         </span>
         <Display
-          className={`mt-3 max-w-[11ch] t-h2 font-medium ${ink}`}
+          className={`mt-4 max-w-[11ch] t-h2 font-medium ${ink}`}
         >
           {str(data.heading) || "Untitled heading"}
         </Display>
@@ -2955,7 +2975,7 @@ function Newsletter({ data }: SectionProps) {
 
   return (
     <section
-      className="grid gap-8 px-6 py-12 @2xl/page:grid-cols-2 @2xl/page:gap-16 nb-measure @2xl/page:px-10 @2xl/page:py-14"
+      className="grid gap-8 px-6 py-12 @2xl/page:grid-cols-2 @2xl/page:gap-10 nb-measure @2xl/page:px-10 @2xl/page:py-[50px]"
       style={{ background: ground }}
     >
       <div>
@@ -2965,12 +2985,12 @@ function Newsletter({ data }: SectionProps) {
           {str(data.eyebrow)}
         </span>
         <Display
-          className={`mt-3 max-w-[16ch] text-3xl font-medium @2xl/page:text-[44px] ${ink}`}
+          className={`mt-4 max-w-[660px] t-h2 font-medium ${ink}`}
         >
           {str(data.heading) || "Untitled heading"}
         </Display>
         {str(data.body) && (
-          <p className={`mt-4 max-w-[52ch] t-body ${muted}`}>
+          <p className={`mt-4 max-w-[660px] t-body ${muted}`}>
             {str(data.body)}
           </p>
         )}
@@ -2978,9 +2998,9 @@ function Newsletter({ data }: SectionProps) {
 
       {/* A rule rather than a box: the band is already a block of colour,
           and a second one inside it fights with the heading. */}
-      <div className="flex flex-col justify-center gap-6">
+      <div className="flex flex-col justify-center gap-4">
         <span
-          className={`border-b pb-4 text-base ${
+          className={`flex h-[58px] items-center border-b text-base ${
             dark
               ? "border-white/30 text-white/50"
               : "border-slate-900/30 text-slate-900/50"

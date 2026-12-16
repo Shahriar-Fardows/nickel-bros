@@ -1,0 +1,19 @@
+{
+  "name": "nickel-bros",
+  "version": "1.0.0",
+  "private": true,
+  "description": "One repo, two programs: the Next site in nickel_bros/ and the Express API in server/. Run both from here.",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "npm --prefix nickel_bros run build",
+    "lint": "npm --prefix nickel_bros run lint",
+    "typecheck": "node nickel_bros/node_modules/typescript/bin/tsc --noEmit -p nickel_bros",
+    "test": "npm --prefix server test",
+    "check": "npm run typecheck && npm run lint && npm run build && npm test",
+    "seed": "npm --prefix server run seed",
+    "install:all": "npm --prefix server install && npm --prefix nickel_bros install"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

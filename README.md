@@ -13,6 +13,43 @@ Vercel শুধু `nickel_bros/` দেখে, Render শুধু `server/` �
 
 ---
 
+## চালানো
+
+Repo-র root থেকে, একটা command:
+
+```bash
+npm run dev
+```
+
+দুটোই ওঠে, এক terminal-এ, প্রতিটা line-এর পাশে কার output তা লেখা থাকে।
+
+| | |
+|---|---|
+| `npm run dev` | API + site |
+| `npm run dev api` | শুধু API (5000) |
+| `npm run dev site` | শুধু site (3000) |
+
+প্রথমবার `node_modules` না থাকলে নিজেই `npm install` চালায়।
+
+দুটো জিনিস এটা **করে না**:
+
+- **চালু port বন্ধ করে না।** 3000 বা 5000-এ কিছু সাড়া দিলে ওটাকে ছেড়ে দেয়,
+  জানিয়ে দেয়, আর বাকিটা চালু করে। সারাদিন ধরে চলা dev server এই script-এর
+  বন্ধ করার জিনিস নয়।
+- **`.env` লেখে না।** না থাকলে কোনটা নেই তা বলে থেমে যায় — database URL
+  ছাড়া API উঠবে না, আর তিন সেকেন্ড পরে চুপচাপ মরে যাওয়াটা সেটা জানার খারাপ উপায়।
+
+| URL | কী |
+|---|---|
+| `http://localhost:3000` | public site |
+| `http://admin.localhost:3000` | admin panel |
+| `http://localhost:5000/api/v1` | API |
+
+বাকি root command: `npm run build` · `npm run lint` · `npm run typecheck`
+· `npm test` · `npm run check` (চারটেই পরপর) · `npm run seed`।
+
+---
+
 ## Deploy কীভাবে কাজ করে
 
 | Part | Host | Root directory | Deploy trigger |

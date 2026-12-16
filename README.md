@@ -1,77 +1,83 @@
 # nickel-bros
 
-Nickel Bros-এর admin panel আর তার API — একটাই repo, দুটো folder।
+**English** · [বাংলা](README.bn.md)
+
+The Nickel Bros admin panel and its API — one repo, two folders.
 
 ```
 nickel_bros/   Next.js 16 admin panel + page editor   → Vercel
 server/        Express + MongoDB API                   → Render
 ```
 
-আগে এ দুটো আলাদা repo ছিল, তাই frontend আর API আলাদা আলাদা push করতে হতো এবং
-একটা change-এর দুই অর্ধেক দুই জায়গায় থাকত। এখন **একটা push-এ দুটোই deploy হয়** —
-Vercel শুধু `nickel_bros/` দেখে, Render শুধু `server/` দেখে।
+These were two separate repos once, so the frontend and the API had to be
+pushed apart and the two halves of one change lived in two places. Now **one
+push deploys both** — Vercel only watches `nickel_bros/`, Render only watches
+`server/`.
 
 ---
 
-## চালানো
+## Running it
 
-একটা command:
+One command:
 
 ```bash
 npm run nbros
 ```
 
-দুটোই ওঠে, এক terminal-এ, প্রতিটা line-এর পাশে কার output তা লেখা থাকে।
+Both come up, in one terminal, each line tagged with which of them wrote it.
 
-`nbros` repo-র তিনটে `package.json`-এই আছে আর script নিজের অবস্থান থেকে root
-বের করে — তাই root, `nickel_bros/`, `server/` যেখান থেকেই দাও, একই কাজ।
-Root থেকে `npm run dev`-ও একই জিনিস।
+`nbros` is in all three `package.json` files, and the script works out the repo
+root from its own location rather than the working directory — so the root,
+`nickel_bros/` and `server/` all do the same thing. `npm run dev` at the root
+is the same command.
 
 | | |
 |---|---|
 | `npm run nbros` | API + site |
-| `npm run nbros api` | শুধু API (5000) |
-| `npm run nbros site` | শুধু site (3000) |
+| `npm run nbros api` | the API only (5000) |
+| `npm run nbros site` | the site only (3000) |
 
-প্রথমবার `node_modules` না থাকলে নিজেই `npm install` চালায়।
+On a first run with no `node_modules`, it installs them.
 
-দুটো জিনিস এটা **করে না**:
+Two things it deliberately will **not** do:
 
-- **চালু port বন্ধ করে না।** 3000 বা 5000-এ কিছু সাড়া দিলে ওটাকে ছেড়ে দেয়,
-  জানিয়ে দেয়, আর বাকিটা চালু করে। সারাদিন ধরে চলা dev server এই script-এর
-  বন্ধ করার জিনিস নয়।
-- **`.env` লেখে না।** না থাকলে কোনটা নেই তা বলে থেমে যায় — database URL
-  ছাড়া API উঠবে না, আর তিন সেকেন্ড পরে চুপচাপ মরে যাওয়াটা সেটা জানার খারাপ উপায়।
+- **It never kills what is already on a port.** If something answers on 3000 or
+  5000 it leaves it alone, says so, and starts only the other one. A dev server
+  you have had running all afternoon is not this script's to end.
+- **It never writes a `.env`.** If one is missing it names it and stops — the
+  API will not start without a database URL, and dying quietly three seconds in
+  is a worse way to learn that.
 
-| URL | কী |
+| URL | What |
 |---|---|
 | `http://localhost:3000` | public site |
 | `http://admin.localhost:3000` | admin panel |
 | `http://localhost:5000/api/v1` | API |
 
-বাকি root command: `npm run build` · `npm run lint` · `npm run typecheck`
-· `npm test` · `npm run check` (চারটেই পরপর) · `npm run seed`।
+The other root commands: `npm run build` · `npm run lint` · `npm run typecheck`
+· `npm test` · `npm run check` (all four in order) · `npm run seed`.
 
 ---
 
-## Deploy কীভাবে কাজ করে
+## How deployment works
 
 | Part | Host | Root directory | Deploy trigger |
 |---|---|---|---|
-| Admin panel | Vercel | `nickel_bros` | `main`-এ push |
-| API | Render | `server` | `main`-এ push |
+| Admin panel | Vercel | `nickel_bros` | push to `main` |
+| API | Render | `server` | push to `main` |
 
-দুটো service-ই **এই একই repo** watch করে। একেকটা নিজের folder-এর বাইরের change
-উপেক্ষা করে, তাই শুধু README বদলালে অযথা rebuild হয় না।
+Both services watch **this same repo**. Each ignores changes outside its own
+folder, so editing the README alone rebuilds nothing.
 
-> **একবারের setup:** প্রতিটা dashboard-এ Root Directory বসাতে হবে, নইলে Vercel
-> repo-র root-এ Next.js খুঁজবে আর পাবে না। নিচে ধাপগুলো আছে।
+> **One-time setup:** Root Directory has to be set in each dashboard, or Vercel
+> will look for a Next.js app at the repo root and not find one. The steps are
+> in [DEPLOY.md](DEPLOY.md).
 
 ---
 
-## Local-এ চালানো
+## Running the two halves separately
 
-দুটো terminal লাগবে — API আগে, কারণ panel ওটার উপর নির্ভর করে।
+Two terminals — the API first, since the panel depends on it.
 
 ```powershell
 cd server; npm install; npm run dev
@@ -87,68 +93,73 @@ cd nickel_bros; npm install; npm run dev
 | API | http://localhost:5000/api/v1 |
 | API docs | http://localhost:5000/api/v1/docs |
 
-`server/.env` আর `nickel_bros/.env.local` git-এ নেই এবং থাকবেও না। নতুন
-machine-এ setup করলে ঐ দুটো হাতে বানাতে হবে।
+`server/.env` and `nickel_bros/.env.local` are not in git and never will be. On
+a new machine the two have to be written by hand.
 
 ---
 
-## Repo-র ভেতরে
+## Inside the repo
 
-| Folder | কী আছে |
+| Folder | What is in it |
 |---|---|
-| `nickel_bros/app/dashboard/` | Admin-এর প্রতিটা screen |
-| `nickel_bros/app/dashboard/website-pages/[id]/` | Page editor — tree, live preview, settings panel |
-| `nickel_bros/lib/sections.ts` | Section library। নতুন layout মানে এখানে একটা entry + একটা renderer |
-| `nickel_bros/components/site/SectionRenderer.tsx` | Public site প্রতিটা section কীভাবে আঁকে |
-| `server/src/models/` | Mongoose schema |
-| `server/src/routes/` | API route |
+| `nickel_bros/app/dashboard/` | every admin screen |
+| `nickel_bros/app/dashboard/website-pages/[id]/` | the page editor — tree, live preview, settings panel |
+| `nickel_bros/lib/sections.ts` | the section library. A new layout means one entry here and one renderer |
+| `nickel_bros/components/site/SectionRenderer.tsx` | how the public site draws each section |
+| `server/src/models/` | Mongoose schemas |
+| `server/src/routes/` | API routes |
 
-Section schema, renderer আর settings panel — তিনটাই `lib/sections.ts` থেকে
-চলে, তাই নতুন section-এর জন্য আলাদা form লিখতে হয় না।
+The section schema, the renderer and the settings panel all run off
+`lib/sections.ts`, so a new section needs no form written for it.
 
 ---
 
-## Map (Map Points screen)
+## The map (Map Points screen)
 
-`nickel_bros/app/dashboard/map-points/` — admin listing বেছে map-এ click করে pin
-বসায়; pin হলো House-এর `currentLocation.lat/lng`, website পড়বে `GET /houses/map` থেকে।
+`nickel_bros/app/dashboard/map-points/` — an admin picks a listing and clicks
+the map to drop a pin. The pin is the House's `currentLocation.lat/lng`, and
+the website reads it from `GET /houses/map`.
 
-Map দুটো engine-এ চলে, একই pin/cluster/popup design (`components/map/mapShared.ts`):
+The map runs on either of two engines with the same pin, cluster and popup
+design (`components/map/mapShared.ts`):
 
-| Env (`nickel_bros/.env.local` + Vercel) | ফল |
+| Env (`nickel_bros/.env.local` + Vercel) | Result |
 |---|---|
-| `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` খালি | OpenStreetMap (Leaflet) — free, key লাগে না |
-| Key আছে, `NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID` খালি | Google Maps, Google-এর সাধারণ look |
-| Key + Map ID | Google Maps, Nickel Bros style |
+| `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` empty | OpenStreetMap (Leaflet) — free, no key |
+| Key set, `NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID` empty | Google Maps, Google's ordinary look |
+| Key + Map ID | Google Maps, styled for Nickel Bros |
 
-**Google Maps setup, একবার:**
+**Google Maps setup, once:**
 
-1. Google Cloud-এ project → billing → **Maps JavaScript API** enable
-2. API key বানাও → *Application restrictions* = Websites: `localhost:3000/*`, `nickel-bros.vercel.app/*`, পরে website-এর domain
-3. **Map Styles** → Create style → *Import JSON* → `nickel_bros/lib/map-style.json` paste করো → save
-4. **Map Management** → Create Map ID (JavaScript, Vector) → ঐ style-টা এর সাথে যুক্ত করো
-5. দুটো value `.env.local`-এ বসাও, Vercel-এও দাও, তারপর **redeploy** (`NEXT_PUBLIC_*` build-এ bake হয়)
+1. A project in Google Cloud → billing → enable **Maps JavaScript API**
+2. Create an API key → *Application restrictions* = Websites:
+   `localhost:3000/*`, `nickel-bros.vercel.app/*`, and later the live domain
+3. **Map Styles** → Create style → *Import JSON* → paste
+   `nickel_bros/lib/map-style.json` → save
+4. **Map Management** → Create Map ID (JavaScript, Vector) → attach that style
+5. Put both values in `.env.local`, add them in Vercel, then **redeploy**
+   (`NEXT_PUBLIC_*` is baked in at build time)
 
-Map-এর রঙ পরে বদলাতে code ছুঁতে হয় না — Cloud Console-এ style edit করলেই admin আর
-website দুটোতেই বদলে যায়।
+Changing the map's colours later needs no code: editing the style in the Cloud
+Console changes both the admin panel and the website.
 
 ---
 
-## কাজ করার আগে
+## Before you start work
 
-- `npm test` চালাও `server/`-এ, API বদলালে।
+- Run `npm test` in `server/` whenever the API changes.
 - `.env`, `uploads/`, `admin-credentials.txt`, `node_modules`, `.vercel` —
-  কখনো commit নয়। root `.gitignore` এগুলো আটকায়, কিন্তু `git add -A`-এর আগে
-  `git status` একবার দেখে নেওয়াই নিরাপদ।
-- Editor-টা desktop-only। Dashboard-এর বাকি অংশ responsive।
+  never commit these. The root `.gitignore` catches them, but a glance at
+  `git status` before `git add -A` is the safer habit.
+- The editor is desktop-only. The rest of the dashboard is responsive.
 
 ---
 
-## পুরোনো repo
+## The old repos
 
-History রয়ে গেছে, archive হিসেবে:
+The history is kept, as an archive:
 
-- `Hoski-Media/nickel_bros` — frontend, merge-এর আগ পর্যন্ত
-- `Shahriar-Fardows/nickel_bros_server` — API, merge-এর আগ পর্যন্ত
+- `Hoski-Media/nickel_bros` — the frontend, up to the merge
+- `Shahriar-Fardows/nickel_bros_server` — the API, up to the merge
 
-ঐ দুটোতে আর push হবে না। নতুন কাজ সব এখানে।
+Nothing is pushed to those any more. New work all happens here.

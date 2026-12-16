@@ -1,42 +1,58 @@
 # Nickel Bros server — working rules
 
-## API doc সবসময় update রাখতে হবে
+**English** · [বাংলা](CLAUDE.bn.md)
 
-এই repo-র API documentation `src/docs/`-এ থাকে আর `/api/v1/docs`-এ serve হয়।
-**API surface বদলালে doc-ও একই commit-এ বদলাতে হবে।** এটা optional নয়।
+> This file is the one that applies. `CLAUDE.bn.md` is a translation kept for
+> reading; if the two ever disagree, this one is right and the other needs
+> fixing.
 
-| কী বদলালে | কী update করতে হবে |
+## The API docs have to stay current
+
+This repo's API documentation lives in `src/docs/` and is served at
+`/api/v1/docs`. **If the API surface changes, the docs change in the same
+commit.** This is not optional.
+
+| What changed | What to update |
 | --- | --- |
-| নতুন route যোগ / বাদ | `src/docs/paths.js` |
-| Model-এর field যোগ / বাদ | কিছুই না — schema model থেকে auto-derive হয় |
-| নতুন model + resource | `src/docs/components.js`-এর `MODELS` + `src/docs/paths.js` |
-| Auth / role rule বদল | সংশ্লিষ্ট operation-এর `security` ও `description` |
-| Response envelope বা query language বদল | `src/docs/openapi.js`-এর `DESCRIPTION` |
+| A route added or removed | `src/docs/paths.js` |
+| A field added or removed on a model | nothing — the schema is derived from the model |
+| A new model + resource | `MODELS` in `src/docs/components.js` + `src/docs/paths.js` |
+| An auth or role rule | the `security` and `description` of the operations concerned |
+| The response envelope or the query language | `DESCRIPTION` in `src/docs/openapi.js` |
 
-কাজ শেষে সবসময় চালাতে হবে:
+Always run this when the work is done:
 
 ```bash
 npm test
 ```
 
-`tests/docs.test.mjs` live Express router-কে OpenAPI spec-এর সাথে মেলায় — কোনো route
-undocumented থাকলে বা spec-এ এমন route থাকলে যেটা আর নেই, test fail করবে।
-এই guard-টাই doc-কে stale হতে দেয় না, তাই কখনো skip করা যাবে না।
+`tests/docs.test.mjs` compares the live Express router against the OpenAPI
+spec: it fails if a route is undocumented, or if the spec carries a route that
+no longer exists. That guard is what keeps the docs from going stale, so it is
+never to be skipped.
 
-`README.md`-এর API map-টাও human-readable summary — endpoint যোগ/বাদ হলে ওটাও মিলিয়ে নাও।
+The API map in `README.md` is a human-readable summary of the same thing — when
+an endpoint is added or removed, bring it along too. Its Bangla mirror is
+`README.bn.md`; the two are updated together.
 
 ## Architecture
 
-Standard Express layering, কোনো magic নেই: `route → auth → validate → controller → model → response`।
+Plain Express layering, no magic: `route → auth → validate → controller →
+model → response`.
 
-- Plain CRUD resource-এর জন্য `src/controllers/factory.js` + `src/routes/crudRouter.js` ব্যবহার করো — একই ৭টা route হাতে লিখো না
-- Custom behaviour লাগলে তবেই আলাদা controller ফাইল
-- সব response `sendResponse()` দিয়ে, সব error `ApiError` দিয়ে
-- Public request শুধু `status: published` দেখে; `optionalAuth` থাকলে draft-ও দেখে — নতুন resource-এও এই নিয়ম রাখতে হবে
+- Use `src/controllers/factory.js` + `src/routes/crudRouter.js` for a plain
+  CRUD resource — do not hand-write the same seven routes
+- A separate controller file only when the behaviour is genuinely custom
+- Every response through `sendResponse()`, every error through `ApiError`
+- A public request sees `status: published` only; with `optionalAuth` it sees
+  drafts too — a new resource keeps that rule
 
-## অন্যান্য
+## Other
 
-- Display text সবসময় bilingual: `{ en, fr }` (`src/utils/localized.js`)
-- Image এই server-এ host হয়, external CDN নেই (`src/utils/storage.js`)
-- Seed script-এ কোনো demo/sample content রাখা যাবে না — শুধু admin + settings
-- Secret hardcode নয়, সব `.env`-এ; `src/config/env.js` placeholder secret দেখলে boot আটকে দেয়
+- Display text is always bilingual: `{ en, fr }` (`src/utils/localized.js`)
+- Images are hosted on this server, there is no external CDN
+  (`src/utils/storage.js`)
+- No demo or sample content in the seed script — the admin and the settings,
+  nothing else
+- No hardcoded secrets, all of them in `.env`; `src/config/env.js` stops the
+  boot if it sees a placeholder secret

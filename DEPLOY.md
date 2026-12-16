@@ -1,5 +1,7 @@
 # Nickel Bros — deployment
 
+**English** · [বাংলা](DEPLOY.bn.md)
+
 Both halves are live.
 
 | Part | Host | Link |

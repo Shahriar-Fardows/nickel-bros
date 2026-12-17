@@ -42,5 +42,10 @@ yarn-debug.log*
 .DS_Store
 Thumbs.db
 
-# Claude Code local settings may hold machine-specific paths and tokens.
-.claude/settings.local.json
+# Editor and agent files stay on the machine they were written on.
+# .claude/ can hold machine-specific paths and tokens; the rest are
+# working notes, not part of what the project ships.
+.claude/
+CLAUDE.md
+CLAUDE.bn.md
+AGENTS.md

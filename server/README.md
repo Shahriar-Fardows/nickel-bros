@@ -100,7 +100,8 @@ OK: every route is documented and every documented route exists.
 ```
 
 A new endpoint has to be written into `src/docs/paths.js` or the test will not
-pass. The rules in full are in [CLAUDE.md](CLAUDE.md).
+pass. A new model needs an entry in `MODELS` in `src/docs/components.js` as
+well; a new field on a model needs nothing, because the schema is derived.
 
 ---
 

@@ -96,7 +96,8 @@ OK: every route is documented and every documented route exists.
 ```
 
 নতুন endpoint যোগ করলে `src/docs/paths.js`-এ ওটা লিখতেই হবে — নাহলে test pass করবে না।
-বিস্তারিত নিয়ম [CLAUDE.bn.md](CLAUDE.bn.md)-এ।
+নতুন model হলে `src/docs/components.js`-এর `MODELS`-এও একটা entry লাগবে; model-এ নতুন
+field যোগ করলে কিছুই লাগে না, schema ওখান থেকেই derive হয়।
 
 ---
 

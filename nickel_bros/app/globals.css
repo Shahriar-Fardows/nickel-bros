@@ -501,6 +501,29 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   }
 }
 
+/*
+ * A row that runs off the right of the page rather than stopping at the
+ * measure. The drifting logo band needs it: a row that is clipped 40px
+ * inside the edge makes logos appear out of thin air and vanish into it
+ * again, when what the drift is meant to say is that the row carries on
+ * past the screen. The numbers are the section's own padding, undone.
+ */
+.nb-bleed-end {
+  margin-inline-end: -1.5rem;
+}
+
+@container page (min-width: 672px) {
+  .nb-bleed-end {
+    margin-inline-end: -2.5rem;
+  }
+}
+
+@container page (min-width: 1520px) {
+  .nb-bleed-end {
+    margin-inline-end: calc(-1 * max(2.5rem, (100cqw - 1440px) / 2));
+  }
+}
+
 /* A band with the label beside it reads as one line of names, so there
    every logo is held to one height instead of to its own shape. Left to
    its shape a round crest comes out three times a wordmark next to it,

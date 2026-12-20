@@ -263,6 +263,55 @@ function RailArrows({
   );
 }
 
+/**
+ * An answer that folds rather than blinks.
+ *
+ * It animates its own measured height, not a max-height guess: a guess
+ * that is too large spends the end of the curve on nothing, and one
+ * that is too small cuts a long answer off. The answers here run from
+ * one line to seven, so there is no guess that suits them all.
+ *
+ * Height starts unmeasured and renders as `auto`, which is what the
+ * server sends and what an answer that is open from the first paint
+ * needs; the first measurement replaces it with the same number, so
+ * nothing moves on arrival and only a press animates.
+ *
+ * The observer is for reflow: a narrowed window gives the text another
+ * line, and a fold still holding yesterday's number would clip it.
+ */
+function Collapse({
+  open,
+  children,
+}: {
+  open: boolean;
+  children: React.ReactNode;
+}) {
+  const inner = React.useRef<HTMLDivElement | null>(null);
+  const [height, setHeight] = React.useState<number | null>(null);
+
+  React.useEffect(() => {
+    const el = inner.current;
+    if (!el) return;
+
+    const measure = () => setHeight(el.scrollHeight);
+    measure();
+
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [children]);
+
+  return (
+    <div
+      className="overflow-hidden transition-[height] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+      style={{ height: open ? (height ?? "auto") : 0 }}
+      aria-hidden={!open}
+    >
+      <div ref={inner}>{children}</div>
+    </div>
+  );
+}
+
 function SideSwitch({
   value,
   onChange,
@@ -698,14 +747,15 @@ function LogoStrip({ data, activeItem = null }: SectionProps) {
       }
     >
       <div
+        /* The rule after the label belongs to this layout rather than to
+           the dividers setting: in the drawing it is the one line in the
+           band, and the logos beyond it have none between them. */
         className={
           above
             ? "mb-4"
-            : dividers
-              ? "shrink-0 border-r pr-10 @2xl/page:w-[184px] @2xl/page:pr-0"
-              : "shrink-0 @2xl/page:w-[184px]"
+            : "shrink-0 border-r pr-10 @2xl/page:w-[184px] @2xl/page:pr-0"
         }
-        style={!above && dividers ? { borderColor: hairline } : undefined}
+        style={above ? undefined : { borderColor: hairline }}
       >
         <span
           className={`t-tag block font-bold ${
@@ -731,7 +781,11 @@ function LogoStrip({ data, activeItem = null }: SectionProps) {
         /* Two elements, because a track that moves has to be wider than
            what you see of it: this one is the window, the one inside is
            the row. */
-        <div className={above ? "" : "min-w-0 flex-1 overflow-hidden"}>
+        <div
+          className={
+            above ? "" : "nb-bleed-end min-w-0 flex-1 overflow-hidden"
+          }
+        >
           <div
             className={`flex items-center gap-x-7 gap-y-4 @2xl/page:gap-x-[50px] ${
               above
@@ -2527,14 +2581,16 @@ function StoryTimeline({ data, activeItem = null }: SectionProps) {
                     </p>
                   )}
 
-                  {isOpen && body && (
-                    <p
-                      className={`mt-2 text-sm leading-[22px] ${
-                        light ? "text-slate-900/70" : "text-white/70"
-                      }`}
-                    >
-                      {body}
-                    </p>
+                  {body && (
+                    <Collapse open={isOpen}>
+                      <p
+                        className={`mt-2 text-sm leading-[22px] ${
+                          light ? "text-slate-900/70" : "text-white/70"
+                        }`}
+                      >
+                        {body}
+                      </p>
+                    </Collapse>
                   )}
                 </article>
               );
@@ -2968,12 +3024,12 @@ function FaqAccordion({ data, activeItem = null }: SectionProps) {
                 </span>
               </button>
 
-              {isOpen && answer && (
-                <p
-                  className={`t-body max-w-[68ch] pb-7 ${muted}`}
-                >
-                  {answer}
-                </p>
+              {answer && (
+                <Collapse open={isOpen}>
+                  <p className={`t-body max-w-[68ch] pb-7 ${muted}`}>
+                    {answer}
+                  </p>
+                </Collapse>
               )}
             </div>
           );

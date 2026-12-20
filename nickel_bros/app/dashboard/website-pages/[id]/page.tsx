@@ -1171,7 +1171,6 @@ export default function PageEditor() {
           <EditorScope>
           <SiteMotion
             scroller={previewEl}
-            smooth={false}
             enabled={motion}
             refreshKey={device}
           >

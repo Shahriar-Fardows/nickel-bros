@@ -123,14 +123,15 @@ function Pill({
       : tone === "ink"
         ? "bg-slate-900 text-white"
         : tone === "outline"
-          ? "border border-white/40 text-white"
+          ? "border border-[#ffffff99] text-white"
           : "border border-slate-900/25 text-slate-900";
 
   return (
     <span
-      /* 56 tall, 32 of side padding, 16px label — the design's
-         numbers, once the page is wide enough to hold them. */
-      className={`inline-flex items-center gap-2.5 rounded-full px-5 py-3 text-sm font-medium @2xl/page:h-14 @2xl/page:gap-4 @2xl/page:px-8 @2xl/page:py-0 @2xl/page:text-base ${skin}`}
+      /* 56 tall, 24 of side padding, 16 between label and mark, 16px
+         label — the drawing's numbers, once the page is wide enough to
+         hold them. */
+      className={`inline-flex items-center gap-2.5 rounded-full px-5 py-3 text-sm font-medium @2xl/page:h-14 @2xl/page:gap-4 @2xl/page:px-6 @2xl/page:py-0 @2xl/page:text-base ${skin}`}
     >
       <span>{label}</span>
       {action?.mode === "file" ? (
@@ -735,7 +736,7 @@ function LogoStrip({ data, activeItem = null }: SectionProps) {
   return (
     <section
       data-nb="logo-strip"
-      className={`nb-logo-even px-6 nb-measure @2xl/page:px-10 ${
+      className={`nb-logo-even nb-logo-band px-6 nb-measure @2xl/page:px-10 ${
         above
           ? "py-8 text-center @2xl/page:py-10"
           : "flex flex-wrap items-center gap-x-10 gap-y-5 py-4 @2xl/page:gap-x-[69px] @2xl/page:py-[3px]"
@@ -752,7 +753,7 @@ function LogoStrip({ data, activeItem = null }: SectionProps) {
            band, and the logos beyond it have none between them. */
         className={
           above
-            ? "mb-4"
+            ? "mb-5"
             : "shrink-0 border-r pr-10 @2xl/page:w-[184px] @2xl/page:pr-0"
         }
         style={above ? undefined : { borderColor: hairline }}
@@ -805,19 +806,20 @@ function LogoStrip({ data, activeItem = null }: SectionProps) {
                       key={`${pass}-${index}`}
                       aria-hidden={pass === 1 || undefined}
                       /* The box is the band's height and nothing else, so
-                       nothing is ever stretched to fit. What each logo is
-                       capped at is the band's business: a band with the
-                       label above lets every logo keep its own shape, and
-                       a band with the label beside holds them all to one
-                       height. */
-                      className={`nb-logo inline-flex shrink-0 items-center justify-center ${
+                       nothing is ever stretched to fit; what sits inside
+                       it is one rectangle for every logo on the page, cut
+                       in the stylesheet. The rule between two of them is
+                       drawn rather than bordered, because the drawing
+                       gives it 56 of the band's height and not all of
+                       it. */
+                      className={`nb-logo relative inline-flex shrink-0 items-center justify-center ${
                         dividers && (index > 0 || pass > 0)
-                          ? "border-l pl-7"
+                          ? "nb-logo-rule"
                           : ""
                       } ${pass === 0 ? itemOutline(index, activeItem) : ""}`}
                       style={
                         dividers && (index > 0 || pass > 0)
-                          ? { borderColor: hairline }
+                          ? ({ "--nb-rule": hairline } as React.CSSProperties)
                           : undefined
                       }
                     >
@@ -1054,8 +1056,10 @@ function SiteHeader({ data, activeItem = null }: SectionProps) {
     str(data.switchResidentialHref).length > 0 && str(data.ctaLabel).length > 0;
 
   return (
-    <header className="relative z-20" style={{ background: INK }}>
-      <div className="flex flex-wrap items-center gap-x-8 gap-y-3 px-6 py-3 nb-measure @2xl/page:px-10">
+    /* The ground is in the stylesheet rather than here, because a
+        header laid over the opening photograph has none: see .nb-header. */
+    <header className="nb-header relative z-20">
+      <div className="flex flex-wrap items-center gap-x-8 gap-y-3 px-6 py-3 nb-measure @2xl/page:h-[70px] @2xl/page:gap-x-10 @2xl/page:px-10 @2xl/page:py-0">
         {/*
          * The logo carries its own white banner, so it sits straight on
          * the dark header. Only the typed fallback needs a box drawn
@@ -1072,7 +1076,7 @@ function SiteHeader({ data, activeItem = null }: SectionProps) {
           <img
             src={fileUrl(logo.url)}
             alt="Nickel Bros"
-            className="relative z-10 -mb-5 h-[72px] w-auto shrink-0 self-start"
+            className="relative z-10 h-[72px] w-auto shrink-0 self-start @2xl/page:-mb-5"
           />
         ) : (
           <span className="flex h-[52px] shrink-0 items-center bg-white px-3 text-[13px] font-extrabold leading-[1.1] tracking-tight text-slate-900">
@@ -1082,24 +1086,28 @@ function SiteHeader({ data, activeItem = null }: SectionProps) {
           </span>
         )}
 
+        {/* The drawing sets this at the tagline's own size and in full
+            white — it is the line that says what the company does, not a
+            caption under the mark. */}
         {str(data.tagline) && (
-          <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-white/55">
-            {str(data.tagline)}
-          </span>
+          <span className="t-tag font-bold text-white">{str(data.tagline)}</span>
         )}
 
         <nav className="ml-auto flex flex-wrap items-center gap-x-6 gap-y-1">
           {menu.map((item, index) => (
             <span
               key={index}
-              className={`inline-flex items-center gap-0.5 text-[15px] font-medium capitalize text-white ${itemOutline(
+              className={`inline-flex items-center gap-0.5 text-[15px] font-medium capitalize text-white @2xl/page:text-base ${itemOutline(
                 index,
                 activeItem,
               )}`}
             >
               {str(item.label) || "Menu item"}
               {str(item.kind) !== "link" && (
-                <ChevronDown className="h-4 w-4 text-white/70" aria-hidden />
+                <ChevronDown
+                  className="h-4 w-4 text-white/70 @2xl/page:h-[18px] @2xl/page:w-[18px]"
+                  aria-hidden
+                />
               )}
             </span>
           ))}
@@ -1120,9 +1128,9 @@ function SiteHeader({ data, activeItem = null }: SectionProps) {
          * are looking at, and the other one is still a real place to go.
          */}
         {(str(data.switchIndustrial) || str(data.switchResidential)) && (
-          <span className="inline-flex shrink-0 overflow-hidden rounded-full border border-white/40">
+          <span className="inline-flex shrink-0 overflow-hidden rounded-full border border-[#ffffff66]">
             <span
-              className="px-5 py-2 text-[15px] font-medium capitalize"
+              className="flex items-center px-5 py-2 text-[15px] font-medium capitalize @2xl/page:h-[46px] @2xl/page:py-0 @2xl/page:text-base"
               style={{
                 background: residential ? "transparent" : AMBER,
                 color: residential ? "#ffffff" : "#171813",
@@ -1131,7 +1139,7 @@ function SiteHeader({ data, activeItem = null }: SectionProps) {
               {str(data.switchIndustrial) || "Industrial"}
             </span>
             <span
-              className="px-5 py-2 text-[15px] font-medium capitalize"
+              className="flex items-center px-5 py-2 text-[15px] font-medium capitalize @2xl/page:h-[46px] @2xl/page:py-0 @2xl/page:text-base"
               style={{
                 background: residential ? AMBER : "#ffffff",
                 color: residential ? "#171813" : "#121212",
@@ -1510,7 +1518,7 @@ function HighlightStatement({ data }: SectionProps) {
       <div className={`space-y-6 ${stacked ? "mt-3" : ""}`}>
         {str(data.body) && (
           <div
-            className={`max-w-[898px] t-body [&_a]:text-[#ffaf00] ${muted}`}
+            className={`max-w-[898px] t-lead [&_a]:text-[#ffaf00] ${muted}`}
             dangerouslySetInnerHTML={{ __html: str(data.body) }}
           />
         )}
@@ -2408,13 +2416,13 @@ function HeroGateway({ data, activeItem = null }: SectionProps) {
         <span className="block overflow-hidden">
           <Display
             data-nb="hero-heading"
-            className="t-h1 block max-w-[17ch] font-medium text-white"
+            className="t-h2 block max-w-[17ch] font-medium text-white"
           >
             {str(data.heading) || "Untitled heading"}
           </Display>
         </span>
 
-        <div className="mt-7 flex flex-wrap items-end justify-between gap-5">
+        <div className="mt-7 flex flex-wrap items-end justify-between gap-5 @2xl/page:mt-6">
           <div className="flex flex-wrap gap-3">
             {links.map((row, index) => (
               <span
@@ -2432,7 +2440,7 @@ function HeroGateway({ data, activeItem = null }: SectionProps) {
           </div>
 
           {(note || tail) && (
-            <p data-nb="hero-note" className="text-sm font-semibold text-white">
+            <p data-nb="hero-note" className="t-h4 font-semibold text-white">
               <span style={{ color: AMBER }}>{note}</span>
               {note && tail ? " " : ""}
               {tail}
@@ -2461,7 +2469,7 @@ function StoryTimeline({ data, activeItem = null }: SectionProps) {
 
   return (
     <section
-      className="overflow-hidden py-12 @2xl/page:py-[50px]"
+      className="overflow-hidden pb-6 pt-12 @2xl/page:pb-[25px] @2xl/page:pt-[50px]"
       style={{ background: light ? lightGround(data.background) : INK }}
       data-nb="timeline"
     >
@@ -2472,11 +2480,23 @@ function StoryTimeline({ data, activeItem = null }: SectionProps) {
         >
           {str(data.heading) || "Untitled heading"}
         </Display>
-        <Pill
-          label={str(data.buttonLabel)}
-          action={link(data.buttonAction)}
-          tone="amber"
-        />
+        {/*
+          * The one thing on this section the drawing does not draw.
+          *
+          * Seven milestones in a row that is four wide: without a control
+          * the last three are unreachable on a desktop with a plain mouse,
+          * because a vertical wheel does not move a horizontal rail. They
+          * sit in the heading row rather than under the cards so the
+          * section keeps the height it is drawn at.
+          */}
+        <div className="flex items-center gap-3">
+          <RailArrows railRef={railRef} at={rail.at} />
+          <Pill
+            label={str(data.buttonLabel)}
+            action={link(data.buttonAction)}
+            tone="amber"
+          />
+        </div>
       </div>
 
       {milestones.length > 0 && (
@@ -2524,7 +2544,7 @@ function StoryTimeline({ data, activeItem = null }: SectionProps) {
                       the line and the dots on it are one mark, and a grey
                       line with amber dots reads as a table rule instead. */}
                   <div
-                    className="relative mt-7 -mx-3 h-px @7xl/page:mt-16"
+                    className="relative mt-7 -mx-3 h-px @7xl/page:mt-[70px]"
                     style={{ background: AMBER }}
                   >
                     <span
@@ -2533,10 +2553,10 @@ function StoryTimeline({ data, activeItem = null }: SectionProps) {
                     />
                   </div>
 
-                  <div className="mt-5 flex items-center justify-between gap-3 @7xl/page:mt-[25px]">
-                    <Display
-                      className={`text-[26px] font-medium leading-[1.5] tracking-[-1px] @7xl/page:text-[32px] ${ink}`}
-                    >
+                  <div className="mt-5 flex items-center justify-between gap-3 @7xl/page:mt-[19px]">
+                    {/* The h3: 32 on 48 at the measure, which is what the
+                        drawing sets a year at. */}
+                    <Display className={`t-h3 font-medium ${ink}`}>
                       {str(row.year) || "Year"}
                     </Display>
                     {/* Amber at two thirds: the number is a place in the row,
@@ -2561,7 +2581,7 @@ function StoryTimeline({ data, activeItem = null }: SectionProps) {
                           return next;
                         });
                       }}
-                      className={`mt-4 flex w-full cursor-pointer items-center justify-between gap-2 border-b pb-3 text-left ${
+                      className={`mt-4 flex w-full cursor-pointer items-center justify-between gap-2 border-b pb-[11px] text-left ${
                         light ? "border-slate-900/15" : "border-white/15"
                       }`}
                       style={{ borderColor: hairline }}
@@ -2600,12 +2620,6 @@ function StoryTimeline({ data, activeItem = null }: SectionProps) {
               );
             })}
           </div>
-
-          <RailArrows
-            railRef={railRef}
-            at={rail.at}
-            className="mt-8 px-6 nb-measure @2xl/page:px-10"
-          />
         </>
       )}
     </section>
@@ -3018,7 +3032,7 @@ function FaqAccordion({ data, activeItem = null }: SectionProps) {
                     return next;
                   });
                 }}
-                className={`flex w-full items-center justify-between gap-6 py-6 text-left ${
+                className={`flex w-full items-center justify-between gap-6 py-[27px] text-left ${
                   answer ? "cursor-pointer" : "cursor-default"
                 }`}
               >

@@ -453,11 +453,6 @@ input[type="date"]::-webkit-calendar-picker-indicator {
  * Below the design's own width they step down: 80px of heading in a
  * 700px column is not the design, it is the design broken.
  */
-.t-h1 {
-  font-size: 34px;
-  line-height: 1.06;
-  letter-spacing: -0.02em;
-}
 .t-h2 {
   font-size: 32px;
   line-height: 1.06;
@@ -475,6 +470,13 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 .t-body {
   font-size: 15px;
   line-height: 1.45;
+}
+/* The paragraph that answers a heading rather than running under it —
+   the one under a statement, set a step above the body copy so the two
+   read as a pair instead of a title and a caption. */
+.t-lead {
+  font-size: 16px;
+  line-height: 1.5;
 }
 /* A logo band. Its height is the section's own --nb-band, which the drawing
    sets per band: the tallest logo fills it and the rest keep their own shape
@@ -535,13 +537,50 @@ input[type="date"]::-webkit-calendar-picker-indicator {
  * the row, whatever the artwork is. The rectangle is the same in every
  * band, so a partner's mark carries the same weight as a client's.
  *
- * The band — the row's own height — is untouched, so the strips keep the
- * heights the drawing gives them. The cap is a share of the band up to a
- * ceiling, which leaves the editor's slider able to make a band quieter
- * without letting it grow into the one beside it.
+ * The rectangle is a fixed size rather than a share of the band, because
+ * the drawing gives each band a height of its own — 65 for the partners,
+ * 141 for the affiliations — and a logo that grew with its band would
+ * carry twice the weight at the foot of the page as at the top, which is
+ * the unevenness this rule exists to end. The band still sets the row's
+ * height, so the editor's slider governs the air around the logos.
  */
+/*
+ * Two bands one after the other are one block in the drawing: 32 between
+ * them, not the 40 of air each would carry on its own. A band standing
+ * alone keeps its own padding, which is what the drawing gives the one
+ * at the foot of the page.
+ */
+@container page (min-width: 672px) {
+  .nb-logo-band:has(+ .nb-logo-band) {
+    padding-bottom: 16px;
+  }
+
+  .nb-logo-band + .nb-logo-band {
+    padding-top: 16px;
+  }
+}
+
 .nb-logo-even {
-  --nb-cap: min(calc(var(--nb-band, 80px) * 0.45), 36px);
+  --nb-cap: min(36px, var(--nb-band, 80px));
+}
+
+/* The rule between two logos: 56 tall, centred in the band and centred in
+   the gap, rather than a border running the whole height of the row with
+   one logo pushed off it. */
+.nb-logo-rule::before {
+  content: "";
+  position: absolute;
+  left: -14px;
+  top: 50%;
+  height: min(56px, var(--nb-band, 80px));
+  border-left: 1px solid var(--nb-rule, transparent);
+  transform: translateY(-50%);
+}
+
+@container page (min-width: 672px) {
+  .nb-logo-rule::before {
+    left: -40px;
+  }
 }
 
 .nb-logo-even .nb-logo-img {
@@ -555,7 +594,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 
 @container page (min-width: 672px) {
   .nb-logo-even {
-    --nb-cap: min(calc(var(--nb-band, 80px) * 0.6), 48px);
+    --nb-cap: min(48px, var(--nb-band, 80px));
   }
 }
 
@@ -567,10 +606,6 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 }
 
 @container page (min-width: 672px) {
-  .t-h1 {
-    font-size: 56px;
-    line-height: 1.04;
-  }
   .t-h2 {
     font-size: 48px;
     line-height: 1.04;
@@ -587,6 +622,10 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     font-size: 16px;
     line-height: 22px;
   }
+  .t-lead {
+    font-size: 17px;
+    line-height: 26px;
+  }
   .t-tag {
     font-size: 16px;
     line-height: 1.1875;
@@ -598,11 +637,6 @@ input[type="date"]::-webkit-calendar-picker-indicator {
    shrunken one, so the display sizes wait until there is room for them
    — the editor's preview frame included. */
 @container page (min-width: 1280px) {
-  .t-h1 {
-    font-size: 80px;
-    line-height: 82px;
-    letter-spacing: -2px;
-  }
   .t-h2 {
     font-size: 68px;
     line-height: 70.56px;
@@ -616,6 +650,10 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   .t-h4 {
     font-size: 20px;
     line-height: 28px;
+  }
+  .t-lead {
+    font-size: 20px;
+    line-height: 30px;
   }
   .t-tag {
     font-size: 16px;
@@ -636,6 +674,32 @@ input[type="date"]::-webkit-calendar-picker-indicator {
  */
 .nb-screen {
   min-height: 100svh;
+}
+
+/*
+ * The header's ground.
+ *
+ * On its own — a page with no opening photograph, and the editor, where
+ * it is drawn as a band you can click — it stands on the dark. Laid over
+ * the hero it has no ground at all and only the hairline under it marks
+ * where it ends, which is how the drawing has it.
+ */
+.nb-header {
+  background: #0f1115;
+}
+
+@container page (min-width: 1280px) {
+  .nb-header-over {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    z-index: 30;
+  }
+
+  .nb-header-over .nb-header {
+    background: transparent;
+    border-bottom: 1px solid #ffffff33;
+  }
 }
 
 /*

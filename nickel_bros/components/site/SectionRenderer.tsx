@@ -735,10 +735,10 @@ function LogoStrip({ data, activeItem = null }: SectionProps) {
   return (
     <section
       data-nb="logo-strip"
-      className={`px-6 nb-measure @2xl/page:px-10 ${
+      className={`nb-logo-even px-6 nb-measure @2xl/page:px-10 ${
         above
           ? "py-8 text-center @2xl/page:py-10"
-          : "nb-logo-even flex flex-wrap items-center gap-x-10 gap-y-5 py-4 @2xl/page:gap-x-[69px] @2xl/page:py-[3px]"
+          : "flex flex-wrap items-center gap-x-10 gap-y-5 py-4 @2xl/page:gap-x-[69px] @2xl/page:py-[3px]"
       }`}
       /* The band goes out as a variable so the narrow page can hold it
          down: a 120px logo on a phone is a logo per screenful. */
@@ -787,10 +787,10 @@ function LogoStrip({ data, activeItem = null }: SectionProps) {
           }
         >
           <div
-            className={`flex items-center gap-x-7 gap-y-4 @2xl/page:gap-x-[50px] ${
+            className={`flex items-center gap-x-7 gap-y-4 ${
               above
                 ? "flex-wrap justify-center @2xl/page:gap-x-20"
-                : "justify-start"
+                : "justify-start @2xl/page:gap-x-[50px]"
             } ${marquee ? "nb-marquee" : ""}`}
           >
             {/* The row is printed twice when it scrolls: the track slides by
@@ -828,7 +828,7 @@ function LogoStrip({ data, activeItem = null }: SectionProps) {
                           alt={
                             pass === 1 ? "" : str(logo.alt) || str(logo.name)
                           }
-                          className="nb-logo-img w-auto object-contain"
+                          className="nb-logo-img"
                         />
                       ) : (
                         <span
@@ -2359,13 +2359,17 @@ const plainText = (html: string) =>
  * one in the list: a section whose only quote is residential should not
  * greet a visitor with an empty industrial panel.
  */
-function firstStockedSide(items: Record<string, unknown>[]): string {
-  const fallback = BUSINESS_SIDES[0].value;
-  const stocked = BUSINESS_SIDES.find((side) =>
-    items.some((item) => (str(item.side) || fallback) === side.value),
-  );
-  return (stocked ?? BUSINESS_SIDES[0]).value;
-}
+/*
+ * Industrial, always.
+ *
+ * This used to open on whichever side had anything in it, which meant a
+ * section with one residential quote in it opened on Residential and the
+ * page introduced itself as a house-moving company. Industrial is the
+ * side the business leads with, so it is the side the switch starts on
+ * even when there is nothing behind it yet; an empty side says so in a
+ * line, which is a truer thing to show than the wrong door.
+ */
+const DEFAULT_SIDE = BUSINESS_SIDES[0].value;
 
 function HeroGateway({ data, activeItem = null }: SectionProps) {
   const image = ref(data.backgroundImage);
@@ -2714,9 +2718,7 @@ function Testimonials({ data, activeItem = null }: SectionProps) {
   const quotes = rows(data.quotes);
   const sides = data.showSides !== false;
 
-  const [side, setSide] = React.useState(() =>
-    firstStockedSide(sides ? quotes : []),
-  );
+  const [side, setSide] = React.useState(DEFAULT_SIDE);
   const [picked, setPicked] = React.useState(0);
   const [held, setHeld] = React.useState(false);
 
@@ -2928,9 +2930,7 @@ function FaqAccordion({ data, activeItem = null }: SectionProps) {
   const questions = rows(data.questions);
   const sides = data.showSides !== false;
 
-  const [side, setSide] = React.useState(() =>
-    firstStockedSide(sides ? questions : []),
-  );
+  const [side, setSide] = React.useState(DEFAULT_SIDE);
 
   /* Several answers open at once, as the design shows them. An accordion
      that closes the last answer to show the next makes comparing two of

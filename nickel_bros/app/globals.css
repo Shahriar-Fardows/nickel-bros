@@ -524,24 +524,38 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   }
 }
 
-/* A band with the label beside it reads as one line of names, so there
-   every logo is held to one height instead of to its own shape. Left to
-   its shape a round crest comes out three times a wordmark next to it,
-   which is a ranking of the clients that nobody meant to publish. The
-   band still sets the row's height; the cap is a share of it, so a band
-   raised in the editor raises its logos with it. */
+/*
+ * One box for every logo on the page.
+ *
+ * Left to their own shapes these come out at wildly different weights —
+ * a round crest filling its band beside a wordmark a sixth as tall — and
+ * a reader takes that for a ranking of the companies, which is not a
+ * thing anyone meant to publish. So each logo gets the same rectangle
+ * and is fitted inside it: same width, same height, one baseline down
+ * the row, whatever the artwork is. The rectangle is the same in every
+ * band, so a partner's mark carries the same weight as a client's.
+ *
+ * The band — the row's own height — is untouched, so the strips keep the
+ * heights the drawing gives them. The cap is a share of the band up to a
+ * ceiling, which leaves the editor's slider able to make a band quieter
+ * without letting it grow into the one beside it.
+ */
 .nb-logo-even {
-  --nb-cap: min(calc(var(--nb-band, 80px) * 0.34), 40px);
+  --nb-cap: min(calc(var(--nb-band, 80px) * 0.45), 36px);
 }
 
 .nb-logo-even .nb-logo-img {
-  max-height: var(--nb-cap);
-  max-width: calc(var(--nb-cap) * 3.1);
+  width: calc(var(--nb-cap) * 2.5);
+  height: var(--nb-cap);
+  max-width: none;
+  max-height: none;
+  object-fit: contain;
+  object-position: center;
 }
 
 @container page (min-width: 672px) {
   .nb-logo-even {
-    --nb-cap: min(calc(var(--nb-band, 80px) * 0.4), 48px);
+    --nb-cap: min(calc(var(--nb-band, 80px) * 0.6), 48px);
   }
 }
 

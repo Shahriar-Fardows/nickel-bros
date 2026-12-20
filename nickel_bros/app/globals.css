@@ -467,6 +467,15 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   font-size: 17px;
   line-height: 1.4;
 }
+/* A year on the timeline. The drawing sets it at 32 on both the phone
+   and the measure — it is the card's loudest mark either way — and only
+   the leading under it changes, because at the measure the rule above
+   it is further off. */
+.t-year {
+  font-size: 32px;
+  line-height: 40px;
+  letter-spacing: -0.01em;
+}
 .t-body {
   font-size: 16px;
   line-height: 24px;
@@ -644,6 +653,10 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   }
   .t-h3 {
     font-size: 32px;
+    line-height: 48px;
+    letter-spacing: -1px;
+  }
+  .t-year {
     line-height: 48px;
     letter-spacing: -1px;
   }

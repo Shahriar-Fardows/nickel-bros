@@ -226,16 +226,24 @@ function RailArrows({
   at,
   tone = "amber",
   className = "",
+  forwardOnly = false,
 }: {
   railRef: React.RefObject<HTMLDivElement | null>;
   at: { start: boolean; end: boolean };
   tone?: "amber" | "outline";
   className?: string;
+  /* The phone drawing carries one arrow, not two: a thumb drags the row
+     back, so the only press worth drawing is the one forward. */
+  forwardOnly?: boolean;
 }) {
   const buttons: Array<{ dir: 1 | -1; disabled: boolean; label: string }> = [
     { dir: -1, disabled: at.start, label: "Previous" },
     { dir: 1, disabled: at.end, label: "Next" },
-  ];
+  ].filter((button) => !forwardOnly || button.dir === 1) as Array<{
+    dir: 1 | -1;
+    disabled: boolean;
+    label: string;
+  }>;
 
   return (
     <div className={`flex gap-3 ${className}`}>
@@ -1391,8 +1399,8 @@ function SiteHeader({ data, activeItem = null }: SectionProps) {
  * that read `innerWidth` would lay itself out for a phone that is not
  * there — or worse, for a desktop in a column 390 wide.
  */
-function useNarrow(
-  ref: React.RefObject<HTMLElement | null>,
+function useNarrow<T extends HTMLElement>(
+  ref: React.RefObject<T | null>,
   below: number,
 ): boolean {
   const [narrow, setNarrow] = React.useState(false);
@@ -1835,7 +1843,7 @@ function HighlightStatement({ data }: SectionProps) {
 
   return (
     <section
-      className={`gap-6 px-4 py-12 @2xl/page:gap-12 nb-measure @2xl/page:px-10 @2xl/page:py-[50px] ${
+      className={`gap-6 px-4 py-10 @2xl/page:gap-12 nb-measure @2xl/page:px-10 @2xl/page:py-[50px] ${
         stacked ? "block" : "nb-measure-split grid @2xl/page:grid-cols-2"
       }`}
       style={{ background: light ? lightGround(data.background) : INK }}
@@ -1851,7 +1859,7 @@ function HighlightStatement({ data }: SectionProps) {
         </span>
         <Display
           className={`font-medium ${ink} ${
-            stacked ? "mt-6 t-h2" : "mt-3 t-h3 font-medium"
+            stacked ? "mt-5 t-h2 @2xl/page:mt-6" : "mt-3 t-h3 font-medium"
           }`}
         >
           {str(data.heading) || "Untitled heading"}
@@ -2805,18 +2813,28 @@ function StoryTimeline({ data, activeItem = null }: SectionProps) {
      chevron on it would promise something that is not there. Several
      stay open at once: the drawing shows two of them open side by side,
      and closing one to read the next makes a story you cannot follow. */
-  const [open, setOpen] = React.useState<Set<number>>(() => new Set());
+  /* Null until somebody presses one: on a phone the drawing has the
+     first card open, because there is one card on screen at a time down
+     here and a row of shut cards says only that there are seven years,
+     not what happened in any of them. Derived rather than set from an
+     effect, so there is no second render to wait through. */
+  const [open, setOpen] = React.useState<Set<number> | null>(null);
+  const narrow = useNarrow(railRef, 672);
+  const shown = open ?? (narrow ? new Set([0]) : new Set<number>());
 
   const ink = light ? "text-slate-900" : "text-white";
   const hairline = light ? "#0f111526" : "#ffffff26";
 
   return (
     <section
-      className="overflow-hidden pb-6 pt-12 @2xl/page:pb-[25px] @2xl/page:pt-[50px]"
+      className="overflow-hidden pb-9 pt-10 @2xl/page:pb-[25px] @2xl/page:pt-[50px]"
       style={{ background: light ? lightGround(data.background) : INK }}
       data-nb="timeline"
     >
-      <div className="flex flex-wrap items-center justify-between gap-5 px-4 nb-measure @2xl/page:px-10">
+      {/* The drawing stands the button under the heading on a phone and
+          beside it at the measure, which is the difference between a
+          heading that has room for company and one that does not. */}
+      <div className="flex flex-col items-start gap-6 px-4 nb-measure @2xl/page:flex-row @2xl/page:flex-wrap @2xl/page:items-center @2xl/page:justify-between @2xl/page:gap-5 @2xl/page:px-10">
         <Display
           className={`t-h2 font-medium ${ink}`}
           data-nb="reveal"
@@ -2833,7 +2851,11 @@ function StoryTimeline({ data, activeItem = null }: SectionProps) {
           * section keeps the height it is drawn at.
           */}
         <div className="flex items-center gap-3">
-          <RailArrows railRef={railRef} at={rail.at} />
+          <RailArrows
+            railRef={railRef}
+            at={rail.at}
+            className="hidden @2xl/page:flex"
+          />
           <Pill
             label={str(data.buttonLabel)}
             action={link(data.buttonAction)}
@@ -2850,23 +2872,23 @@ function StoryTimeline({ data, activeItem = null }: SectionProps) {
             ref={railRef}
             onScroll={rail.onScroll}
             data-nb="rail"
-            className="nb-rail mt-9 flex gap-6 overflow-x-auto px-4 nb-measure @2xl/page:px-10 @7xl/page:mt-[50px] @7xl/page:gap-[25px]"
+            className="nb-rail mt-5 flex gap-[30px] overflow-x-auto px-4 nb-measure @2xl/page:mt-9 @2xl/page:gap-6 @2xl/page:px-10 @7xl/page:mt-[50px] @7xl/page:gap-[25px]"
           >
             {milestones.map((row, index) => {
               const photo = ref(row.image);
               const body = str(row.body);
-              const isOpen = open.has(index);
+              const isOpen = shown.has(index);
 
               return (
                 <article
                   key={index}
-                  className={`w-[300px] shrink-0 @2xl/page:w-[330px] @7xl/page:w-[391px] ${itemOutline(
+                  className={`w-[277px] shrink-0 @2xl/page:w-[330px] @7xl/page:w-[391px] ${itemOutline(
                     index,
                     activeItem,
                   )}`}
                 >
                   <div
-                    className={`relative h-[180px] overflow-hidden @7xl/page:h-[254px] ${
+                    className={`relative h-[184px] overflow-hidden @7xl/page:h-[254px] ${
                       light ? "bg-slate-900/10" : "bg-white/[0.06]"
                     }`}
                   >
@@ -2887,7 +2909,7 @@ function StoryTimeline({ data, activeItem = null }: SectionProps) {
                       the line and the dots on it are one mark, and a grey
                       line with amber dots reads as a table rule instead. */}
                   <div
-                    className="relative mt-7 -mx-3 h-px @7xl/page:mt-[70px]"
+                    className="relative mt-[26px] -mx-3 h-px @2xl/page:mt-7 @7xl/page:mt-[70px]"
                     style={{ background: AMBER }}
                   >
                     <span
@@ -2899,13 +2921,16 @@ function StoryTimeline({ data, activeItem = null }: SectionProps) {
                   <div className="mt-5 flex items-center justify-between gap-3 @7xl/page:mt-[19px]">
                     {/* The h3: 32 on 48 at the measure, which is what the
                         drawing sets a year at. */}
-                    <Display className={`t-h3 font-medium ${ink}`}>
+                    <Display className={`t-year font-medium ${ink}`}>
                       {str(row.year) || "Year"}
                     </Display>
                     {/* Amber at two thirds: the number is a place in the row,
                         not a thing to read before the year beside it. */}
+                    {/* Not on a phone: the drawing leaves the year to
+                        stand on its own there, and a counter beside it in
+                        a 277-wide card is one mark too many. */}
                     <span
-                      className="text-xs font-bold tabular-nums tracking-[0.1875em] @7xl/page:text-base"
+                      className="hidden text-xs font-bold tabular-nums tracking-[0.1875em] @2xl/page:block @7xl/page:text-base"
                       style={{ color: `${AMBER}a3` }}
                     >
                       {String(index + 1).padStart(2, "0")}
@@ -2918,31 +2943,33 @@ function StoryTimeline({ data, activeItem = null }: SectionProps) {
                       aria-expanded={isOpen}
                       onClick={(e) => {
                         e.stopPropagation();
-                        setOpen((was) => {
-                          const next = new Set(was);
+                        setOpen(() => {
+                          const next = new Set(shown);
                           if (!next.delete(index)) next.add(index);
                           return next;
                         });
                       }}
-                      className={`mt-4 flex w-full cursor-pointer items-center justify-between gap-2 border-b pb-[11px] text-left ${
+                      className={`mt-2 flex w-full cursor-pointer items-center justify-between gap-2 border-b-0 pb-0 text-left @2xl/page:mt-4 @2xl/page:border-b @2xl/page:pb-[11px] ${
                         light ? "border-slate-900/15" : "border-white/15"
                       }`}
                       style={{ borderColor: hairline }}
                     >
                       <span
-                        className={`text-[17px] font-semibold leading-[1.4] @7xl/page:text-xl ${ink}`}
+                        className={`text-[18px] font-semibold leading-[25px] @7xl/page:text-xl @7xl/page:leading-[1.4] ${ink}`}
                       >
                         {str(row.title)}
                       </span>
+                      {/* Amber on a phone, where it is the only mark on a
+                          card that says there is more under it. */}
                       <ChevronDown
-                        className={`h-5 w-5 shrink-0 transition-transform @7xl/page:h-6 @7xl/page:w-6 ${ink} ${
-                          isOpen ? "rotate-180" : ""
-                        }`}
+                        className={`h-5 w-5 shrink-0 text-[#ffaf00] transition-transform @7xl/page:h-6 @7xl/page:w-6 ${
+                          light ? "@2xl/page:text-slate-900" : "@2xl/page:text-white"
+                        } ${isOpen ? "rotate-180" : ""}`}
                       />
                     </button>
                   ) : (
                     <p
-                      className={`mt-4 text-[17px] font-semibold leading-[1.4] @7xl/page:text-xl ${ink}`}
+                      className={`mt-2 text-[18px] font-semibold leading-[25px] @2xl/page:mt-4 @7xl/page:text-xl @7xl/page:leading-[1.4] ${ink}`}
                     >
                       {str(row.title)}
                     </p>
@@ -2951,7 +2978,7 @@ function StoryTimeline({ data, activeItem = null }: SectionProps) {
                   {body && (
                     <Collapse open={isOpen}>
                       <p
-                        className={`mt-2 text-sm leading-[22px] ${
+                        className={`mt-3 text-base leading-6 @7xl/page:mt-2 @7xl/page:text-sm @7xl/page:leading-[22px] ${
                           light ? "text-slate-900/70" : "text-white/70"
                         }`}
                       >
@@ -2962,6 +2989,13 @@ function StoryTimeline({ data, activeItem = null }: SectionProps) {
                 </article>
               );
             })}
+          </div>
+
+          {/* At the measure the pair sits up in the heading row. Here
+              there is no room up there, and the drawing puts one arrow
+              under the row instead. */}
+          <div className="mt-[26px] px-4 nb-measure @2xl/page:hidden">
+            <RailArrows railRef={railRef} at={rail.at} forwardOnly />
           </div>
         </>
       )}

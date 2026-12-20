@@ -2792,7 +2792,14 @@ function PhotoRow({ data, activeItem = null }: SectionProps) {
         ref={railRef}
         onScroll={rail.onScroll}
         data-nb="rail"
-        className="nb-rail flex gap-2 overflow-x-auto"
+        /* The row hangs from the right edge. Past the measure the two
+           photographs no longer reach across the page, and left where
+           they started they left a band of empty ground on the side the
+           row travels towards. "safe" is the whole of it: the moment the
+           row is wider than the page it falls back to starting on the
+           left, which is the drawing, and the overflow stays reachable
+           rather than hiding off the near edge. */
+        className="nb-rail flex justify-end-safe gap-2 overflow-x-auto"
       >
         {photos.map((row, index) => {
           const photo = ref(row.image);
@@ -2832,13 +2839,10 @@ function PhotoRow({ data, activeItem = null }: SectionProps) {
       </div>
 
       {data.showArrows !== false && (
-        /* On the side the row moves towards: a press pulls the next
-           photograph in from the right edge, and the control that does it
-           sits by that edge rather than across the section from it. */
         <RailArrows
           railRef={railRef}
           at={rail.at}
-          className="mt-5 justify-end px-6 nb-measure @2xl/page:px-10"
+          className="mt-5 px-6 nb-measure @2xl/page:px-10"
         />
       )}
     </section>

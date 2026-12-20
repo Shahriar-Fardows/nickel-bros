@@ -454,8 +454,8 @@ input[type="date"]::-webkit-calendar-picker-indicator {
  * 700px column is not the design, it is the design broken.
  */
 .t-h2 {
-  font-size: 32px;
-  line-height: 1.06;
+  font-size: 36px;
+  line-height: 38px;
   letter-spacing: -0.01em;
 }
 .t-h3 {
@@ -468,15 +468,15 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   line-height: 1.4;
 }
 .t-body {
-  font-size: 15px;
-  line-height: 1.45;
+  font-size: 16px;
+  line-height: 24px;
 }
 /* The paragraph that answers a heading rather than running under it —
    the one under a statement, set a step above the body copy so the two
    read as a pair instead of a title and a caption. */
 .t-lead {
   font-size: 16px;
-  line-height: 1.5;
+  line-height: 24px;
 }
 /* A logo band. Its height is the section's own --nb-band, which the drawing
    sets per band: the tallest logo fills it and the rest keep their own shape
@@ -511,7 +511,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
  * past the screen. The numbers are the section's own padding, undone.
  */
 .nb-bleed-end {
-  margin-inline-end: -1.5rem;
+  margin-inline-end: -1rem;
 }
 
 @container page (min-width: 672px) {

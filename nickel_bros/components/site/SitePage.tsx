@@ -40,35 +40,27 @@ export default function SitePage({
   return (
     <div className="@container/page min-h-screen bg-[#0f1115]">
       <SiteMotion>
-        <div
-          className={opening ? "nb-screen relative flex flex-col" : undefined}
-        >
-          {/*
-           * On a page that opens with a hero the header is laid over the
-           * photograph rather than standing on a bar of its own, which is
-           * how the drawing has it: the first thing on the screen is the
-           * picture, edge to edge, with the navigation written on it.
-           *
-           * The placing is here rather than in the header because the
-           * header is also drawn on its own in the editor, where lifting
-           * it out of the flow would leave it floating over the section
-           * beneath it with nothing to click.
-           *
-           * It is a class rather than utilities because the lifting only
-           * happens on a page wide enough to hold the header in one row.
-           * Wrapped onto three rows on a phone it is 188 tall, and 188 of
-           * unbacked white type over a photograph is not a header, it is
-           * a stain; there it stands on its own ground as before.
-           */}
-          {header &&
-            (opening ? (
-              <div className="nb-header-over">
-                <SectionRenderer section={header} activeItem={null} />
-              </div>
-            ) : (
-              <SectionRenderer section={header} activeItem={null} />
-            ))}
+        {/*
+         * The header stays at the top of the window for the whole page,
+         * and on a page that opens with a hero it is laid over the
+         * photograph rather than standing on a bar of its own — which is
+         * how the drawing has it: the first thing on the screen is the
+         * picture, edge to edge, with the navigation written on it.
+         *
+         * Both of those are classes rather than utilities, and the
+         * placing is here rather than in the header itself, because the
+         * header is also drawn on its own in the editor: pinning it
+         * there would leave it floating over whatever is being edited.
+         * It also has to sit outside the opening screen, since a sticky
+         * element only travels as far as its parent does.
+         */}
+        {header && (
+          <div className={opening ? "nb-header-over" : "nb-header-stick"}>
+            <SectionRenderer section={header} activeItem={null} />
+          </div>
+        )}
 
+        <div className={opening ? "nb-screen flex flex-col" : undefined}>
           {shown.slice(0, opening).map((section, index) => (
             <SectionRenderer
               key={section.key}

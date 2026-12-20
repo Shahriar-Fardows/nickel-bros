@@ -1040,13 +1040,46 @@ function SplitCta({ data }: SectionProps) {
 }
 
 /**
+ * Has the page moved off the top?
+ *
+ * The header is written on the opening photograph, where it needs no
+ * ground of its own. The moment the picture scrolls away it is written
+ * on whatever happens to be passing underneath, so it takes a ground at
+ * the first sign of movement and keeps it until the page comes home.
+ *
+ * `scrollY` and not an observer: the header is pinned to the top of the
+ * window, so the only thing worth knowing is whether the window is at
+ * the top. In the editor the window never moves and this stays false,
+ * which is right — there the band is drawn on its own dark anyway.
+ */
+function useScrolled(): boolean {
+  const [scrolled, setScrolled] = React.useState(false);
+
+  React.useEffect(() => {
+    const read = () => setScrolled(window.scrollY > 8);
+    read();
+    window.addEventListener("scroll", read, { passive: true });
+    return () => window.removeEventListener("scroll", read);
+  }, []);
+
+  return scrolled;
+}
+
 /**
  * The site header.
  *
  * One row, as the design has it: who you are on the left, where you can go
  * on the right, and the side switch last because it reframes everything
- * beside it. It only breaks into two rows when the row genuinely runs out
- * of width.
+ * beside it.
+ *
+ * Below the measure that row does not fit — the tagline alone is 358 of
+ * it — so the links and the switch move into a drawer that comes in from
+ * the right, and all that is left in the band is the mark and the way in.
+ * The drawer hangs off the header rather than off the document because
+ * the page is a container query: `contain` makes this element a
+ * containing block for anything fixed inside it, so a fixed drawer would
+ * pin itself to the page instead of the window. The header is already
+ * pinned, so hanging the drawer under it comes to the same thing.
  */
 function SiteHeader({ data, activeItem = null }: SectionProps) {
   const logo = ref(data.logo);
@@ -1054,12 +1087,107 @@ function SiteHeader({ data, activeItem = null }: SectionProps) {
   const topLinks = rows(data.topLinks);
   const residential =
     str(data.switchResidentialHref).length > 0 && str(data.ctaLabel).length > 0;
+  const scrolled = useScrolled();
+  const [open, setOpen] = React.useState(false);
+
+  /* Escape closes it, and so does the page growing wide enough to hold
+     the row again — otherwise a drawer opened on a phone is still open,
+     and still covering things, when the window is pulled out. */
+  React.useEffect(() => {
+    if (!open) return;
+
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    const onResize = () => {
+      if (window.innerWidth >= 1280) setOpen(false);
+    };
+
+    document.addEventListener("keydown", onKey);
+    window.addEventListener("resize", onResize);
+    const held = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      window.removeEventListener("resize", onResize);
+      document.body.style.overflow = held;
+    };
+  }, [open]);
+
+  const links = (
+    <>
+      {menu.map((item, index) => (
+        <span
+          key={index}
+          className={`inline-flex items-center gap-0.5 text-[15px] font-medium capitalize text-white @7xl/page:text-base ${itemOutline(
+            index,
+            activeItem,
+          )}`}
+        >
+          {str(item.label) || "Menu item"}
+          {str(item.kind) !== "link" && (
+            <ChevronDown
+              className="h-4 w-4 text-white/70 @7xl/page:h-[18px] @7xl/page:w-[18px]"
+              aria-hidden
+            />
+          )}
+        </span>
+      ))}
+
+      {topLinks.map((item, index) => (
+        <span
+          key={`top-${index}`}
+          className="text-[13px] font-medium text-white/60"
+        >
+          {str(item.label) || "Link"}
+        </span>
+      ))}
+    </>
+  );
+
+  /*
+   * The side switch. Both halves are filled, because this is not a
+   * toggle with an off state — it says which of two businesses you
+   * are looking at, and the other one is still a real place to go.
+   */
+  const sideSwitch = (str(data.switchIndustrial) ||
+    str(data.switchResidential)) && (
+    <span className="inline-flex shrink-0 overflow-hidden rounded-full border border-[#ffffff66]">
+      <span
+        className="flex items-center px-5 py-2 text-[15px] font-medium capitalize @7xl/page:h-[46px] @7xl/page:py-0 @7xl/page:text-base"
+        style={{
+          background: residential ? "transparent" : AMBER,
+          color: residential ? "#ffffff" : "#171813",
+        }}
+      >
+        {str(data.switchIndustrial) || "Industrial"}
+      </span>
+      <span
+        className="flex items-center px-5 py-2 text-[15px] font-medium capitalize @7xl/page:h-[46px] @7xl/page:py-0 @7xl/page:text-base"
+        style={{
+          background: residential ? AMBER : "#ffffff",
+          color: residential ? "#171813" : "#121212",
+        }}
+      >
+        {str(data.switchResidential) || "Residential"}
+      </span>
+    </span>
+  );
 
   return (
     /* The ground is in the stylesheet rather than here, because a
-        header laid over the opening photograph has none: see .nb-header. */
-    <header className="nb-header relative z-20">
-      <div className="flex flex-wrap items-center gap-x-8 gap-y-3 px-6 py-3 nb-measure @2xl/page:h-[70px] @2xl/page:gap-x-10 @2xl/page:px-10 @2xl/page:py-0">
+       header laid over the opening photograph has none until the
+       photograph has gone by: see .nb-header. */
+    <header
+      /* The drawer waits off the right-hand edge, and an edge that is
+         only visible is an edge the page can be scrolled past. Clipped on
+         one axis leaves the other alone, so the logo plate still hangs
+         below the band. */
+      className="nb-header relative z-50 overflow-x-clip"
+      data-scrolled={scrolled || open ? "true" : "false"}
+    >
+      <div className="flex items-center gap-x-5 px-6 py-3 nb-measure @2xl/page:px-10 @7xl/page:h-[70px] @7xl/page:gap-x-10 @7xl/page:py-0">
         {/*
          * The logo carries its own white banner, so it sits straight on
          * the dark header. Only the typed fallback needs a box drawn
@@ -1069,14 +1197,15 @@ function SiteHeader({ data, activeItem = null }: SectionProps) {
           /*
            * Taller than the row and allowed to hang below it, which is
            * how the design has it: the banner reads as a plate fixed to
-           * the header rather than as a picture sitting inside it. The
-           * -mb keeps it from pushing the row open.
+           * the header rather than as a picture sitting inside it. Only
+           * where the row is one row — hanging into a wrapped second one
+           * it lands on the tagline.
            */
           /* eslint-disable-next-line @next/next/no-img-element */
           <img
             src={fileUrl(logo.url)}
             alt="Nickel Bros"
-            className="relative z-10 h-[72px] w-auto shrink-0 self-start @2xl/page:-mb-5"
+            className="relative z-10 h-[52px] w-auto shrink-0 self-start @7xl/page:-mb-5 @7xl/page:h-[72px]"
           />
         ) : (
           <span className="flex h-[52px] shrink-0 items-center bg-white px-3 text-[13px] font-extrabold leading-[1.1] tracking-tight text-slate-900">
@@ -1088,75 +1217,86 @@ function SiteHeader({ data, activeItem = null }: SectionProps) {
 
         {/* The drawing sets this at the tagline's own size and in full
             white — it is the line that says what the company does, not a
-            caption under the mark. */}
+            caption under the mark. It is also 358 wide, so on a narrow
+            page it is the first thing to go. */}
         {str(data.tagline) && (
-          <span className="t-tag font-bold text-white">{str(data.tagline)}</span>
-        )}
-
-        <nav className="ml-auto flex flex-wrap items-center gap-x-6 gap-y-1">
-          {menu.map((item, index) => (
-            <span
-              key={index}
-              className={`inline-flex items-center gap-0.5 text-[15px] font-medium capitalize text-white @2xl/page:text-base ${itemOutline(
-                index,
-                activeItem,
-              )}`}
-            >
-              {str(item.label) || "Menu item"}
-              {str(item.kind) !== "link" && (
-                <ChevronDown
-                  className="h-4 w-4 text-white/70 @2xl/page:h-[18px] @2xl/page:w-[18px]"
-                  aria-hidden
-                />
-              )}
-            </span>
-          ))}
-
-          {topLinks.map((item, index) => (
-            <span
-              key={`top-${index}`}
-              className="text-[13px] font-medium text-white/60"
-            >
-              {str(item.label) || "Link"}
-            </span>
-          ))}
-        </nav>
-
-        {/*
-         * The side switch. Both halves are filled, because this is not a
-         * toggle with an off state — it says which of two businesses you
-         * are looking at, and the other one is still a real place to go.
-         */}
-        {(str(data.switchIndustrial) || str(data.switchResidential)) && (
-          <span className="inline-flex shrink-0 overflow-hidden rounded-full border border-[#ffffff66]">
-            <span
-              className="flex items-center px-5 py-2 text-[15px] font-medium capitalize @2xl/page:h-[46px] @2xl/page:py-0 @2xl/page:text-base"
-              style={{
-                background: residential ? "transparent" : AMBER,
-                color: residential ? "#ffffff" : "#171813",
-              }}
-            >
-              {str(data.switchIndustrial) || "Industrial"}
-            </span>
-            <span
-              className="flex items-center px-5 py-2 text-[15px] font-medium capitalize @2xl/page:h-[46px] @2xl/page:py-0 @2xl/page:text-base"
-              style={{
-                background: residential ? AMBER : "#ffffff",
-                color: residential ? "#171813" : "#121212",
-              }}
-            >
-              {str(data.switchResidential) || "Residential"}
-            </span>
+          <span className="hidden t-tag font-bold text-white @3xl/page:block">
+            {str(data.tagline)}
           </span>
         )}
 
+        <nav className="ml-auto hidden flex-wrap items-center gap-x-6 gap-y-1 @7xl/page:flex">
+          {links}
+        </nav>
+
+        <span className="hidden @7xl/page:inline-flex">{sideSwitch}</span>
+
         {str(data.ctaLabel) && (
-          <span className="shrink-0">
+          <span className="hidden shrink-0 @7xl/page:inline-flex">
             <ActionButton
               label={str(data.ctaLabel)}
               action={link(data.ctaAction)}
             />
           </span>
+        )}
+
+        {/* The way in, on a page too narrow for the row. Three rules
+            rather than an icon from a set: at this size it is three
+            rules either way, and one less thing to load. */}
+        <button
+          type="button"
+          aria-label={open ? "Close menu" : "Open menu"}
+          aria-expanded={open}
+          onClick={(e) => {
+            e.stopPropagation();
+            setOpen((was) => !was);
+          }}
+          className="ml-auto inline-flex h-11 w-11 shrink-0 cursor-pointer flex-col items-center justify-center gap-[5px] rounded-full border border-[#ffffff66] @7xl/page:hidden"
+        >
+          <span
+            className={`block h-px w-5 bg-white transition-transform duration-300 ${
+              open ? "translate-y-[6px] rotate-45" : ""
+            }`}
+          />
+          <span
+            className={`block h-px w-5 bg-white transition-opacity duration-200 ${
+              open ? "opacity-0" : ""
+            }`}
+          />
+          <span
+            className={`block h-px w-5 bg-white transition-transform duration-300 ${
+              open ? "-translate-y-[6px] -rotate-45" : ""
+            }`}
+          />
+        </button>
+      </div>
+
+      {/* The ground behind the drawer. It is only there to be pressed,
+          so it carries no content and no focus. */}
+      <div
+        onClick={() => setOpen(false)}
+        aria-hidden
+        className={`absolute right-0 top-full h-[calc(100svh-100%)] w-screen bg-black/60 transition-opacity duration-300 @7xl/page:hidden ${
+          open ? "opacity-100" : "pointer-events-none opacity-0"
+        }`}
+      />
+
+      <div
+        /* Off to the right and out of the way until it is asked for.
+           `visibility` as well as the shift, so nothing in it can be
+           tabbed into while it is closed. */
+        className={`absolute right-0 top-full flex h-[calc(100svh-100%)] w-[min(360px,86vw)] flex-col items-start gap-8 overflow-y-auto px-6 py-8 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none @7xl/page:hidden ${
+          open ? "translate-x-0" : "invisible translate-x-full"
+        }`}
+        style={{ background: INK }}
+      >
+        <nav className="flex flex-col items-start gap-5 text-lg">{links}</nav>
+        {sideSwitch}
+        {str(data.ctaLabel) && (
+          <ActionButton
+            label={str(data.ctaLabel)}
+            action={link(data.ctaAction)}
+          />
         )}
       </div>
     </header>

@@ -682,23 +682,46 @@ input[type="date"]::-webkit-calendar-picker-indicator {
  * On its own — a page with no opening photograph, and the editor, where
  * it is drawn as a band you can click — it stands on the dark. Laid over
  * the hero it has no ground at all and only the hairline under it marks
- * where it ends, which is how the drawing has it.
+ * where it ends, which is how the drawing has it; and it takes one back
+ * the moment the photograph has scrolled past, because from there on it
+ * is written over whatever happens to be going by.
  */
 .nb-header {
   background: #0f1115;
+  transition: background 300ms ease;
+}
+
+/*
+ * The band stays at the top of the window for the whole page.
+ *
+ * Sticky rather than fixed, and this is not a preference: the page is a
+ * container query, and `container-type` makes that element a containing
+ * block for everything fixed inside it — a fixed header would pin itself
+ * to the page and scroll away with it. Sticky answers to the window.
+ */
+.nb-header-over,
+.nb-header-stick {
+  position: sticky;
+  top: 0;
+  z-index: 50;
 }
 
 @container page (min-width: 1280px) {
+  /* Over the photograph rather than above it. The negative margin is
+     the row's own height, which is the drawing's 70 and the hairline
+     under it; it takes the band out of the flow's reckoning without
+     taking it out of the flow, which is what sticky needs. */
   .nb-header-over {
-    position: absolute;
-    inset-inline: 0;
-    top: 0;
-    z-index: 30;
+    margin-bottom: -71px;
   }
 
   .nb-header-over .nb-header {
     background: transparent;
     border-bottom: 1px solid #ffffff33;
+  }
+
+  .nb-header-over .nb-header[data-scrolled="true"] {
+    background: #0f1115;
   }
 }
 

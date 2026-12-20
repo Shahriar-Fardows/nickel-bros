@@ -2883,16 +2883,22 @@ function PhotoRow({ data, activeItem = null }: SectionProps) {
             <figure
               key={index}
               /*
-               * One height for the row, and each photograph takes the
-               * width its own proportions ask for. Forcing them all to
-               * one shape meant cropping into every one of them — a
-               * barge loses its length, a tall lift loses its height,
-               * which is the part worth seeing. Mixed widths also read
-               * as a row of photographs rather than a carousel of
-               * identical slots.
+               * The drawing's two shapes, at the row's height: a wide
+               * lead photograph at 1080 by 543 and a narrower one after
+               * it at 801. The pictures are cropped into those rather
+               * than the shapes being fitted to the pictures — the
+               * photographs arrive at whatever proportions they were
+               * shot at, and a row that took each at its own width came
+               * out a third narrower than the drawing, which is what
+               * left it stopping short of the edge instead of running
+               * past it.
+               *
+               * The pair is wider than the page at every width, so the
+               * row always begins at the left edge and always has
+               * somewhere to travel when an arrow is pressed.
                */
               className={`relative h-[220px] shrink-0 @2xl/page:h-[340px] @5xl/page:h-[440px] @7xl/page:h-[543px] ${
-                photo?.url ? "w-auto" : "w-[62%] @2xl/page:w-[420px]"
+                index === 0 ? "aspect-[1080/543]" : "aspect-[801/543]"
               } ${itemOutline(index, activeItem)}`}
             >
               {photo?.url ? (
@@ -2900,7 +2906,7 @@ function PhotoRow({ data, activeItem = null }: SectionProps) {
                 <img
                   src={fileUrl(photo.url)}
                   alt={photo.alt ?? str(row.caption)}
-                  className="block h-full w-auto max-w-none"
+                  className="block h-full w-full object-cover"
                 />
               ) : (
                 <div

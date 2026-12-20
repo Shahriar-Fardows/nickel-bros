@@ -501,6 +501,27 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   }
 }
 
+/* A band with the label beside it reads as one line of names, so there
+   every logo is held to one height instead of to its own shape. Left to
+   its shape a round crest comes out three times a wordmark next to it,
+   which is a ranking of the clients that nobody meant to publish. The
+   band still sets the row's height; the cap is a share of it, so a band
+   raised in the editor raises its logos with it. */
+.nb-logo-even {
+  --nb-cap: min(calc(var(--nb-band, 80px) * 0.34), 40px);
+}
+
+.nb-logo-even .nb-logo-img {
+  max-height: var(--nb-cap);
+  max-width: calc(var(--nb-cap) * 3.1);
+}
+
+@container page (min-width: 672px) {
+  .nb-logo-even {
+    --nb-cap: min(calc(var(--nb-band, 80px) * 0.4), 48px);
+  }
+}
+
 .t-tag {
   font-size: 12px;
   line-height: 1;

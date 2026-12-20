@@ -686,7 +686,7 @@ function LogoStrip({ data, activeItem = null }: SectionProps) {
       className={`px-6 nb-measure @2xl/page:px-10 ${
         above
           ? "py-8 text-center @2xl/page:py-10"
-          : "flex flex-wrap items-center gap-x-10 gap-y-5 py-4 @2xl/page:gap-x-[69px] @2xl/page:py-[3px]"
+          : "nb-logo-even flex flex-wrap items-center gap-x-10 gap-y-5 py-4 @2xl/page:gap-x-[69px] @2xl/page:py-[3px]"
       }`}
       /* The band goes out as a variable so the narrow page can hold it
          down: a 120px logo on a phone is a logo per screenful. */
@@ -747,11 +747,12 @@ function LogoStrip({ data, activeItem = null }: SectionProps) {
                     <span
                       key={`${pass}-${index}`}
                       aria-hidden={pass === 1 || undefined}
-                      /* The box is the band's height and nothing else: logos
-                       arrive at every aspect ratio, so each one is capped
-                       rather than fitted, and a wordmark comes out a third
-                       of a round crest instead of being stretched to match
-                       it. */
+                      /* The box is the band's height and nothing else, so
+                       nothing is ever stretched to fit. What each logo is
+                       capped at is the band's business: a band with the
+                       label above lets every logo keep its own shape, and
+                       a band with the label beside holds them all to one
+                       height. */
                       className={`nb-logo inline-flex shrink-0 items-center justify-center ${
                         dividers && (index > 0 || pass > 0)
                           ? "border-l pl-7"
@@ -2831,10 +2832,13 @@ function PhotoRow({ data, activeItem = null }: SectionProps) {
       </div>
 
       {data.showArrows !== false && (
+        /* On the side the row moves towards: a press pulls the next
+           photograph in from the right edge, and the control that does it
+           sits by that edge rather than across the section from it. */
         <RailArrows
           railRef={railRef}
           at={rail.at}
-          className="mt-5 px-6 nb-measure @2xl/page:px-10"
+          className="mt-5 justify-end px-6 nb-measure @2xl/page:px-10"
         />
       )}
     </section>

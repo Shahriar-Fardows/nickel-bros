@@ -274,7 +274,10 @@ function SideSwitch({
 }) {
   return (
     <div
-      className={`inline-flex items-center rounded-full border p-1 ${
+      /* 56 tall at the measure, which is the drawing's: the control sits
+         under a 68px heading and a smaller one reads as a filter rather
+         than the choice the page is asking the reader to make. */
+      className={`inline-flex h-12 items-center rounded-full border p-1 @7xl/page:h-14 ${
         dark ? "border-white/25" : "border-slate-900/20"
       }`}
     >
@@ -288,7 +291,7 @@ function SideSwitch({
               e.stopPropagation();
               onChange(side.value);
             }}
-            className={`cursor-pointer rounded-full px-5 py-2 text-sm transition-colors ${
+            className={`flex h-full cursor-pointer items-center rounded-full px-5 text-sm font-medium transition-colors @7xl/page:text-base ${
               on
                 ? dark
                   ? "bg-white text-slate-900"
@@ -2390,8 +2393,10 @@ function StoryTimeline({ data, activeItem = null }: SectionProps) {
   const rail = useRail(railRef);
 
   /* A milestone with a body opens; one without is just a label, and a
-     chevron on it would promise something that is not there. */
-  const [open, setOpen] = React.useState<number | null>(null);
+     chevron on it would promise something that is not there. Several
+     stay open at once: the drawing shows two of them open side by side,
+     and closing one to read the next makes a story you cannot follow. */
+  const [open, setOpen] = React.useState<Set<number>>(() => new Set());
 
   const ink = light ? "text-slate-900" : "text-white";
   const hairline = light ? "#0f111526" : "#ffffff26";
@@ -2424,12 +2429,12 @@ function StoryTimeline({ data, activeItem = null }: SectionProps) {
             ref={railRef}
             onScroll={rail.onScroll}
             data-nb="rail"
-            className="nb-rail mt-9 flex gap-6 overflow-x-auto px-6 nb-measure @2xl/page:px-10 @7xl/page:mt-[50px]"
+            className="nb-rail mt-9 flex gap-6 overflow-x-auto px-6 nb-measure @2xl/page:px-10 @7xl/page:mt-[50px] @7xl/page:gap-[25px]"
           >
             {milestones.map((row, index) => {
               const photo = ref(row.image);
               const body = str(row.body);
-              const isOpen = open === index;
+              const isOpen = open.has(index);
 
               return (
                 <article
@@ -2457,26 +2462,30 @@ function StoryTimeline({ data, activeItem = null }: SectionProps) {
                   {/* One rule runs the length of the row rather than one per
                       card: the line is the timeline, and a line in pieces is
                       a row of cards. The gap is bridged by the negative
-                      margin on each side. */}
+                      margin on each side. Amber, as the drawing draws it:
+                      the line and the dots on it are one mark, and a grey
+                      line with amber dots reads as a table rule instead. */}
                   <div
                     className="relative mt-7 -mx-3 h-px @7xl/page:mt-16"
-                    style={{ background: hairline }}
+                    style={{ background: AMBER }}
                   >
                     <span
-                      className="absolute -top-[3px] left-3 h-[7px] w-[7px] rounded-full"
+                      className="absolute -top-[4px] left-3 h-2 w-2 rounded-full"
                       style={{ background: AMBER }}
                     />
                   </div>
 
-                  <div className="mt-5 flex items-baseline justify-between gap-3">
+                  <div className="mt-5 flex items-center justify-between gap-3 @7xl/page:mt-[25px]">
                     <Display
-                      className={`text-3xl font-medium @7xl/page:text-5xl ${ink}`}
+                      className={`text-[26px] font-medium leading-[1.5] tracking-[-1px] @7xl/page:text-[32px] ${ink}`}
                     >
                       {str(row.year) || "Year"}
                     </Display>
+                    {/* Amber at two thirds: the number is a place in the row,
+                        not a thing to read before the year beside it. */}
                     <span
-                      className="text-xs font-semibold tabular-nums @7xl/page:text-base"
-                      style={{ color: AMBER }}
+                      className="text-xs font-bold tabular-nums tracking-[0.1875em] @7xl/page:text-base"
+                      style={{ color: `${AMBER}a3` }}
                     >
                       {String(index + 1).padStart(2, "0")}
                     </span>
@@ -2485,34 +2494,43 @@ function StoryTimeline({ data, activeItem = null }: SectionProps) {
                   {body ? (
                     <button
                       type="button"
+                      aria-expanded={isOpen}
                       onClick={(e) => {
                         e.stopPropagation();
-                        setOpen(isOpen ? null : index);
+                        setOpen((was) => {
+                          const next = new Set(was);
+                          if (!next.delete(index)) next.add(index);
+                          return next;
+                        });
                       }}
-                      className={`mt-2 flex w-full cursor-pointer items-center justify-between gap-3 border-b pb-2 text-left ${
+                      className={`mt-4 flex w-full cursor-pointer items-center justify-between gap-2 border-b pb-3 text-left ${
                         light ? "border-slate-900/15" : "border-white/15"
                       }`}
                       style={{ borderColor: hairline }}
                     >
-                      <span className={`text-[15px] font-medium ${ink}`}>
+                      <span
+                        className={`text-[17px] font-semibold leading-[1.4] @7xl/page:text-xl ${ink}`}
+                      >
                         {str(row.title)}
                       </span>
                       <ChevronDown
-                        className={`h-4 w-4 shrink-0 transition-transform ${ink} ${
+                        className={`h-5 w-5 shrink-0 transition-transform @7xl/page:h-6 @7xl/page:w-6 ${ink} ${
                           isOpen ? "rotate-180" : ""
                         }`}
                       />
                     </button>
                   ) : (
-                    <p className={`mt-2 text-[15px] font-medium ${ink}`}>
+                    <p
+                      className={`mt-4 text-[17px] font-semibold leading-[1.4] @7xl/page:text-xl ${ink}`}
+                    >
                       {str(row.title)}
                     </p>
                   )}
 
                   {isOpen && body && (
                     <p
-                      className={`mt-3 t-body ${
-                        light ? "text-slate-900/60" : "text-white/55"
+                      className={`mt-2 text-sm leading-[22px] ${
+                        light ? "text-slate-900/70" : "text-white/70"
                       }`}
                     >
                       {body}
@@ -2691,19 +2709,19 @@ function Testimonials({ data, activeItem = null }: SectionProps) {
        shorter than the quote beside it more often than not, and the
        design hangs the pair from the middle. */
     <section
-      className="grid gap-8 px-6 py-12 @2xl/page:grid-cols-[minmax(0,1fr)_minmax(0,1.8fr)] @2xl/page:items-center @2xl/page:gap-10 nb-measure @2xl/page:px-10 @2xl/page:py-[50px]"
+      className="grid gap-8 px-6 py-12 @2xl/page:grid-cols-[minmax(0,1fr)_minmax(0,1.8fr)] @2xl/page:items-center @2xl/page:gap-10 nb-measure @2xl/page:px-10 @2xl/page:py-[50px] @7xl/page:grid-cols-[minmax(0,482fr)_minmax(0,878fr)] @7xl/page:gap-0"
       style={{ background: light ? lightGround(data.background) : INK }}
     >
       <div>
-        <span className={`block t-tag font-bold ${muted}`}>
+        <span className={`block t-tag font-bold ${ink}`}>
           {str(data.eyebrow)}
         </span>
-        <Display className={`mt-3 max-w-[12ch] t-h2 font-medium ${ink}`}>
+        <Display className={`mt-4 max-w-[12ch] t-h2 font-medium ${ink}`}>
           {str(data.heading) || "Untitled heading"}
         </Display>
 
         {sides && (
-          <div className="mt-7">
+          <div className="mt-9">
             <SideSwitch
               value={side}
               onChange={(next) => {
@@ -2717,7 +2735,7 @@ function Testimonials({ data, activeItem = null }: SectionProps) {
       </div>
 
       <figure
-        className={`relative border-t pt-8 ${
+        className={`relative border-t pt-8 @7xl/page:pb-[30px] @7xl/page:pt-[39px] ${
           light ? "border-slate-900/15" : "border-white/15"
         }`}
         onPointerEnter={() => setHeld(true)}
@@ -2741,14 +2759,14 @@ function Testimonials({ data, activeItem = null }: SectionProps) {
           </blockquote>
 
           {current && (
-            <figcaption className={`mt-7 t-tag font-bold ${muted}`}>
+            <figcaption className={`mt-8 t-tag font-bold ${muted}`}>
               {str(current.attribution)}
             </figcaption>
           )}
         </div>
 
         {shown.length > 1 && (
-          <div className="mt-5 flex items-center gap-2">
+          <div className="mt-8 flex items-center gap-2">
             {shown.map((_, index) => (
               <button
                 key={index}
@@ -2765,7 +2783,7 @@ function Testimonials({ data, activeItem = null }: SectionProps) {
                     index === currentIndex
                       ? AMBER
                       : light
-                        ? "#0f111526"
+                        ? "#17181333"
                         : "#ffffff30",
                 }}
               />

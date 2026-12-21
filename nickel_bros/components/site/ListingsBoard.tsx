@@ -106,6 +106,21 @@ const PRICE_BANDS: [string, string][] = [
   ["200000-", "Over $200,000"],
 ];
 
+function pageNumbers(page: number, pages: number): (number | null)[] {
+  if (pages <= 7) return Array.from({ length: pages }, (_, i) => i + 1);
+
+  const near = [page - 1, page, page + 1].filter((n) => n > 1 && n < pages);
+  const shown = [1, ...near, pages];
+  const out: (number | null)[] = [];
+
+  shown.forEach((n, i) => {
+    if (i > 0 && n - shown[i - 1] > 1) out.push(null);
+    out.push(n);
+  });
+
+  return out;
+}
+
 const FOURTEEN_DAYS = 14 * 24 * 60 * 60 * 1000;
 
 /**
@@ -722,27 +737,57 @@ export default function ListingsBoard({
       </div>
 
       {pages > 1 && (
-        <div className="mt-6 flex items-center justify-center gap-3">
+        <nav
+          aria-label="Listing pages"
+          className="mt-7 flex flex-wrap items-center justify-center gap-2"
+        >
           <button
             type="button"
+            aria-label="Previous page"
             disabled={page <= 1}
             onClick={() => setPage((was) => Math.max(1, was - 1))}
-            className="h-11 cursor-pointer rounded-full border border-slate-300 px-5 text-base font-medium text-slate-900 disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-slate-300 text-slate-900 transition-colors hover:border-slate-900 disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-slate-300"
           >
-            Previous
+            <ChevronDown className="h-4 w-4 rotate-90" aria-hidden />
           </button>
-          <span className="text-base text-slate-600">
-            Page {page} of {pages}
-          </span>
+
+          {pageNumbers(page, pages).map((entry, index) =>
+            entry === null ? (
+              <span
+                key={`gap-${index}`}
+                aria-hidden
+                className="px-1 text-slate-400"
+              >
+                …
+              </span>
+            ) : (
+              <button
+                key={entry}
+                type="button"
+                aria-current={entry === page ? "page" : undefined}
+                onClick={() => setPage(entry)}
+                className={`inline-flex h-10 min-w-10 cursor-pointer items-center justify-center rounded-full px-3 text-base font-medium transition-colors ${
+                  entry === page
+                    ? "text-white"
+                    : "border border-slate-300 text-slate-900 hover:border-slate-900"
+                }`}
+                style={entry === page ? { background: INK } : undefined}
+              >
+                {entry}
+              </button>
+            ),
+          )}
+
           <button
             type="button"
+            aria-label="Next page"
             disabled={page >= pages}
             onClick={() => setPage((was) => Math.min(pages, was + 1))}
-            className="h-11 cursor-pointer rounded-full border border-slate-300 px-5 text-base font-medium text-slate-900 disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-slate-300 text-slate-900 transition-colors hover:border-slate-900 disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-slate-300"
           >
-            Next
+            <ChevronDown className="h-4 w-4 -rotate-90" aria-hidden />
           </button>
-        </div>
+        </nav>
       )}
 
       {showBulkPrint && chosen.length > 0 && (
@@ -795,7 +840,7 @@ export default function ListingsBoard({
   );
 
   const map = showMap && (
-    <div className="relative @5xl/page:sticky @5xl/page:top-[var(--nb-head-h)] @5xl/page:h-[calc(100svh-var(--nb-head-h))] @5xl/page:min-h-[620px]">
+    <div className="relative @5xl/page:sticky @5xl/page:top-[calc(var(--nb-head-h)+24px)] @5xl/page:h-[calc(100svh-var(--nb-head-h)-48px)] @5xl/page:min-h-[600px]">
       <div className="nb-site-map h-[404px] overflow-hidden rounded-lg @5xl/page:h-full">
         <HouseMap
           pins={pins}
@@ -819,7 +864,11 @@ export default function ListingsBoard({
         <div className="px-4 pb-10 pt-6 @5xl/page:px-0 @5xl/page:pb-12">
           {results}
         </div>
-        {map && <div className="px-4 pb-10 @5xl/page:px-0 @5xl/page:pb-10">{map}</div>}
+        {map && (
+          <div className="px-4 pb-10 @5xl/page:px-0 @5xl/page:pb-12 @5xl/page:pt-6">
+            {map}
+          </div>
+        )}
       </div>
     </section>
   );

@@ -797,6 +797,14 @@ const HEADER: SectionDef = {
       collapsedByDefault: true,
     },
     {
+      name: "logoLight",
+      label: "Logo on a white header",
+      kind: "image",
+      group: "Logo & tagline",
+      help: "The plate used where the header is a white band rather than writing over a photograph. Leave it empty to use the same logo on both.",
+      collapsedByDefault: true,
+    },
+    {
       name: "tagline",
       label: "Tagline",
       kind: "text",

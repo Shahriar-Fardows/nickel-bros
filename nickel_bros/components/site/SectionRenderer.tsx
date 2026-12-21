@@ -1160,10 +1160,9 @@ function DrawerItem({
 
 function SiteHeader({ data, activeItem = null }: SectionProps) {
   const logo = ref(data.logo);
+  const logoLight = ref(data.logoLight) ?? logo;
   const menu = rows(data.menu);
   const topLinks = rows(data.topLinks);
-  const residential =
-    str(data.switchResidentialHref).length > 0 && str(data.ctaLabel).length > 0;
   const scrolled = useScrolled();
   const [open, setOpen] = React.useState(false);
 
@@ -1245,12 +1244,12 @@ function SiteHeader({ data, activeItem = null }: SectionProps) {
    */
   const sideSwitch = (str(data.switchIndustrial) ||
     str(data.switchResidential)) && (
-    <span className="inline-flex h-9 shrink-0 overflow-hidden rounded-full border border-[var(--nb-head-line)] @7xl/page:h-[46px]">
+    <span className="inline-flex h-9 shrink-0 overflow-hidden rounded-full border border-[var(--nb-head-line)] @7xl/page:h-[44px]">
       <span
         className="flex items-center px-[15px] text-[13px] font-medium capitalize @7xl/page:px-5 @7xl/page:text-base"
         style={{
-          background: residential ? "transparent" : AMBER,
-          color: residential ? "var(--nb-head-ink)" : "#171813",
+          background: AMBER,
+          color: "#171813",
         }}
       >
         {str(data.switchIndustrial) || "Industrial"}
@@ -1258,8 +1257,10 @@ function SiteHeader({ data, activeItem = null }: SectionProps) {
       <span
         className="flex items-center px-[15px] text-[13px] font-medium capitalize @7xl/page:px-5 @7xl/page:text-base"
         style={{
-          background: residential ? AMBER : "var(--nb-head-chip)",
-          color: residential ? "#171813" : "#121212",
+          background: "var(--nb-head-chip)",
+          /* Dark either way: the chip is white on the dark band and the
+             band itself is white under the other one. */
+          color: "#171813",
         }}
       >
         {str(data.switchResidential) || "Residential"}
@@ -1284,7 +1285,7 @@ function SiteHeader({ data, activeItem = null }: SectionProps) {
          band above itself. */
       data-rows={topLinks.length > 0 ? "two" : "one"}
     >
-      <div className="flex h-[51px] items-center gap-x-7 px-4 nb-measure @2xl/page:px-10 @7xl/page:h-[70px] @7xl/page:gap-x-10">
+      <div className="nb-head-r1 flex h-[51px] items-center gap-x-7 px-4 nb-measure @2xl/page:px-10 @7xl/page:h-[70px] @7xl/page:gap-x-7">
         {/*
          * The logo carries its own white banner, so it sits straight on
          * the dark header. Only the typed fallback needs a box drawn
@@ -1298,12 +1299,21 @@ function SiteHeader({ data, activeItem = null }: SectionProps) {
            * where the row is one row — hanging into a wrapped second one
            * it lands on the tagline.
            */
-          /* eslint-disable-next-line @next/next/no-img-element */
-          <img
-            src={fileUrl(logo.url)}
-            alt="Nickel Bros"
-            className="relative z-10 h-[51px] w-auto shrink-0 self-start @7xl/page:-mb-5 @7xl/page:h-[72px]"
-          />
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={fileUrl(logo.url)}
+              alt="Nickel Bros"
+              className="nb-head-plate relative z-10 h-[51px] w-auto shrink-0 self-start @7xl/page:-mb-5 @7xl/page:h-[72px]"
+            />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={fileUrl(logoLight?.url ?? logo.url)}
+              alt=""
+              aria-hidden
+              className="nb-head-plate-light hidden"
+            />
+          </>
         ) : (
           <span className="flex h-[51px] shrink-0 items-center bg-white px-3 text-[13px] font-extrabold leading-[1.1] tracking-tight text-slate-900">
             NICKEL
@@ -1381,8 +1391,8 @@ function SiteHeader({ data, activeItem = null }: SectionProps) {
       {/* The navigation row. Hidden until the stylesheet asks for it,
           which it does on a page whose header is a band of its own
           rather than writing over a photograph. */}
-      <div className="nb-head-row2 hidden h-[87px] items-center gap-x-10 border-t border-[var(--nb-head-line)] px-4 nb-measure @2xl/page:px-10">
-        <nav className="flex items-center gap-x-10">{menuLinks}</nav>
+      <div className="nb-head-row2 hidden h-[87px] items-center border-t border-[var(--nb-head-line)] px-4 nb-measure @2xl/page:px-10">
+        <nav className="flex items-center gap-x-7">{menuLinks}</nav>
         {str(data.ctaLabel) && (
           <span className="ml-auto shrink-0">
             <ActionButton

@@ -157,6 +157,7 @@ export function defaultGlobal(kind: GlobalKind): PageSectionData {
   section.data = {
     ...section.data,
     logo: { url: "/seed/brand/logo.png", alt: "Nickel Bros" },
+    logoLight: { url: "/seed/brand/logo-light.png", alt: "Nickel Bros" },
     /* The two sides say different things about themselves in the band:
        the drawing writes one over the industrial home page and the
        other above the listings. */

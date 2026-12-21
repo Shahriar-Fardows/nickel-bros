@@ -256,6 +256,10 @@ export function defaultGlobal(kind: GlobalKind): PageSectionData {
       { label: "News", kind: "link", href: "/news" },
       { label: "Contact Us", kind: "link", href: "/contact-us" },
     ],
+    /* Which half of the business this header belongs to. The switch
+       fills that half, so somebody can see where they are standing
+       rather than only where they can go. */
+    side: residential ? "residential" : "industrial",
     switchIndustrial: "Industrial",
     switchIndustrialHref: "/industrial",
     switchResidential: "Residential",

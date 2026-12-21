@@ -1346,28 +1346,37 @@ function SiteHeader({ data, activeItem = null }: SectionProps) {
    * toggle with an off state — it says which of two businesses you
    * are looking at, and the other one is still a real place to go.
    */
+  /*
+   * Amber marks the half you are reading, not a fixed one. A switch
+   * that looks the same on both sides is a switch that looks broken:
+   * you press Residential, the page changes under you, and the thing
+   * you pressed still says you are somewhere else. Industrial where
+   * the header does not say, which is what it was before.
+   */
+  const onResidential = str(data.side) === "residential";
+  const switchHalf =
+    "flex items-center px-[15px] text-[13px] font-medium capitalize @7xl/page:px-5 @7xl/page:text-base";
+  /* Dark either way: the unfilled half is white on the dark band, and
+     the band itself is white under the other one. */
+  const half = (on: boolean) => ({
+    background: on ? AMBER : "var(--nb-head-chip)",
+    color: "#171813",
+  });
+
   const sideSwitch = (str(data.switchIndustrial) ||
     str(data.switchResidential)) && (
     <span className="inline-flex h-9 shrink-0 overflow-hidden rounded-full border border-[var(--nb-head-line)] @7xl/page:h-[44px]">
       <SiteLink
         href={str(data.switchIndustrialHref)}
-        className="flex items-center px-[15px] text-[13px] font-medium capitalize @7xl/page:px-5 @7xl/page:text-base"
-        style={{
-          background: AMBER,
-          color: "#171813",
-        }}
+        className={switchHalf}
+        style={half(!onResidential)}
       >
         {str(data.switchIndustrial) || "Industrial"}
       </SiteLink>
       <SiteLink
         href={str(data.switchResidentialHref)}
-        className="flex items-center px-[15px] text-[13px] font-medium capitalize @7xl/page:px-5 @7xl/page:text-base"
-        style={{
-          background: "var(--nb-head-chip)",
-          /* Dark either way: the chip is white on the dark band and the
-             band itself is white under the other one. */
-          color: "#171813",
-        }}
+        className={switchHalf}
+        style={half(onResidential)}
       >
         {str(data.switchResidential) || "Residential"}
       </SiteLink>

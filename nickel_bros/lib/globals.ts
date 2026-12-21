@@ -184,7 +184,7 @@ export function defaultGlobal(kind: GlobalKind): PageSectionData {
             ],
           },
           {
-            label: "Moving Stories",
+            label: "Moving Legacies",
             kind: "dropdown",
             links: [
               { label: "Recent Moves", href: "/residential/moving-stories" },

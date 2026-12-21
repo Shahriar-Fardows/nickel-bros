@@ -1193,6 +1193,19 @@ const CTA_BANNER: SectionDef = {
     },
     { name: "buttonLink", label: "Link to", kind: "page", group: "Button" },
     {
+      name: "secondButtonLabel",
+      label: "Second button label",
+      kind: "text",
+      group: "Second button",
+      help: "Optional. Drawn as an outline beside the first.",
+    },
+    {
+      name: "secondButtonLink",
+      label: "Link to",
+      kind: "page",
+      group: "Second button",
+    },
+    {
       name: "background",
       label: "Background",
       kind: "select",
@@ -1200,7 +1213,7 @@ const CTA_BANNER: SectionDef = {
       display: "segmented",
       options: [
         { value: "amber", label: "Yellow", swatch: "#ffaf00" },
-        { value: "ink", label: "Dark", swatch: "#141b2d" },
+        { value: "ink", label: "Dark", swatch: "#171813" },
       ],
     },
   ],
@@ -2287,11 +2300,41 @@ const HERO_GATEWAY: SectionDef = {
       help: "Darkens the photo so the headline stays readable.",
     },
     {
+      name: "eyebrow",
+      label: "Eyebrow",
+      kind: "text",
+      group: "Content",
+      maxLength: 40,
+      placeholder: "RESIDENTIAL DIVISION",
+      help: "Set in amber after a short rule. Leave empty for none.",
+    },
+    {
       name: "heading",
       label: "Heading",
       kind: "textarea",
       group: "Content",
       maxLength: 90,
+      help: "A new line in the box is a new line on the page.",
+    },
+    {
+      name: "headingSize",
+      label: "Heading size",
+      kind: "select",
+      group: "Content",
+      display: "segmented",
+      options: [
+        { value: "large", label: "Large" },
+        { value: "medium", label: "Medium" },
+      ],
+      help: "Large is the front door; Medium is a division's own page.",
+    },
+    {
+      name: "body",
+      label: "Line beside the buttons",
+      kind: "textarea",
+      group: "Content",
+      maxLength: 120,
+      help: "A short sentence under a rule, with the buttons beside it. Leave empty and the buttons stand alone.",
     },
     {
       name: "links",
@@ -2611,6 +2654,18 @@ const PHOTO_ROW: SectionDef = {
       help: "The row scrolls either way; the arrows say so.",
     },
     {
+      name: "layout",
+      label: "Layout",
+      kind: "select",
+      group: "Style",
+      display: "segmented",
+      options: [
+        { value: "edge", label: "Edge to edge" },
+        { value: "framed", label: "Framed" },
+      ],
+      help: "Edge to edge runs the photographs into the sides of the page. Framed starts them at the page margin, with more air between.",
+    },
+    {
       name: "background",
       label: "Background",
       kind: "select",
@@ -2782,6 +2837,366 @@ const NEWSLETTER: SectionDef = {
   ],
 };
 
+/**
+ * The Residential home page's own sections.
+ *
+ * Each is here because the drawing has a layout nothing above draws: story
+ * cards beside a heading, a search bar over a map, photo cards that each open
+ * a service, and a story told in numbered steps over a rail of photographs.
+ */
+const NEWS_RAIL: SectionDef = {
+  type: "news_rail",
+  label: "News rail",
+  description: "A heading beside large story cards, moved with arrows.",
+  scope: "template",
+  category: "Cards & lists",
+  thumb: "carousel",
+  fields: [
+    {
+      name: "eyebrow",
+      label: "Eyebrow",
+      kind: "text",
+      group: "Content",
+      placeholder: "IN THE NEWS",
+    },
+    {
+      name: "heading",
+      label: "Heading",
+      kind: "textarea",
+      group: "Content",
+      maxLength: 60,
+    },
+    {
+      name: "items",
+      label: "Stories",
+      kind: "repeater",
+      group: "Stories",
+      maxItems: 12,
+      itemNoun: "story",
+      itemTitleField: "title",
+      itemFields: [
+        { name: "image", label: "Photo", kind: "image", group: "Story" },
+        {
+          name: "title",
+          label: "Headline",
+          kind: "text",
+          group: "Story",
+          maxLength: 90,
+        },
+        {
+          name: "linkLabel",
+          label: "Link text",
+          kind: "text",
+          group: "Story",
+          maxLength: 24,
+          placeholder: "Read More",
+        },
+        { name: "action", label: "Links to", kind: "link", group: "Story" },
+      ],
+    },
+  ],
+};
+
+const HOMES_FINDER: SectionDef = {
+  type: "homes_finder",
+  label: "Find a home",
+  description:
+    "A search bar over a map of where homes are, and the moves worth showing beneath it.",
+  scope: "template",
+  category: "Cards & lists",
+  thumb: "search",
+  fields: [
+    {
+      name: "eyebrow",
+      label: "Eyebrow",
+      kind: "text",
+      group: "Content",
+      placeholder: "AVAILABLE HOMES",
+    },
+    {
+      name: "heading",
+      label: "Heading",
+      kind: "textarea",
+      group: "Content",
+      maxLength: 70,
+    },
+    {
+      name: "subheading",
+      label: "Line under it",
+      kind: "textarea",
+      group: "Content",
+      maxLength: 140,
+    },
+    {
+      name: "keywordLabel",
+      label: "Keyword box label",
+      kind: "text",
+      group: "Search bar",
+      maxLength: 32,
+      placeholder: "Type keyword",
+    },
+    {
+      name: "filters",
+      label: "Filters",
+      kind: "chips",
+      group: "Search bar",
+      help: "Click to turn one on or off.",
+      options: [
+        { value: "region", label: "Region" },
+        { value: "price", label: "Price" },
+        { value: "bedrooms", label: "Bedrooms" },
+        { value: "advanced", label: "Advanced filter" },
+      ],
+    },
+    {
+      name: "searchLabel",
+      label: "Button label",
+      kind: "text",
+      group: "Search bar",
+      maxLength: 24,
+      placeholder: "Search",
+    },
+    {
+      name: "searchAction",
+      label: "Search opens",
+      kind: "link",
+      group: "Search bar",
+    },
+    {
+      name: "mapImage",
+      label: "Map picture",
+      kind: "image",
+      group: "Map",
+      help: "A picture of the map, cropped to fill the band.",
+    },
+    {
+      name: "mapCaption",
+      label: "Caption on the map",
+      kind: "text",
+      group: "Map",
+      maxLength: 80,
+    },
+    {
+      name: "clusters",
+      label: "Home counts on the map",
+      kind: "repeater",
+      group: "Map",
+      maxItems: 8,
+      itemNoun: "count",
+      itemTitleField: "count",
+      expand: "inline",
+      itemFields: [
+        { name: "count", label: "Homes", kind: "text", maxLength: 4 },
+        {
+          name: "x",
+          label: "Across",
+          kind: "slider",
+          min: 0,
+          max: 100,
+          step: 1,
+          unit: "%",
+        },
+        {
+          name: "y",
+          label: "Down",
+          kind: "slider",
+          min: 0,
+          max: 100,
+          step: 1,
+          unit: "%",
+        },
+      ],
+    },
+    {
+      name: "featuredLabel",
+      label: "Label above the moves",
+      kind: "text",
+      group: "Featured moves",
+      maxLength: 40,
+      placeholder: "FEATURED MOVES",
+    },
+    {
+      name: "featured",
+      label: "Moves",
+      kind: "repeater",
+      group: "Featured moves",
+      maxItems: 3,
+      itemNoun: "move",
+      itemTitleField: "title",
+      itemFields: [
+        { name: "image", label: "Photo", kind: "image", group: "Move" },
+        {
+          name: "title",
+          label: "Title",
+          kind: "text",
+          group: "Move",
+          maxLength: 60,
+        },
+        {
+          name: "linkLabel",
+          label: "Link text",
+          kind: "text",
+          group: "Move",
+          maxLength: 24,
+          placeholder: "Learn more",
+        },
+        { name: "action", label: "Links to", kind: "link", group: "Move" },
+      ],
+    },
+  ],
+};
+
+const SERVICE_CARDS: SectionDef = {
+  type: "service_cards",
+  label: "Service cards",
+  description: "Photo cards in two columns, each one a way into a service.",
+  scope: "template",
+  category: "Cards & lists",
+  thumb: "grid",
+  fields: [
+    {
+      name: "eyebrow",
+      label: "Eyebrow",
+      kind: "text",
+      group: "Content",
+      placeholder: "WHAT WE DO",
+    },
+    {
+      name: "heading",
+      label: "Heading",
+      kind: "textarea",
+      group: "Content",
+      maxLength: 70,
+    },
+    {
+      name: "subheading",
+      label: "Line under it",
+      kind: "textarea",
+      group: "Content",
+      maxLength: 140,
+    },
+    {
+      name: "cards",
+      label: "Cards",
+      kind: "repeater",
+      group: "Cards",
+      maxItems: 8,
+      itemNoun: "card",
+      itemTitleField: "title",
+      itemFields: [
+        { name: "image", label: "Photo", kind: "image", group: "Card" },
+        {
+          name: "title",
+          label: "Title",
+          kind: "text",
+          group: "Card",
+          maxLength: 60,
+        },
+        {
+          name: "body",
+          label: "Description",
+          kind: "textarea",
+          group: "Card",
+          maxLength: 160,
+        },
+        {
+          name: "linkLabel",
+          label: "Link text",
+          kind: "text",
+          group: "Card",
+          maxLength: 24,
+          placeholder: "Learn more",
+        },
+        { name: "action", label: "Links to", kind: "link", group: "Card" },
+      ],
+    },
+  ],
+};
+
+const LEGACY_CAROUSEL: SectionDef = {
+  type: "legacy_carousel",
+  label: "Legacy carousel",
+  description:
+    "A story in numbered steps on a timeline, with a rail of photographs that moves with it.",
+  scope: "template",
+  category: "Cards & lists",
+  thumb: "timeline",
+  fields: [
+    {
+      name: "eyebrow",
+      label: "Eyebrow",
+      kind: "text",
+      group: "Content",
+      placeholder: "FEATURED MOVE",
+    },
+    {
+      name: "heading",
+      label: "Heading",
+      kind: "textarea",
+      group: "Content",
+      maxLength: 60,
+    },
+    {
+      name: "buttonLabel",
+      label: "Button label",
+      kind: "text",
+      group: "Content",
+      maxLength: 32,
+    },
+    {
+      name: "buttonAction",
+      label: "Button action",
+      kind: "link",
+      group: "Content",
+    },
+    {
+      name: "items",
+      label: "Steps",
+      kind: "repeater",
+      group: "Steps",
+      maxItems: 12,
+      itemNoun: "step",
+      itemTitleField: "title",
+      itemFields: [
+        {
+          name: "image",
+          label: "Photo",
+          kind: "image",
+          group: "Step",
+          help: "Shown in the rail below when this step is the one in view.",
+        },
+        {
+          name: "title",
+          label: "Title",
+          kind: "text",
+          group: "Step",
+          maxLength: 70,
+        },
+        {
+          name: "body",
+          label: "Story",
+          kind: "textarea",
+          group: "Step",
+          maxLength: 200,
+        },
+        {
+          name: "tags",
+          label: "Tags",
+          kind: "repeater",
+          group: "Step",
+          maxItems: 4,
+          itemNoun: "tag",
+          itemTitleField: "label",
+          expand: "inline",
+          itemFields: [
+            { name: "label", label: "Tag", kind: "text", maxLength: 32 },
+          ],
+        },
+      ],
+    },
+  ],
+};
+
 export const SECTION_LIBRARY: SectionDef[] = [
   HERO,
   HERO_GATEWAY,
@@ -2807,6 +3222,10 @@ export const SECTION_LIBRARY: SectionDef[] = [
   PHOTO_ROW,
   FAQ_ACCORDION,
   NEWSLETTER,
+  NEWS_RAIL,
+  HOMES_FINDER,
+  SERVICE_CARDS,
+  LEGACY_CAROUSEL,
 
   /* Placed by the kind of page, not offered in the Add section library. */
   LISTINGS_SEARCH,
@@ -2987,6 +3406,60 @@ const SAMPLES: Record<string, Record<string, unknown>> = {
     placeholder: "Email address",
     buttonLabel: "Subscribe",
     background: "amber",
+  },
+  news_rail: {
+    eyebrow: "IN THE NEWS",
+    heading: "Replace this with the heading for this section",
+    items: [
+      { title: "A headline for the story", linkLabel: "Read More", action: { mode: "page" } },
+      { title: "Another story worth reading", linkLabel: "Read More", action: { mode: "page" } },
+    ],
+  },
+  homes_finder: {
+    eyebrow: "AVAILABLE HOMES",
+    heading: "Replace this with the heading for this section",
+    subheading: "One line on what a visitor can do here.",
+    keywordLabel: "Type keyword",
+    filters: ["region", "price", "bedrooms", "advanced"],
+    searchLabel: "Search",
+    searchAction: { mode: "page" },
+    mapCaption: "Where the homes are",
+    clusters: [
+      { count: "12", x: 22, y: 42 },
+      { count: "7", x: 60, y: 60 },
+    ],
+    featuredLabel: "FEATURED MOVES",
+    featured: [
+      { title: "A move worth showing", linkLabel: "Learn more", action: { mode: "page" } },
+      { title: "Another move", linkLabel: "Learn more", action: { mode: "page" } },
+      { title: "And one more", linkLabel: "Learn more", action: { mode: "page" } },
+    ],
+  },
+  service_cards: {
+    eyebrow: "WHAT WE DO",
+    heading: "Replace this with the heading for this section",
+    subheading: "One line on what the cards below are.",
+    cards: [
+      { title: "First service", body: "A sentence on what this one is.", linkLabel: "Learn more", action: { mode: "page" } },
+      { title: "Second service", body: "A sentence on what this one is.", linkLabel: "Learn more", action: { mode: "page" } },
+      { title: "Third service", body: "A sentence on what this one is.", linkLabel: "Learn more", action: { mode: "page" } },
+      { title: "Fourth service", body: "A sentence on what this one is.", linkLabel: "Learn more", action: { mode: "page" } },
+    ],
+  },
+  legacy_carousel: {
+    eyebrow: "FEATURED MOVE",
+    heading: "Replace this with the heading for this story",
+    buttonLabel: "See the stories",
+    buttonAction: { mode: "page" },
+    items: [
+      {
+        title: "What happened first",
+        body: "A sentence or two on this step.",
+        tags: [{ label: "A tag" }, { label: "Another" }],
+      },
+      { title: "What happened next", body: "A sentence or two on this step.", tags: [] },
+      { title: "And after that", body: "A sentence or two on this step.", tags: [] },
+    ],
   },
   hero: {
     eyebrow: "CAPABILITIES",

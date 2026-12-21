@@ -110,10 +110,12 @@ function Pill({
   label,
   action,
   tone = "amber",
+  className = "",
 }: {
   label: string;
   action?: LinkValue;
   tone?: "amber" | "ink" | "outline" | "outlineDark";
+  className?: string;
 }) {
   if (!label) return null;
 
@@ -131,7 +133,7 @@ function Pill({
       /* 56 tall, 24 of side padding, 16 between label and mark, 16px
          label — the drawing's numbers, once the page is wide enough to
          hold them. */
-      className={`inline-flex items-center gap-2.5 rounded-full px-5 py-3 text-sm font-medium @2xl/page:h-14 @2xl/page:gap-4 @2xl/page:px-6 @2xl/page:py-0 @2xl/page:text-base ${skin}`}
+      className={`inline-flex items-center gap-2.5 rounded-full px-5 py-3 text-sm font-medium @2xl/page:h-14 @2xl/page:gap-4 @2xl/page:px-6 @2xl/page:py-0 @2xl/page:text-base ${skin} ${className}`}
     >
       <span>{label}</span>
       {action?.mode === "file" ? (
@@ -747,7 +749,7 @@ function LogoStrip({ data, activeItem = null }: SectionProps) {
       className={`nb-logo-even nb-logo-band px-4 nb-measure @2xl/page:px-10 ${
         above
           ? "py-8 text-center @2xl/page:py-10"
-          : "flex flex-wrap items-center gap-x-10 gap-y-5 py-4 @2xl/page:gap-x-[69px] @2xl/page:py-[3px]"
+          : "flex flex-wrap items-center gap-x-10 gap-y-5 py-8 @2xl/page:gap-x-[69px] @2xl/page:py-[3px]"
       }`}
       /* The band goes out as a variable so the narrow page can hold it
          down: a 120px logo on a phone is a logo per screenful. */
@@ -762,7 +764,7 @@ function LogoStrip({ data, activeItem = null }: SectionProps) {
         className={
           above
             ? "mb-5"
-            : "shrink-0 border-r pr-10 @2xl/page:w-[184px] @2xl/page:pr-0"
+            : "mb-5 w-full shrink-0 border-r-0 pr-0 @2xl/page:mb-0 @2xl/page:w-[184px] @2xl/page:border-r @2xl/page:pr-0"
         }
         style={above ? undefined : { borderColor: hairline }}
       >
@@ -798,7 +800,7 @@ function LogoStrip({ data, activeItem = null }: SectionProps) {
           <div
             className={`flex items-center gap-x-7 gap-y-4 ${
               above
-                ? "flex-wrap justify-center @2xl/page:gap-x-20"
+                ? "flex-wrap justify-center gap-x-[34px] @2xl/page:gap-x-20"
                 : "justify-start @2xl/page:gap-x-[50px]"
             } ${marquee ? "nb-marquee" : ""}`}
           >
@@ -3021,12 +3023,24 @@ function StoryTimeline({ data, activeItem = null }: SectionProps) {
 function DuoPanels({ data, activeItem = null }: SectionProps) {
   const panels = rows(data.panels);
   const tall = str(data.height) !== "short";
+  const root = React.useRef<HTMLElement | null>(null);
+
+  /*
+   * On a phone there is no hover, so there is no second state to reach
+   * and nothing to reach it with. The drawing stops pretending: both
+   * halves are laid out at once, the photograph with the name on it and
+   * the amber block under it with what that side actually does. One
+   * panel is then a photograph and a card, stacked, and the two panels
+   * stack in turn.
+   */
+  const narrow = useNarrow(root, 672);
 
   return (
     /* Clipped, because on the site these arrive from their own sides and
        a panel that is briefly off the edge would otherwise give the whole
        page a horizontal scrollbar. */
     <section
+      ref={root}
       data-nb="duo"
       className={`grid overflow-hidden ${
         panels.length > 2
@@ -3041,6 +3055,63 @@ function DuoPanels({ data, activeItem = null }: SectionProps) {
         const hotHeading = str(row.hoverHeading);
         const hotBody = str(row.hoverBody);
         const label = str(row.buttonLabel);
+
+        if (narrow) {
+          return (
+            <div
+              key={index}
+              data-nb="panel"
+              className={itemOutline(index, activeItem)}
+            >
+              <div className="relative h-[311px] overflow-hidden">
+                {photo?.url ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={fileUrl(photo.url)}
+                    alt={photo.alt ?? ""}
+                    className="absolute inset-0 h-full w-full object-cover"
+                  />
+                ) : (
+                  <div className="absolute inset-0 bg-white/[0.06]" />
+                )}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+
+                <div className="absolute inset-x-4 bottom-[22px]">
+                  <Display className="t-h2 font-medium text-white">
+                    {str(row.title) || "Panel title"}
+                  </Display>
+                  {body && (
+                    <p className="mt-1 text-[20px] leading-[32px] text-white">
+                      {body}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {(hotHeading || hotBody || label) && (
+                <div
+                  className="px-4 py-9 text-[#171813]"
+                  style={{ background: AMBER }}
+                >
+                  {hotHeading && (
+                    <p className="text-[22px] font-medium leading-[32px]">
+                      {hotHeading}
+                    </p>
+                  )}
+                  {hotBody && <p className="mt-4 t-body">{hotBody}</p>}
+                  {label && (
+                    <Pill
+                      label={label}
+                      action={link(row.action)}
+                      tone="ink"
+                      className="mt-4 h-[50px] w-full justify-center py-0"
+                    />
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        }
 
         return (
           <div
@@ -3225,9 +3296,8 @@ function Testimonials({ data, activeItem = null }: SectionProps) {
                   e.stopPropagation();
                   setPicked(index);
                 }}
-                className="h-1.5 cursor-pointer rounded-full transition-all"
+                className="h-1 w-7 cursor-pointer rounded-full transition-colors"
                 style={{
-                  width: index === currentIndex ? 32 : 22,
                   background:
                     index === currentIndex
                       ? AMBER
@@ -3266,7 +3336,7 @@ function PhotoRow({ data, activeItem = null }: SectionProps) {
            row is wider than the page it falls back to starting on the
            left, which is the drawing, and the overflow stays reachable
            rather than hiding off the near edge. */
-        className="nb-rail flex justify-end-safe gap-2 overflow-x-auto"
+        className="nb-rail flex justify-end-safe gap-[15px] overflow-x-auto @2xl/page:gap-2"
       >
         {photos.map((row, index) => {
           const photo = ref(row.image);
@@ -3288,8 +3358,10 @@ function PhotoRow({ data, activeItem = null }: SectionProps) {
                * row always begins at the left edge and always has
                * somewhere to travel when an arrow is pressed.
                */
-              className={`relative h-[220px] shrink-0 @2xl/page:h-[340px] @5xl/page:h-[440px] @7xl/page:h-[543px] ${
-                index === 0 ? "aspect-[1080/543]" : "aspect-[801/543]"
+              className={`relative h-[298px] shrink-0 @2xl/page:h-[340px] @5xl/page:h-[440px] @7xl/page:h-[543px] ${
+                index === 0
+                  ? "aspect-[340/298] @2xl/page:aspect-[1080/543]"
+                  : "aspect-[252/298] @2xl/page:aspect-[801/543]"
               } ${itemOutline(index, activeItem)}`}
             >
               {photo?.url ? (
@@ -3409,7 +3481,7 @@ function FaqAccordion({ data, activeItem = null }: SectionProps) {
                     return next;
                   });
                 }}
-                className={`flex w-full items-center justify-between gap-6 py-[27px] text-left ${
+                className={`flex w-full items-center justify-between gap-6 py-4 text-left @2xl/page:py-[27px] ${
                   answer ? "cursor-pointer" : "cursor-default"
                 }`}
               >

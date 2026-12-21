@@ -464,8 +464,8 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   letter-spacing: -0.02em;
 }
 .t-h4 {
-  font-size: 17px;
-  line-height: 1.4;
+  font-size: 18px;
+  line-height: 26px;
 }
 /* A year on the timeline. The drawing sets it at 32 on both the phone
    and the measure — it is the card's loudest mark either way — and only
@@ -493,12 +493,12 @@ input[type="date"]::-webkit-calendar-picker-indicator {
    one logo per screenful. 1.4 is the widest logo in the drawing measured
    against its band. */
 .nb-logo {
-  height: min(var(--nb-band, 80px), 64px);
+  height: min(var(--nb-band, 80px), 68px);
 }
 
 .nb-logo-img {
-  max-height: min(var(--nb-band, 80px), 64px);
-  max-width: calc(min(var(--nb-band, 80px), 64px) * 1.4);
+  max-height: min(var(--nb-band, 80px), 68px);
+  max-width: calc(min(var(--nb-band, 80px), 68px) * 1.4);
 }
 
 @container page (min-width: 672px) {
@@ -570,7 +570,11 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 }
 
 .nb-logo-even {
-  --nb-cap: min(36px, var(--nb-band, 80px));
+  --nb-cap: min(68px, var(--nb-band, 80px));
+  /* The box a logo sits in, against its height. On the phone the
+     drawing fits three across a 358 measure, which is 1.4; at the
+     measure there is room for the widest shape in the file. */
+  --nb-ratio: 1.4;
 }
 
 /* The rule between two logos: 56 tall, centred in the band and centred in
@@ -593,7 +597,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 }
 
 .nb-logo-even .nb-logo-img {
-  width: calc(var(--nb-cap) * 2.5);
+  width: calc(var(--nb-cap) * var(--nb-ratio, 2.5));
   height: var(--nb-cap);
   max-width: none;
   max-height: none;
@@ -604,13 +608,14 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 @container page (min-width: 672px) {
   .nb-logo-even {
     --nb-cap: min(48px, var(--nb-band, 80px));
+    --nb-ratio: 2.5;
   }
 }
 
 .t-tag {
-  font-size: 12px;
+  font-size: 16px;
   line-height: 1;
-  letter-spacing: 0.17em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 

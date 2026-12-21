@@ -351,28 +351,23 @@ function Collapse({
   open: boolean;
   children: React.ReactNode;
 }) {
-  const inner = React.useRef<HTMLDivElement | null>(null);
-  const [height, setHeight] = React.useState<number | null>(null);
-
-  React.useEffect(() => {
-    const el = inner.current;
-    if (!el) return;
-
-    const measure = () => setHeight(el.scrollHeight);
-    measure();
-
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [children]);
-
+  /*
+   * A row of the grid, from none of it to all of it.
+   *
+   * It used to measure its contents and animate to that many pixels,
+   * which went wrong in the story rail: the measured height ended up
+   * at nothing, the text spilled out of a box that thought it was
+   * empty, and the section clipped it in mid-sentence. A grid row
+   * needs no measuring — 0fr to 1fr is the whole of the content
+   * either way, so nothing can disagree about how tall that is.
+   */
   return (
     <div
-      className="overflow-hidden transition-[height] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
-      style={{ height: open ? (height ?? "auto") : 0 }}
+      className="grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+      style={{ gridTemplateRows: open ? "1fr" : "0fr" }}
       aria-hidden={!open}
     >
-      <div ref={inner}>{children}</div>
+      <div className="overflow-hidden">{children}</div>
     </div>
   );
 }
@@ -3082,7 +3077,7 @@ function StoryTimeline({ data, activeItem = null }: SectionProps) {
 
   return (
     <section
-      className="overflow-hidden pb-9 pt-10 @2xl/page:pb-[25px] @2xl/page:pt-[50px]"
+      className="overflow-x-clip pb-9 pt-10 @2xl/page:pb-[25px] @2xl/page:pt-[50px]"
       style={{ background: light ? lightGround(data.background) : INK }}
       data-nb="timeline"
     >
@@ -3127,7 +3122,7 @@ function StoryTimeline({ data, activeItem = null }: SectionProps) {
             ref={railRef}
             onScroll={rail.onScroll}
             data-nb="rail"
-            className="nb-rail mt-5 flex gap-[30px] overflow-x-auto px-4 nb-measure @2xl/page:mt-9 @2xl/page:gap-6 @2xl/page:px-10 @7xl/page:mt-[50px] @7xl/page:gap-[25px]"
+            className="nb-rail mt-5 flex items-start gap-[30px] overflow-x-auto px-4 nb-measure @2xl/page:mt-9 @2xl/page:gap-6 @2xl/page:px-10 @7xl/page:mt-[50px] @7xl/page:gap-[25px]"
           >
             {milestones.map((row, index) => {
               const photo = ref(row.image);

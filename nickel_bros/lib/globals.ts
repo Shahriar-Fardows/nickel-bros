@@ -157,7 +157,12 @@ export function defaultGlobal(kind: GlobalKind): PageSectionData {
   section.data = {
     ...section.data,
     logo: { url: "/seed/brand/logo.png", alt: "Nickel Bros" },
-    tagline: "Structural moving since 1956",
+    /* The two sides say different things about themselves in the band:
+       the drawing writes one over the industrial home page and the
+       other above the listings. */
+    tagline: residential
+      ? "Heavy lifting & transportation since 1956"
+      : "Structural moving since 1956",
     /*
      * The two sides carry different menus because they are selling to
      * different people: one is choosing a contractor for a port, the
@@ -166,7 +171,7 @@ export function defaultGlobal(kind: GlobalKind): PageSectionData {
     menu: residential
       ? [
           {
-            label: "Homes for Sale",
+            label: "Find Your Home",
             kind: "dropdown",
             links: [
               { label: "Browse Homes", href: "/residential/homes-for-sale" },
@@ -183,14 +188,7 @@ export function defaultGlobal(kind: GlobalKind): PageSectionData {
               { label: "Consulting & Engineering", href: "/residential/consulting-and-engineering" },
             ],
           },
-          {
-            label: "Moving Stories",
-            kind: "dropdown",
-            links: [
-              { label: "Recent Moves", href: "/residential/moving-stories" },
-              { label: "Heritage Projects", href: "/residential/heritage-projects" },
-            ],
-          },
+          { label: "Moving Legacies", kind: "link", href: "/residential/moving-stories" },
           {
             label: "Developer",
             kind: "dropdown",
@@ -199,7 +197,6 @@ export function defaultGlobal(kind: GlobalKind): PageSectionData {
               { label: "Sell Us a Home", href: "/residential/sell-us-a-home" },
             ],
           },
-          { label: "News", kind: "link", href: "/news" },
         ]
       : [
           {
@@ -214,7 +211,27 @@ export function defaultGlobal(kind: GlobalKind): PageSectionData {
           { label: "News", kind: "link", href: "/news" },
           { label: "Contact Us", kind: "link", href: "/contact-us" },
         ],
-    topLinks: [],
+    /*
+     * The company's own row, which the drawing keeps above the
+     * navigation rather than beside it: who we are, what is new, how to
+     * reach us. On a page that opens with a photograph it joins the one
+     * row written over it; on a page that opens with content it is the
+     * first of the band's two rows.
+     */
+    topLinks: residential
+      ? [
+          {
+            label: "About Us",
+            kind: "dropdown",
+            links: [
+              { label: "Our Story", href: "/about-us" },
+              { label: "Careers", href: "/careers" },
+            ],
+          },
+          { label: "News", kind: "link", href: "/news" },
+          { label: "Contact Us", kind: "link", href: "/contact-us" },
+        ]
+      : [],
     switchIndustrial: "Industrial",
     switchIndustrialHref: "/industrial",
     switchResidential: "Residential",

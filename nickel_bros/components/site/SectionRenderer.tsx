@@ -1192,34 +1192,49 @@ function SiteHeader({ data, activeItem = null }: SectionProps) {
     };
   }, [open]);
 
+  /*
+   * The two groups the drawing keeps apart. On a page that opens with a
+   * photograph they share one row written over it; on a page that opens
+   * with content the header is a white band of two rows, the small
+   * links above and the navigation proper below, and then they are the
+   * two rows. Which of the two a page gets is decided by the shell —
+   * .nb-header-over against .nb-header-stick — so both are written here
+   * and the stylesheet shows the pair that belongs.
+   */
+  const menuLinks = menu.map((item, index) => (
+    <span
+      key={index}
+      className={`inline-flex items-center gap-0.5 whitespace-nowrap text-[15px] font-medium capitalize text-[var(--nb-head-ink)] @7xl/page:text-base ${itemOutline(
+        index,
+        activeItem,
+      )}`}
+    >
+      {str(item.label) || "Menu item"}
+      {str(item.kind) !== "link" && (
+        <ChevronDown
+          className="h-4 w-4 opacity-70 @7xl/page:h-[18px] @7xl/page:w-[18px]"
+          aria-hidden
+        />
+      )}
+    </span>
+  ));
+
+  const smallLinks = topLinks.map((item, index) => (
+    <span
+      key={`top-${index}`}
+      className="nb-head-small inline-flex items-center gap-0.5 whitespace-nowrap text-[13px] font-medium text-[var(--nb-head-ink)] opacity-60"
+    >
+      {str(item.label) || "Link"}
+      {str(item.kind) !== "link" && (
+        <ChevronDown className="h-4 w-4 opacity-70" aria-hidden />
+      )}
+    </span>
+  ));
+
   const links = (
     <>
-      {menu.map((item, index) => (
-        <span
-          key={index}
-          className={`inline-flex items-center gap-0.5 text-[15px] font-medium capitalize text-white @7xl/page:text-base ${itemOutline(
-            index,
-            activeItem,
-          )}`}
-        >
-          {str(item.label) || "Menu item"}
-          {str(item.kind) !== "link" && (
-            <ChevronDown
-              className="h-4 w-4 text-white/70 @7xl/page:h-[18px] @7xl/page:w-[18px]"
-              aria-hidden
-            />
-          )}
-        </span>
-      ))}
-
-      {topLinks.map((item, index) => (
-        <span
-          key={`top-${index}`}
-          className="text-[13px] font-medium text-white/60"
-        >
-          {str(item.label) || "Link"}
-        </span>
-      ))}
+      {menuLinks}
+      {smallLinks}
     </>
   );
 
@@ -1230,12 +1245,12 @@ function SiteHeader({ data, activeItem = null }: SectionProps) {
    */
   const sideSwitch = (str(data.switchIndustrial) ||
     str(data.switchResidential)) && (
-    <span className="inline-flex h-9 shrink-0 overflow-hidden rounded-full border border-[#ffffff66] @7xl/page:h-[46px]">
+    <span className="inline-flex h-9 shrink-0 overflow-hidden rounded-full border border-[var(--nb-head-line)] @7xl/page:h-[46px]">
       <span
         className="flex items-center px-[15px] text-[13px] font-medium capitalize @7xl/page:px-5 @7xl/page:text-base"
         style={{
           background: residential ? "transparent" : AMBER,
-          color: residential ? "#ffffff" : "#171813",
+          color: residential ? "var(--nb-head-ink)" : "#171813",
         }}
       >
         {str(data.switchIndustrial) || "Industrial"}
@@ -1243,7 +1258,7 @@ function SiteHeader({ data, activeItem = null }: SectionProps) {
       <span
         className="flex items-center px-[15px] text-[13px] font-medium capitalize @7xl/page:px-5 @7xl/page:text-base"
         style={{
-          background: residential ? AMBER : "#ffffff",
+          background: residential ? AMBER : "var(--nb-head-chip)",
           color: residential ? "#171813" : "#121212",
         }}
       >
@@ -1263,6 +1278,11 @@ function SiteHeader({ data, activeItem = null }: SectionProps) {
          below the band. */
       className="nb-header relative z-50 overflow-x-clip"
       data-scrolled={scrolled || open ? "true" : "false"}
+      /* Two rows only where there is something to put in the first
+         one. A header with no company links of its own keeps the
+         single row it has always had, rather than standing an empty
+         band above itself. */
+      data-rows={topLinks.length > 0 ? "two" : "one"}
     >
       <div className="flex h-[51px] items-center gap-x-7 px-4 nb-measure @2xl/page:px-10 @7xl/page:h-[70px] @7xl/page:gap-x-10">
         {/*
@@ -1297,13 +1317,20 @@ function SiteHeader({ data, activeItem = null }: SectionProps) {
             caption under the mark. It is also 358 wide, so on a narrow
             page it is the first thing to go. */}
         {str(data.tagline) && (
-          <span className="hidden t-tag font-bold text-white @3xl/page:block">
+          <span className="hidden t-tag font-bold text-[var(--nb-head-ink)] @3xl/page:block">
             {str(data.tagline)}
           </span>
         )}
 
-        <nav className="ml-auto hidden flex-wrap items-center gap-x-6 gap-y-1 @7xl/page:flex">
+        <nav className="nb-head-mixed ml-auto hidden flex-wrap items-center gap-x-6 gap-y-1 @7xl/page:flex">
           {links}
+        </nav>
+
+        {/* The same links again, alone, for the band that has a second
+            row to put the navigation in. One of the two navs is shown
+            and the other is not; see .nb-head-mixed. */}
+        <nav className="nb-head-top ml-auto hidden items-center gap-x-8">
+          {smallLinks}
         </nav>
 
         {/* In the row at every width. The drawing keeps it there on a
@@ -1312,7 +1339,7 @@ function SiteHeader({ data, activeItem = null }: SectionProps) {
         <span className="ml-auto inline-flex @7xl/page:ml-0">{sideSwitch}</span>
 
         {str(data.ctaLabel) && (
-          <span className="hidden shrink-0 @7xl/page:inline-flex">
+          <span className="nb-head-cta hidden shrink-0 @7xl/page:inline-flex">
             <ActionButton
               label={str(data.ctaLabel)}
               action={link(data.ctaAction)}
@@ -1334,21 +1361,36 @@ function SiteHeader({ data, activeItem = null }: SectionProps) {
           className="-mr-1.5 inline-flex h-10 w-10 shrink-0 cursor-pointer flex-col items-center justify-center gap-[5px] @7xl/page:hidden"
         >
           <span
-            className={`block h-[1.5px] w-[18px] bg-white transition-transform duration-300 ${
+            className={`block h-[1.5px] w-[18px] bg-[var(--nb-head-ink)] transition-transform duration-300 ${
               open ? "translate-y-[6.5px] rotate-45" : ""
             }`}
           />
           <span
-            className={`block h-[1.5px] w-[18px] bg-white transition-opacity duration-200 ${
+            className={`block h-[1.5px] w-[18px] bg-[var(--nb-head-ink)] transition-opacity duration-200 ${
               open ? "opacity-0" : ""
             }`}
           />
           <span
-            className={`block h-[1.5px] w-[18px] bg-white transition-transform duration-300 ${
+            className={`block h-[1.5px] w-[18px] bg-[var(--nb-head-ink)] transition-transform duration-300 ${
               open ? "-translate-y-[6.5px] -rotate-45" : ""
             }`}
           />
         </button>
+      </div>
+
+      {/* The navigation row. Hidden until the stylesheet asks for it,
+          which it does on a page whose header is a band of its own
+          rather than writing over a photograph. */}
+      <div className="nb-head-row2 hidden h-[87px] items-center gap-x-10 border-t border-[var(--nb-head-line)] px-4 nb-measure @2xl/page:px-10">
+        <nav className="flex items-center gap-x-10">{menuLinks}</nav>
+        {str(data.ctaLabel) && (
+          <span className="ml-auto shrink-0">
+            <ActionButton
+              label={str(data.ctaLabel)}
+              action={link(data.ctaAction)}
+            />
+          </span>
+        )}
       </div>
 
       <div

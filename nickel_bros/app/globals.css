@@ -719,8 +719,62 @@ input[type="date"]::-webkit-calendar-picker-indicator {
  * is written over whatever happens to be going by.
  */
 .nb-header {
+  --nb-head-ink: #ffffff;
+  --nb-head-line: #ffffff66;
+  --nb-head-chip: #ffffff;
   background: #0f1115;
   transition: background 300ms ease;
+}
+
+/*
+ * Two headers, one component.
+ *
+ * A page that opens with a photograph wears the header over it: one
+ * row, white writing, no ground of its own until the picture has gone
+ * by. A page that opens with content — the listings page is the one the
+ * drawing shows — gets a white band instead, and the band has room for
+ * two rows: the small links above, the navigation and the call to
+ * action below. The drawing gives those rows 72 and 85.
+ *
+ * Which pair of rows is shown is a stylesheet decision rather than a
+ * prop, because the shell already knows which of the two kinds of page
+ * this is and says so in the class it wraps the header in.
+ */
+.nb-head-row2,
+.nb-head-top {
+  display: none;
+}
+
+@container page (min-width: 1280px) {
+  .nb-header-stick .nb-header[data-rows="two"] {
+    --nb-head-ink: #171813;
+    --nb-head-line: #17181326;
+    --nb-head-chip: transparent;
+    background: #ffffff;
+    border-bottom: 1px solid #17181314;
+  }
+
+  .nb-header-stick [data-rows="two"] .nb-head-row2 {
+    display: flex;
+  }
+
+  .nb-header-stick [data-rows="two"] .nb-head-top {
+    display: flex;
+  }
+
+  /* The mixed row is for the header that has only one row to put
+     everything in. */
+  .nb-header-stick [data-rows="two"] .nb-head-mixed,
+  .nb-header-stick [data-rows="two"] .nb-head-cta {
+    display: none;
+  }
+
+  /* The small links sit on their own above, so they are read at the
+     size the drawing gives them rather than as an afterthought. */
+  .nb-header-stick [data-rows="two"] .nb-head-small {
+    font-size: 15px;
+    opacity: 1;
+  }
 }
 
 /*
@@ -910,5 +964,21 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 @media (prefers-reduced-motion: reduce) {
   .nb-quote {
     animation: none;
+  }
+}
+
+/*
+ * How far down the window the listings map has to start, which is the
+ * header's height: one row on a narrow page, two where the band has
+ * split in two. Written as a property rather than a number in the
+ * markup so the two stay together.
+ */
+[data-nb="listings"] {
+  --nb-head-h: 51px;
+}
+
+@container page (min-width: 1280px) {
+  [data-nb="listings"] {
+    --nb-head-h: 158px;
   }
 }

@@ -795,8 +795,8 @@ export default function ListingsBoard({
   );
 
   const map = showMap && (
-    <div className="relative @5xl/page:sticky @5xl/page:top-[71px] @5xl/page:h-[calc(100svh-71px)] @5xl/page:min-h-[620px]">
-      <div className="nb-site-map h-[404px] overflow-hidden rounded-lg @5xl/page:h-full @5xl/page:rounded-none">
+    <div className="relative @5xl/page:sticky @5xl/page:top-[var(--nb-head-h)] @5xl/page:h-[calc(100svh-var(--nb-head-h))] @5xl/page:min-h-[620px]">
+      <div className="nb-site-map h-[404px] overflow-hidden rounded-lg @5xl/page:h-full">
         <HouseMap
           pins={pins}
           selectedId={selectedPin}
@@ -815,11 +815,11 @@ export default function ListingsBoard({
     <section data-nb="listings" className="bg-white">
       {bar}
 
-      <div className="@5xl/page:grid @5xl/page:grid-cols-[minmax(0,530fr)_minmax(0,910fr)] @5xl/page:items-start">
-        <div className="px-4 pb-10 pt-6 nb-measure @5xl/page:px-10 @5xl/page:pb-12">
+      <div className="nb-measure @5xl/page:grid @5xl/page:grid-cols-[minmax(0,530fr)_minmax(0,910fr)] @5xl/page:items-start @5xl/page:gap-x-10 @5xl/page:px-10">
+        <div className="px-4 pb-10 pt-6 @5xl/page:px-0 @5xl/page:pb-12">
           {results}
         </div>
-        {map && <div className="px-4 pb-10 @5xl/page:px-0 @5xl/page:pb-0">{map}</div>}
+        {map && <div className="px-4 pb-10 @5xl/page:px-0 @5xl/page:pb-10">{map}</div>}
       </div>
     </section>
   );

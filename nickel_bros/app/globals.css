@@ -324,6 +324,20 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 }
 .nb-count-pin.is-selected .nb-count-pin-label { color: #141b2d; }
 
+/*
+ * On the website the weighting is the other way round from the editor:
+ * every region is amber, the one being read is dark. The pin artwork is
+ * drawn by the map engine, so the swap is made here rather than there.
+ */
+.nb-site-map .nb-count-pin path { fill: #ffaf00; }
+.nb-site-map .nb-count-pin:not(.is-selected):hover path { fill: #e39c00; }
+.nb-site-map .nb-count-pin.is-selected path { fill: #141b2d; }
+.nb-site-map .nb-count-pin-label { color: #141b2d; }
+.nb-site-map .nb-count-pin.is-selected .nb-count-pin-label { color: #ffffff; }
+/* Leaflet's own panes sit at 400-700; the legend above the map must clear
+   them without climbing over the site header. */
+.nb-site-map .leaflet-container { font: inherit; }
+
 .nb-leaflet-popup .leaflet-popup-content-wrapper { border-radius: 8px; padding: 0; overflow: hidden; }
 .nb-leaflet-popup .leaflet-popup-content { margin: 0; width: auto !important; }
 .nb-popup-head {

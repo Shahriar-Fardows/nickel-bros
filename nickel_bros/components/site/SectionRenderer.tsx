@@ -2,13 +2,14 @@
 
 import React from "react";
 import { ArrowRight, Check, ChevronDown, Download } from "lucide-react";
-import { fileUrl } from "@/lib/api";
-import { FileRef, House, Project } from "@/lib/types";
+import { api, fileUrl } from "@/lib/api";
+import { FileRef, House, Project, formatMoney } from "@/lib/types";
 import { ItemRecord } from "@/lib/itemPreview";
 import { BUSINESS_SIDES, LinkValue, PageSectionData } from "@/lib/sections";
 import { ICONS, IconValue, isUploadedIcon } from "@/lib/icons";
 import { projectsByIds, useProjects } from "@/lib/portfolio";
 import { stepRailBy } from "@/lib/motion";
+import ListingsBoard from "./ListingsBoard";
 import { useInEditor, useMotionRunning } from "./SiteContext";
 import { text as localText } from "@/lib/types";
 
@@ -2007,143 +2008,215 @@ function MapCoverage({ data, activeItem = null }: SectionProps) {
  * The Homes for Sale screen: a search bar, a column of cards, a map.
  *
  * Nothing here is page content — every card stands for a record in
- * Residential Listing. The preview draws placeholders at the real
- * proportions rather than real listings, because what the admin is judging
- * is the shape of the page and which controls it offers.
+ * Residential Listing, so the board fetches them itself rather than being
+ * handed a list. The editor sees the same board the visitor does: the shape
+ * of this page is the shape of its data, and a sketch of it would be a
+ * sketch of the wrong thing.
  */
 function ListingsSearch({ data }: SectionProps) {
-  const filters = Array.isArray(data.filters) ? (data.filters as string[]) : [];
-  const bands = rows(data.bands);
-  const showMap = data.showMap !== false;
-  const label = (key: string, fallback: string) =>
-    filters.includes(key) ? fallback : null;
-
-  const chips = [
-    label("region", "Region"),
-    label("price", "Price"),
-    label("bedrooms", "Bedrooms"),
-    label("advanced", "Advanced Filter"),
-    label("sqft", "Square footage"),
-    label("year", "Year built"),
-  ].filter(Boolean) as string[];
+  const filters = Array.isArray(data.filters)
+    ? (data.filters as string[])
+    : ["keyword", "region", "price", "bedrooms", "advanced"];
 
   return (
-    <section className="bg-white px-4 py-5 @2xl/page:px-6">
-      {(filters.includes("keyword") || chips.length > 0) && (
-        <div className="flex flex-wrap items-center gap-2">
-          {filters.includes("keyword") && (
-            <span className="min-w-[140px] flex-1 rounded-full border border-slate-200 px-3 py-1.5 text-[11px] text-slate-400">
-              Type Keyword
-            </span>
-          )}
-          {chips.map((chip) => (
-            <span
-              key={chip}
-              className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-semibold ${
-                chip === "Advanced Filter"
-                  ? "bg-[#141b2d] text-white"
-                  : "border border-slate-200 text-slate-600"
-              }`}
-            >
-              {chip}
-              <ChevronDown className="h-3 w-3" />
-            </span>
-          ))}
-        </div>
-      )}
+    <ListingsBoard
+      filters={filters}
+      sort={str(data.sort) || "newest"}
+      perPage={Number(str(data.perPage)) || 10}
+      showMap={data.showMap !== false}
+      bands={rows(data.bands).map((band) => ({
+        label: str(band.label),
+        colour: str(band.colour),
+        range: str(band.range),
+      }))}
+      showNew={data.showNew !== false}
+      showPdf={data.showPdf !== false}
+      showBulkPrint={data.showBulkPrint !== false}
+      viewLabel={str(data.viewLabel) || "View"}
+      listingPath={LISTING_PATH}
+    />
+  );
+}
 
-      <div className="mt-4 flex items-center justify-between">
-        <span className="text-xs font-bold text-slate-800">
-          Results: every home for sale
-        </span>
-        <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 px-3 py-1 text-[11px] text-slate-600">
-          Sort By: {sortLabel(str(data.sort))}
-          <ChevronDown className="h-3 w-3" />
-        </span>
-      </div>
+/** Where one home lives on the public site. */
+const LISTING_PATH = "/homes";
+
+/**
+ * A listing's reference number, the one the sales team quotes. There is no
+ * column for it, so it travels as a custom field on the listing; a listing
+ * without one simply does not show the line, rather than showing a number
+ * invented from its slug.
+ */
+const reference = (home: House) =>
+  home.customFields?.find((field) => /^ref/i.test(field.label))?.value ?? "";
+
+/**
+ * The wall of homes under the board: the same listings, shown as
+ * photographs. Three across at the measure, one across on a phone, and
+ * divided by hairlines rather than gaps, so the row reads as one object.
+ */
+function FeaturedHomes({ data, activeItem = null }: SectionProps) {
+  const which = str(data.which) || "featured";
+  const count = Number(str(data.count)) || 3;
+  const ground = str(data.background) || "bone";
+  const dark = ground === "ink";
+  const label = str(data.buttonLabel) || "VIEW HOME";
+
+  /* The "New" badge is a fact about the clock, settled when the answer
+     lands rather than while rendering. */
+  const [homes, setHomes] = React.useState<{
+    list: House[];
+    fresh: Set<string>;
+  }>({ list: [], fresh: new Set() });
+
+  React.useEffect(() => {
+    const controller = new AbortController();
+    const query: Record<string, string | number> = {
+      limit: count,
+      sort: "-createdAt",
+    };
+    if (which === "featured") query.isFeatured = "true";
+
+    api
+      .list<House>("/houses", query, controller.signal)
+      .then((answer) => {
+        const list = answer.data ?? [];
+        const since = Date.now() - 14 * 24 * 60 * 60 * 1000;
+        setHomes({
+          list,
+          fresh: new Set(
+            list
+              .filter((home) => new Date(home.createdAt ?? 0).getTime() > since)
+              .map((home) => home._id)
+          ),
+        });
+      })
+      .catch(() => undefined);
+
+    return () => controller.abort();
+  }, [which, count]);
+
+  const ink = dark ? "text-white" : "text-slate-900";
+  const rule = dark ? "border-white/15" : "border-slate-200";
+
+  return (
+    <section
+      data-nb="featured-homes"
+      className="px-4 py-10 nb-measure @2xl/page:px-10 @2xl/page:py-[50px]"
+      style={{ background: dark ? INK : lightGround(ground) }}
+    >
+      <span
+        className={`block t-tag font-bold ${dark ? "text-white" : "text-slate-900"}`}
+      >
+        {str(data.eyebrow) || "FEATURED HOMES"}
+      </span>
+      <Display className={`mt-4 t-h2 font-medium ${ink}`}>
+        {str(data.heading) || "Ready For Delivery To Your Land"}
+      </Display>
 
       <div
-        className={`mt-3 grid gap-3 ${showMap ? "@2xl/page:grid-cols-2" : ""}`}
+        className={`mt-8 grid border-l border-t ${rule} @2xl/page:mt-10 @2xl/page:grid-cols-2 @5xl/page:grid-cols-3`}
       >
-        <div className="space-y-2">
-          {[0, 1, 2].map((i) => (
-            <div
-              key={i}
-              className="flex gap-2.5 rounded-lg border border-slate-200 p-2"
-            >
-              <span className="h-14 w-20 shrink-0 rounded bg-slate-200" />
-              <span className="min-w-0 flex-1">
-                <span className="block text-[11px] font-bold text-slate-800">
-                  Listing Name
-                </span>
-                <span className="block text-[11px] text-slate-500">
-                  $120,000
-                </span>
-                <span className="mt-1 flex items-center gap-1.5">
-                  {data.showNew !== false && i < 2 && (
-                    <span className="rounded bg-[#141b2d] px-1.5 py-0.5 text-[9px] font-bold text-white">
-                      New
-                    </span>
-                  )}
-                  {data.showPdf !== false && (
-                    <span className="rounded border border-slate-200 px-1.5 py-0.5 text-[9px] font-semibold text-slate-600">
-                      PDF
-                    </span>
-                  )}
-                  <span className="rounded bg-[#ffaf00] px-2 py-0.5 text-[9px] font-bold text-slate-900">
-                    {str(data.viewLabel) || "View"}
+        {homes.list.length === 0
+          ? Array.from({ length: count }).map((_, index) => (
+              <div
+                key={index}
+                className={`border-b border-r ${rule} animate-pulse`}
+              >
+                <span className="block aspect-[446/397] bg-slate-200/60" />
+                <span className="block h-[150px]" />
+              </div>
+            ))
+          : homes.list.map((home, index) => {
+              const photo = fileUrl(
+                home.thumbnail?.thumbnailUrl || home.thumbnail?.url
+              );
+              const place = [
+                home.currentLocation?.city,
+                home.currentLocation?.province,
+              ]
+                .filter(Boolean)
+                .join(", ");
+
+              return (
+                <a
+                  key={home._id}
+                  href={`${LISTING_PATH}/${home.slug}`}
+                  className={`group border-b border-r ${rule} block ${itemOutline(index, activeItem)}`}
+                >
+                  <span className="relative block aspect-[446/397] overflow-hidden">
+                    {photo ? (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
+                        src={photo}
+                        alt=""
+                        loading="lazy"
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transition-none"
+                      />
+                    ) : (
+                      <span className="block h-full w-full bg-slate-200" />
+                    )}
+                    {data.showNew !== false && homes.fresh.has(home._id) && (
+                        <span
+                          className="absolute left-4 top-4 rounded-md px-3 py-1 text-[15px] font-semibold text-slate-900"
+                          style={{ background: AMBER }}
+                        >
+                          New
+                        </span>
+                      )}
                   </span>
-                </span>
-              </span>
-            </div>
-          ))}
 
-          {data.showBulkPrint !== false && (
-            <span className="block rounded-lg bg-[#ffaf00] py-2 text-center text-[11px] font-bold text-slate-900">
-              Bulk Print Listing
-            </span>
-          )}
-        </div>
-
-        {showMap && (
-          <div className="relative min-h-[180px] overflow-hidden rounded-lg bg-[#e8eef3]">
-            {bands.length > 0 && (
-              <span className="absolute left-2 top-2 flex flex-wrap gap-1.5 rounded-full bg-white/90 px-2 py-1">
-                {bands.map((band, i) => (
-                  <span
-                    key={i}
-                    className="inline-flex items-center gap-1 text-[9px] font-semibold text-slate-700"
-                  >
+                  <span className="block px-6 py-6">
+                    {data.showRef !== false && reference(home) && (
+                      <span
+                        className={`block text-base ${dark ? "text-white/60" : "text-slate-500"}`}
+                      >
+                        Ref# {reference(home)}
+                      </span>
+                    )}
                     <span
-                      className="h-2 w-2 rounded-full ring-1 ring-black/10"
-                      style={{ background: bandColour(str(band.colour)) }}
-                    />
-                    {str(band.label)}
+                      className={`mt-1.5 block text-2xl font-semibold ${ink}`}
+                    >
+                      {localText(home.title)}
+                    </span>
+
+                    <span className={`mt-5 block border-t ${rule} pt-5`}>
+                      {home.squareFeet > 0 && (
+                        <span
+                          className={`block text-base italic ${dark ? "text-white/70" : "text-slate-600"}`}
+                        >
+                          {home.squareFeet.toLocaleString("en-CA")} sq. ft.
+                        </span>
+                      )}
+                      {place && (
+                        <span
+                          className={`mt-1.5 block text-sm uppercase tracking-[0.06em] ${dark ? "text-white/60" : "text-slate-500"}`}
+                        >
+                          {place}
+                        </span>
+                      )}
+                      <span className={`mt-1.5 block text-base ${ink}`}>
+                        {formatMoney(home.price, home.currency)}
+                      </span>
+                    </span>
+
+                    <span
+                      className={`mt-6 inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.08em] ${ink}`}
+                    >
+                      {label}
+                      <ArrowRight
+                        className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1 motion-reduce:transition-none"
+                        aria-hidden
+                      />
+                    </span>
                   </span>
-                ))}
-              </span>
-            )}
-            <span className="absolute inset-0 flex items-center justify-center text-[11px] font-semibold text-slate-400">
-              Map of every listing
-            </span>
-          </div>
-        )}
+                </a>
+              );
+            })}
       </div>
     </section>
   );
 }
-
-const bandColour = (value: string) =>
-  value === "amber" ? AMBER : value === "ink" ? "#141b2d" : "#f1f5f9";
-
-const sortLabel = (value: string) =>
-  value === "price_asc"
-    ? "Price — low to high"
-    : value === "price_desc"
-      ? "Price — high to low"
-      : value === "beds"
-        ? "Most bedrooms"
-        : "Newest";
 
 /** The portfolio grid: one card per project, filtered by industry. */
 function ProjectGrid({ data }: SectionProps) {
@@ -3668,6 +3741,7 @@ const RENDERERS: Record<string, React.ComponentType<SectionProps>> = {
   newsletter: Newsletter,
 
   listings_search: ListingsSearch,
+  featured_homes: FeaturedHomes,
   project_grid: ProjectGrid,
   project_hero: ProjectHero,
   project_challenge: ProjectChallenge,

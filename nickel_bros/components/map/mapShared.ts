@@ -38,6 +38,11 @@ export interface HouseMapProps {
   onMove: (id: string, point: LatLng) => void;
   /** Bump `key` to move the camera (address search, "show on map"). */
   focus?: { key: number; point: LatLng; zoom: number } | null;
+  /**
+   * Where a popup's listing card points. The admin's own listing screen by
+   * default; the website passes its public path instead.
+   */
+  hrefFor?: (house: House) => string;
 }
 
 export const NAVY = "#141b2d";
@@ -111,7 +116,7 @@ const cardHtml = (house: House, hrefFor: (house: House) => string) => {
 const adminHref = (house: House) => `/dashboard/residential-listing/${house._id}`;
 
 /** Popup body for one region pin, or for several merged at a far zoom. */
-export const popupHtml = (pins: MapPin[], hrefFor = adminHref) => {
+export const popupHtml = (pins: MapPin[], hrefFor: (house: House) => string = adminHref) => {
   const houses = pins.flatMap((pin) => pin.houses);
   const heading =
     pins.length === 1

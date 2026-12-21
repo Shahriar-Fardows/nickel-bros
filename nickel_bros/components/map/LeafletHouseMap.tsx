@@ -51,6 +51,7 @@ export default function LeafletHouseMap({
   onPlace,
   onMove,
   focus,
+  hrefFor,
 }: HouseMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -59,9 +60,9 @@ export default function LeafletHouseMap({
   const fittedRef = useRef(false);
 
   // Leaflet handlers are bound once; read the latest props through a ref.
-  const live = useRef({ placing, onSelect, onPlace, onMove });
+  const live = useRef({ placing, onSelect, onPlace, onMove, hrefFor });
   useEffect(() => {
-    live.current = { placing, onSelect, onPlace, onMove };
+    live.current = { placing, onSelect, onPlace, onMove, hrefFor };
   });
 
   /* ---------------------------- mount once ---------------------------- */
@@ -101,7 +102,7 @@ export default function LeafletHouseMap({
       clusterEvent.originalEvent?.preventDefault();
       const children: L.Marker[] = clusterEvent.layer.getAllChildMarkers();
       const group = children.map(pinOf).filter((pin): pin is MapPin => Boolean(pin));
-      L.popup(POPUP).setLatLng(clusterEvent.layer.getLatLng()).setContent(popupHtml(group)).openOn(map);
+      L.popup(POPUP).setLatLng(clusterEvent.layer.getLatLng()).setContent(popupHtml(group, live.current.hrefFor)).openOn(map);
     });
 
     cluster.addTo(map);
@@ -150,7 +151,7 @@ export default function LeafletHouseMap({
         pin,
       } as L.MarkerOptions & { pin: MapPin });
 
-      marker.bindPopup(popupHtml([pin]), POPUP);
+      marker.bindPopup(popupHtml([pin], live.current.hrefFor), POPUP);
       marker.on("click", () => live.current.onSelect(pin.id));
       marker.on("dragend", () => {
         const point = marker.getLatLng();

@@ -1397,9 +1397,23 @@ const LISTINGS_SEARCH: SectionDef = {
         { value: "region", label: "Region" },
         { value: "price", label: "Price" },
         { value: "bedrooms", label: "Bedrooms" },
-        { value: "advanced", label: "Advanced filter" },
-        { value: "sqft", label: "Square footage" },
-        { value: "year", label: "Year built" },
+        { value: "advanced", label: "More filters" },
+        { value: "style", label: "Home style" },
+        { value: "baths", label: "Baths" },
+        { value: "tags", label: "Move tags" },
+        { value: "new", label: "New listings only" },
+      ],
+    },
+    {
+      name: "perPage",
+      label: "Listings per page",
+      kind: "select",
+      group: "Search bar filters",
+      display: "segmented",
+      options: [
+        { value: "10", label: "10" },
+        { value: "20", label: "20" },
+        { value: "50", label: "50" },
       ],
     },
 
@@ -1477,6 +1491,95 @@ const LISTINGS_SEARCH: SectionDef = {
       kind: "toggle",
       group: "Listing cards",
       help: "Prints every listing in the current results.",
+    },
+  ],
+};
+
+/**
+ * The grid of homes under the search board. Same collection as the board
+ * above it, shown as a wall of photographs rather than a list — which is
+ * why it has no filters of its own, only a rule for which homes to pull.
+ */
+const FEATURED_HOMES: SectionDef = {
+  type: "featured_homes",
+  label: "Featured homes",
+  description: "A wall of homes from the listings, three across.",
+  scope: "collection",
+  thumb: "grid",
+  fields: [
+    {
+      name: "eyebrow",
+      label: "Eyebrow",
+      kind: "text",
+      group: "Content",
+      maxLength: 32,
+      placeholder: "FEATURED HOMES",
+    },
+    {
+      name: "heading",
+      label: "Heading",
+      kind: "textarea",
+      group: "Content",
+      maxLength: 60,
+      placeholder: "Ready For Delivery To Your Land",
+    },
+    {
+      name: "which",
+      label: "Which homes",
+      kind: "select",
+      group: "Source",
+      display: "segmented",
+      options: [
+        { value: "featured", label: "Featured" },
+        { value: "new", label: "Newest" },
+        { value: "all", label: "All" },
+      ],
+      help: "New listings appear here automatically.",
+    },
+    {
+      name: "count",
+      label: "How many",
+      kind: "select",
+      group: "Source",
+      display: "segmented",
+      options: [
+        { value: "3", label: "3" },
+        { value: "6", label: "6" },
+        { value: "9", label: "9" },
+      ],
+    },
+    {
+      name: "showNew",
+      label: 'Show "New" badge',
+      kind: "toggle",
+      group: "Cards",
+      help: "For listings added in the last 14 days.",
+    },
+    {
+      name: "showRef",
+      label: "Show reference number",
+      kind: "toggle",
+      group: "Cards",
+    },
+    {
+      name: "buttonLabel",
+      label: "Link label",
+      kind: "text",
+      group: "Cards",
+      maxLength: 24,
+      placeholder: "VIEW HOME",
+    },
+    {
+      name: "background",
+      label: "Background",
+      kind: "select",
+      group: "Style",
+      display: "segmented",
+      options: [
+        { value: "bone", label: "Light", swatch: "#f2efe9" },
+        { value: "white", label: "White", swatch: "#ffffff" },
+        { value: "ink", label: "Dark", swatch: "#0f1115" },
+      ],
     },
   ],
 };
@@ -2810,6 +2913,7 @@ export const SECTION_LIBRARY: SectionDef[] = [
 
   /* Placed by the kind of page, not offered in the Add section library. */
   LISTINGS_SEARCH,
+  FEATURED_HOMES,
   PROJECT_GRID,
   PROJECT_HERO,
   PROJECT_CHALLENGE,

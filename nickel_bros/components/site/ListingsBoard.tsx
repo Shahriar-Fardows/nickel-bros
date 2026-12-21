@@ -1,0 +1,826 @@
+"use client";
+
+/**
+ * The residential listings board: the search bar, the results, and the map.
+ *
+ * Everything here talks to /houses directly rather than being handed a list,
+ * because the whole point of the board is that the visitor changes the query.
+ * The search bar holds a draft; nothing is fetched until Search or Apply is
+ * pressed, so a half-typed price never runs a query — the same contract the
+ * drawing shows, where those two buttons are the only amber things in the row.
+ *
+ * Narrow and wide are one component with container queries: the editor draws
+ * this inside a 390px frame on a 1440px screen, and a media query would lie
+ * to it.
+ */
+
+import React from "react";
+import dynamic from "next/dynamic";
+import {
+  ArrowRight,
+  Check,
+  ChevronDown,
+  Download,
+  MapPin as MapPinIcon,
+  Ruler,
+} from "lucide-react";
+import { api, fileUrl, type ListMeta } from "@/lib/api";
+import { House, formatMoney, text as localText } from "@/lib/types";
+import type { MapPin } from "@/components/map/mapShared";
+
+const AMBER = "#ffaf00";
+const INK = "#0f1115";
+
+/* Leaflet reads `window` at import time, so it may only load in the browser. */
+const HouseMap = dynamic(() => import("@/components/map/LeafletHouseMap"), {
+  ssr: false,
+  loading: () => <div className="h-full w-full bg-[#e8eef3]" />,
+});
+
+export interface ListingsBoardProps {
+  /** Which controls the search bar carries, from the section's settings. */
+  filters: string[];
+  sort: string;
+  perPage: number;
+  showMap: boolean;
+  bands: { label: string; colour: string; range: string }[];
+  showNew: boolean;
+  showPdf: boolean;
+  showBulkPrint: boolean;
+  viewLabel: string;
+  /** Where a listing lives on the site; the slug is appended. */
+  listingPath: string;
+}
+
+/** The query the board is currently showing — only ever replaced wholesale. */
+interface Applied {
+  keyword: string;
+  region: string;
+  price: string;
+  bedrooms: string;
+  style: string;
+  baths: string;
+  tag: string;
+  newOnly: boolean;
+  sort: string;
+}
+
+const EMPTY: Applied = {
+  keyword: "",
+  region: "",
+  price: "",
+  bedrooms: "",
+  style: "",
+  baths: "",
+  tag: "",
+  newOnly: false,
+  sort: "newest",
+};
+
+/**
+ * How a search-bar pill behaves as the row wraps: two to a line on a phone,
+ * its own width once the row fits on one line.
+ */
+const PAIR =
+  "min-w-0 grow basis-[calc(50%-7px)] @5xl/page:grow-0 @5xl/page:basis-auto";
+
+const SORTS: Record<string, string> = {
+  newest: "-createdAt",
+  price_asc: "price",
+  price_desc: "-price",
+  beds: "-bedrooms",
+};
+
+const SORT_LABELS: [string, string][] = [
+  ["newest", "Newest"],
+  ["price_asc", "Price — low to high"],
+  ["price_desc", "Price — high to low"],
+  ["beds", "Most bedrooms"],
+];
+
+/** The price pill's bands, in the order the drawing lists them. */
+const PRICE_BANDS: [string, string][] = [
+  ["0-50000", "Under $50,000"],
+  ["50000-100000", "$50,000 — $100,000"],
+  ["100000-200000", "$100,000 — $200,000"],
+  ["200000-", "Over $200,000"],
+];
+
+const FOURTEEN_DAYS = 14 * 24 * 60 * 60 * 1000;
+
+/**
+ * Which of these listings count as new, read once when the answer lands.
+ * "New" is a fact about the clock, and the clock may not be read while
+ * rendering: a component that asks the time twice can draw two answers.
+ */
+const freshIds = (houses: House[]) => {
+  const since = Date.now() - FOURTEEN_DAYS;
+  return new Set(
+    houses
+      .filter((house) => new Date(house.createdAt ?? 0).getTime() > since)
+      .map((house) => house._id)
+  );
+};
+
+const where = (house: House) =>
+  [house.currentLocation?.city, house.currentLocation?.province]
+    .filter(Boolean)
+    .join(", ");
+
+/** Turn the applied query into what /houses expects. */
+function toQuery(applied: Applied, perPage: number, page: number) {
+  const query: Record<string, string | number> = {
+    limit: perPage,
+    page,
+    sort: SORTS[applied.sort] ?? SORTS.newest,
+  };
+  if (applied.keyword) query.search = applied.keyword;
+  if (applied.region) query.region = applied.region;
+  if (applied.bedrooms) query["bedrooms[gte]"] = applied.bedrooms;
+  if (applied.baths) query["bathrooms[gte]"] = applied.baths;
+  if (applied.style) query.buildingType = applied.style;
+  if (applied.tag) query["tags[in]"] = applied.tag;
+  if (applied.price) {
+    const [low, high] = applied.price.split("-");
+    if (low) query["price[gte]"] = low;
+    if (high) query["price[lte]"] = high;
+  }
+  if (applied.newOnly) {
+    query["createdAt[gte]"] = new Date(Date.now() - FOURTEEN_DAYS).toISOString();
+  }
+  return query;
+}
+
+/* ------------------------------------------------------------------ */
+/* Controls                                                            */
+/* ------------------------------------------------------------------ */
+
+/**
+ * One pill of the search bar. A real <select> under an invisible skin: the
+ * drawing's pill is a menu, and the platform's own menu is the one that
+ * behaves on a phone.
+ */
+function PillSelect({
+  value,
+  onChange,
+  placeholder,
+  options,
+  className = "",
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+  options: [string, string][];
+  className?: string;
+}) {
+  return (
+    <span
+      className={`relative inline-flex h-[52px] shrink-0 items-center rounded-full border border-slate-300 bg-white @5xl/page:h-[55px] ${PAIR} ${className}`}
+    >
+      <select
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        aria-label={placeholder}
+        className="h-full w-full cursor-pointer appearance-none bg-transparent pl-5 pr-11 text-base text-slate-900 outline-none @5xl/page:text-[17px]"
+      >
+        <option value="">{placeholder}</option>
+        {options.map(([key, label]) => (
+          <option key={key} value={key}>
+            {label}
+          </option>
+        ))}
+      </select>
+      <ChevronDown
+        className="pointer-events-none absolute right-4 h-5 w-5 text-slate-700"
+        aria-hidden
+      />
+    </span>
+  );
+}
+
+/** A labelled menu inside the More Filters panel. */
+function PanelSelect({
+  label,
+  value,
+  onChange,
+  placeholder,
+  options,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+  options: [string, string][];
+}) {
+  return (
+    <div>
+      <span className="block text-[20px] font-semibold text-slate-900">
+        {label}
+      </span>
+      <span className="relative mt-3.5 flex h-[50px] items-center rounded-full border border-slate-300 @5xl/page:h-[41px]">
+        <select
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          aria-label={label}
+          className="h-full w-full cursor-pointer appearance-none bg-transparent pl-5 pr-11 text-base text-slate-900 outline-none"
+        >
+          <option value="">{placeholder}</option>
+          {options.map(([key, text]) => (
+            <option key={key} value={key}>
+              {text}
+            </option>
+          ))}
+        </select>
+        <ChevronDown
+          className="pointer-events-none absolute right-4 h-5 w-5 text-slate-500"
+          aria-hidden
+        />
+      </span>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* One listing                                                         */
+/* ------------------------------------------------------------------ */
+
+function ListingRow({
+  house,
+  href,
+  picked,
+  onPick,
+  fresh,
+  showPdf,
+  viewLabel,
+}: {
+  house: House;
+  href: string;
+  picked: boolean;
+  onPick: () => void;
+  fresh: boolean;
+  showPdf: boolean;
+  viewLabel: string;
+}) {
+  const photo = fileUrl(house.thumbnail?.thumbnailUrl || house.thumbnail?.url);
+  const place = where(house);
+
+  return (
+    <div
+      className={`border-b border-slate-200 p-4 last:border-b-0 @3xl/page:p-5 ${
+        picked ? "bg-[#fdf8ec]" : "bg-white"
+      }`}
+    >
+      <div className="@3xl/page:flex @3xl/page:gap-5">
+        <div className="relative h-[241px] overflow-hidden rounded-lg @3xl/page:h-[200px] @3xl/page:w-[266px] @3xl/page:shrink-0">
+          {photo ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={photo}
+              alt=""
+              className="h-full w-full object-cover"
+              loading="lazy"
+            />
+          ) : (
+            <span className="block h-full w-full bg-slate-200" />
+          )}
+
+          <button
+            type="button"
+            role="checkbox"
+            aria-checked={picked}
+            aria-label={`Select ${localText(house.title)} to download`}
+            onClick={onPick}
+            className={`absolute left-2.5 top-2.5 flex h-6 w-6 cursor-pointer items-center justify-center rounded-md border transition-colors @3xl/page:h-5 @3xl/page:w-5 ${
+              picked
+                ? "border-transparent"
+                : "border-white/80 bg-white/70 backdrop-blur-sm"
+            }`}
+            style={picked ? { background: AMBER } : undefined}
+          >
+            {picked && <Check className="h-4 w-4" strokeWidth={3} aria-hidden />}
+          </button>
+
+          {fresh && (
+            <span
+              className="absolute bottom-2.5 left-2.5 rounded-md px-3 py-1.5 text-[15px] font-semibold text-slate-900 @3xl/page:py-1"
+              style={{ background: AMBER }}
+            >
+              New
+            </span>
+          )}
+        </div>
+
+        <div className="mt-4 min-w-0 flex-1 @3xl/page:mt-0">
+          <h3
+            title={localText(house.title)}
+            className="line-clamp-2 text-[22px] font-semibold leading-tight text-slate-900"
+          >
+            {localText(house.title)}
+          </h3>
+          <p className="mt-2 text-[19px] text-slate-800 @3xl/page:text-[18px]">
+            {formatMoney(house.price, house.currency)}
+          </p>
+
+          {place && (
+            <p className="mt-2.5 flex items-start gap-2 text-base text-slate-600 @3xl/page:text-[15px]">
+              <MapPinIcon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+              {place}
+            </p>
+          )}
+          {house.squareFeet > 0 && (
+            <p className="mt-2 flex items-center gap-2 text-base text-slate-600 @3xl/page:text-[15px]">
+              <Ruler className="h-4 w-4 shrink-0" aria-hidden />
+              {house.squareFeet.toLocaleString("en-CA")} sq. ft.
+            </p>
+          )}
+
+          {/* The phone sets the two actions side by side; the measure stacks
+              them, because there the card is only 266 wide beside its photo. */}
+          <div className="mt-5 flex items-center gap-3.5 @3xl/page:mt-4 @3xl/page:block">
+            <a
+              href={href}
+              className="flex h-11 flex-1 items-center justify-center rounded-full text-base font-semibold text-slate-900 @3xl/page:inline-flex @3xl/page:h-[30px] @3xl/page:w-[123px] @3xl/page:flex-none"
+              style={{ background: AMBER }}
+            >
+              {viewLabel}
+            </a>
+
+            {showPdf && (
+              <a
+                href={`${href}?download=1`}
+                className="flex h-11 flex-1 items-center justify-center gap-2 rounded-full border border-slate-800 text-base font-medium text-slate-900 @3xl/page:mt-2.5 @3xl/page:inline-flex @3xl/page:h-auto @3xl/page:flex-none @3xl/page:justify-start @3xl/page:rounded-none @3xl/page:border-0 @3xl/page:text-[14px] @3xl/page:font-bold @3xl/page:uppercase @3xl/page:tracking-[0.08em]"
+              >
+                Download
+                <Download className="h-4 w-4" aria-hidden />
+              </a>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* The board                                                           */
+/* ------------------------------------------------------------------ */
+
+export default function ListingsBoard({
+  filters,
+  sort,
+  perPage,
+  showMap,
+  bands,
+  showNew,
+  showPdf,
+  showBulkPrint,
+  viewLabel,
+  listingPath,
+}: ListingsBoardProps) {
+  const has = (key: string) => filters.includes(key);
+
+  const [draft, setDraft] = React.useState<Applied>({ ...EMPTY, sort });
+  const [applied, setApplied] = React.useState<Applied>({ ...EMPTY, sort });
+  const [page, setPage] = React.useState(1);
+  const [panel, setPanel] = React.useState(false);
+
+  /*
+   * The answer carries the query it answers. Deriving "still loading" from
+   * that comparison is what keeps the fetch effect free of a synchronous
+   * setState, which would cost a second render of the whole board on every
+   * keystroke-free search.
+   */
+  const asked = JSON.stringify([applied, perPage, page]);
+  const [answer, setAnswer] = React.useState<{
+    for: string;
+    houses: House[];
+    meta: ListMeta | null;
+    fresh: Set<string>;
+    failed: boolean;
+  }>({ for: "", houses: [], meta: null, fresh: new Set(), failed: false });
+
+  const busy = answer.for !== asked;
+  const houses = answer.houses;
+  const meta = answer.meta;
+  const failed = answer.failed;
+
+  const [regions, setRegions] = React.useState<string[]>([]);
+  const [styles, setStyles] = React.useState<string[]>([]);
+  const [pins, setPins] = React.useState<MapPin[]>([]);
+  const [selectedPin, setSelectedPin] = React.useState<string | null>(null);
+
+  const [picked, setPicked] = React.useState<Set<string>>(() => new Set());
+
+  const set = (patch: Partial<Applied>) =>
+    setDraft((was) => ({ ...was, ...patch }));
+
+  /* The facets and the pins are the same whatever the query, so once each. */
+  React.useEffect(() => {
+    let live = true;
+
+    api
+      .get<{ regions: string[]; buildingTypes: string[] }>("/houses/filters")
+      .then((data) => {
+        if (!live) return;
+        setRegions(data.regions ?? []);
+        setStyles(data.buildingTypes ?? []);
+      })
+      .catch(() => undefined);
+
+    api
+      .get<(MapPin & { _id: string })[]>("/houses/map")
+      .then((data) => {
+        if (!live) return;
+        setPins(
+          (data ?? []).map((pin) => ({ ...pin, id: pin._id ?? pin.id }))
+        );
+      })
+      .catch(() => undefined);
+
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  /* The results. Aborted on change, so a slow query cannot land last. */
+  React.useEffect(() => {
+    const controller = new AbortController();
+
+    api
+      .list<House>("/houses", toQuery(applied, perPage, page), controller.signal)
+      .then((reply) => {
+        const list = reply.data ?? [];
+        setAnswer({
+          for: asked,
+          houses: list,
+          meta: reply.meta ?? null,
+          fresh: freshIds(list),
+          failed: false,
+        });
+      })
+      .catch((error: unknown) => {
+        if (error instanceof Error && error.name === "AbortError") return;
+        setAnswer({
+          for: asked,
+          houses: [],
+          meta: null,
+          fresh: new Set(),
+          failed: true,
+        });
+      });
+
+    return () => controller.abort();
+  }, [applied, perPage, page, asked]);
+
+  const search = () => {
+    setPage(1);
+    setApplied(draft);
+    setPanel(false);
+  };
+
+  const togglePick = (id: string) =>
+    setPicked((was) => {
+      const next = new Set(was);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  const total = meta?.total ?? houses.length;
+  const pages = meta?.totalPages ?? 1;
+  const chosen = [...picked];
+
+  const amber = {
+    background: AMBER,
+  } as React.CSSProperties;
+
+  /* ----------------------------- search bar ---------------------------- */
+  const bar = (
+    <div className="relative bg-white px-4 py-5 nb-measure @5xl/page:px-10 @5xl/page:py-6">
+      <div className="flex flex-wrap items-center gap-3 @5xl/page:flex-nowrap @5xl/page:gap-3.5">
+        {has("keyword") && (
+          <label className="flex h-[52px] w-full min-w-0 items-center rounded-full border border-slate-300 px-5 @5xl/page:h-[55px] @5xl/page:flex-1">
+            <span className="sr-only">Search listings</span>
+            <input
+              value={draft.keyword}
+              onChange={(event) => set({ keyword: event.target.value })}
+              onKeyDown={(event) => event.key === "Enter" && search()}
+              placeholder="Search by home name, reference number or keyword"
+              className="w-full bg-transparent text-base text-slate-900 outline-none placeholder:text-slate-400 @5xl/page:text-[17px]"
+            />
+          </label>
+        )}
+
+        {has("region") && regions.length > 0 && (
+          <PillSelect
+            value={draft.region}
+            onChange={(region) => set({ region })}
+            placeholder="Region"
+            options={regions.map((name) => [name, name])}
+          />
+        )}
+
+        {has("price") && (
+          <PillSelect
+            value={draft.price}
+            onChange={(price) => set({ price })}
+            placeholder="Price"
+            options={PRICE_BANDS}
+          />
+        )}
+
+        {has("bedrooms") && (
+          <PillSelect
+            value={draft.bedrooms}
+            onChange={(bedrooms) => set({ bedrooms })}
+            placeholder="Bedrooms"
+            options={["1", "2", "3", "4", "5"].map((n) => [
+              n,
+              `${n}+ bedrooms`,
+            ])}
+          />
+        )}
+
+        {has("advanced") && (
+          <button
+            type="button"
+            aria-expanded={panel}
+            onClick={() => setPanel((was) => !was)}
+            className={`inline-flex h-[52px] shrink-0 cursor-pointer items-center justify-center gap-2.5 rounded-full px-6 text-base font-medium text-white @5xl/page:h-[55px] @5xl/page:justify-start @5xl/page:text-[17px] ${PAIR}`}
+            style={{ background: INK }}
+          >
+            More Filters
+            <ChevronDown
+              className={`h-5 w-5 transition-transform duration-300 ${
+                panel ? "-rotate-180" : ""
+              }`}
+              aria-hidden
+            />
+          </button>
+        )}
+
+        <button
+          type="button"
+          onClick={search}
+          className="inline-flex h-[52px] w-full shrink-0 cursor-pointer items-center justify-center gap-2.5 rounded-full px-7 text-base font-medium text-slate-900 @5xl/page:h-[55px] @5xl/page:w-auto @5xl/page:text-[17px]"
+          style={amber}
+        >
+          Search
+          <ArrowRight className="h-5 w-5" aria-hidden />
+        </button>
+      </div>
+
+      {panel && (
+        <div
+          className="absolute left-4 right-4 top-full z-30 -mt-1 bg-white p-4 shadow-[0_18px_40px_rgba(15,17,21,0.18)] @5xl/page:left-auto @5xl/page:right-[150px] @5xl/page:w-[344px] @5xl/page:px-[22px] @5xl/page:py-7"
+          /* Anchored to the bar rather than the pill: at the measure the
+             drawing hangs it under More Filters, and on a phone the row
+             has wrapped, so under the whole bar is the only honest place. */
+        >
+          <div className="space-y-6">
+            <PanelSelect
+              label="Home Style"
+              value={draft.style}
+              onChange={(style) => set({ style })}
+              placeholder="Any"
+              options={styles.map((name) => [
+                name,
+                name.charAt(0).toUpperCase() + name.slice(1),
+              ])}
+            />
+            <PanelSelect
+              label="Baths"
+              value={draft.baths}
+              onChange={(baths) => set({ baths })}
+              placeholder="Any"
+              options={["1", "2", "3", "4"].map((n) => [n, `${n}+`])}
+            />
+            <PanelSelect
+              label="Move Tags"
+              value={draft.tag}
+              onChange={(tag) => set({ tag })}
+              placeholder="City Approved"
+              options={[
+                ["city-approved", "City Approved"],
+                ["ready-to-move", "Ready To Move"],
+                ["heritage", "Heritage"],
+              ]}
+            />
+
+            <div className="flex items-center justify-between">
+              <span className="text-[20px] font-semibold text-slate-900">
+                New Listings Only
+              </span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={draft.newOnly}
+                onClick={() => set({ newOnly: !draft.newOnly })}
+                className={`relative h-8 w-[74px] shrink-0 cursor-pointer rounded-full transition-colors ${
+                  draft.newOnly ? "bg-[#ffe3a0]" : "bg-slate-200"
+                }`}
+              >
+                <span
+                  className={`absolute top-1 h-6 w-6 rounded-full transition-all ${
+                    draft.newOnly ? "left-[44px]" : "left-1 bg-white"
+                  }`}
+                  style={draft.newOnly ? amber : undefined}
+                />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={search}
+              className="inline-flex h-[52px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-full text-[17px] font-medium text-slate-900"
+              style={amber}
+            >
+              Apply
+              <ArrowRight className="h-5 w-5" aria-hidden />
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
+  /* ------------------------------ results ------------------------------ */
+  const results = (
+    <div>
+      <div>
+        <h2 className="text-[22px] font-semibold text-slate-900 @5xl/page:text-2xl">
+          Results: {total} {total === 1 ? "Listing" : "Listings"}
+        </h2>
+
+        <div className="mt-4 flex items-center gap-4 @5xl/page:mt-5">
+          <span className="shrink-0 text-[22px] font-semibold text-slate-900 @5xl/page:text-xl">
+            Sort By:
+          </span>
+          <span className="relative flex h-[49px] flex-1 items-center rounded-full border border-slate-300">
+            <select
+              value={applied.sort}
+              aria-label="Sort listings"
+              onChange={(event) => {
+                setPage(1);
+                setDraft((was) => ({ ...was, sort: event.target.value }));
+                setApplied((was) => ({ ...was, sort: event.target.value }));
+              }}
+              className="h-full w-full cursor-pointer appearance-none bg-transparent pl-5 pr-11 text-base text-slate-900 outline-none"
+            >
+              {SORT_LABELS.map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              className="pointer-events-none absolute right-4 h-5 w-5 text-slate-700"
+              aria-hidden
+            />
+          </span>
+        </div>
+      </div>
+
+      <div className="mt-6 overflow-hidden rounded-lg border border-slate-200">
+        {failed ? (
+          <p className="bg-white px-5 py-10 text-center text-base text-slate-500">
+            The listings could not be loaded. Please try again.
+          </p>
+        ) : busy && houses.length === 0 ? (
+          <div className="bg-white">
+            {[0, 1, 2].map((row) => (
+              <div
+                key={row}
+                className="flex animate-pulse gap-5 border-b border-slate-200 p-5 last:border-b-0"
+              >
+                <span className="h-[200px] w-[266px] shrink-0 rounded-lg bg-slate-200" />
+                <span className="flex-1 space-y-3 py-2">
+                  <span className="block h-5 w-2/3 rounded bg-slate-200" />
+                  <span className="block h-4 w-1/3 rounded bg-slate-200" />
+                </span>
+              </div>
+            ))}
+          </div>
+        ) : houses.length === 0 ? (
+          <p className="bg-white px-5 py-10 text-center text-base text-slate-500">
+            No homes match this search yet. Widen it and try again.
+          </p>
+        ) : (
+          houses.map((house) => (
+            <ListingRow
+              key={house._id}
+              house={house}
+              href={`${listingPath}/${house.slug}`}
+              picked={picked.has(house._id)}
+              onPick={() => togglePick(house._id)}
+              fresh={showNew && answer.fresh.has(house._id)}
+              showPdf={showPdf}
+              viewLabel={viewLabel}
+            />
+          ))
+        )}
+      </div>
+
+      {pages > 1 && (
+        <div className="mt-6 flex items-center justify-center gap-3">
+          <button
+            type="button"
+            disabled={page <= 1}
+            onClick={() => setPage((was) => Math.max(1, was - 1))}
+            className="h-11 cursor-pointer rounded-full border border-slate-300 px-5 text-base font-medium text-slate-900 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Previous
+          </button>
+          <span className="text-base text-slate-600">
+            Page {page} of {pages}
+          </span>
+          <button
+            type="button"
+            disabled={page >= pages}
+            onClick={() => setPage((was) => Math.min(pages, was + 1))}
+            className="h-11 cursor-pointer rounded-full border border-slate-300 px-5 text-base font-medium text-slate-900 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Next
+          </button>
+        </div>
+      )}
+
+      {showBulkPrint && chosen.length > 0 && (
+        <div className="mt-7 flex flex-col items-center gap-5 @3xl/page:flex-row @3xl/page:justify-between">
+          <p className="text-center text-[18px] text-slate-900 @3xl/page:text-left">
+            <span className="font-semibold">
+              {chosen.length} {chosen.length === 1 ? "Listing" : "Listings"}
+            </span>{" "}
+            Ready To Download
+          </p>
+          <a
+            href={`${listingPath}?download=${chosen.join(",")}`}
+            className="flex h-[52px] w-full items-center justify-center gap-3 rounded-lg text-[18px] font-semibold text-slate-900 @3xl/page:w-auto @3xl/page:px-10"
+            style={amber}
+          >
+            <Download className="h-5 w-5" aria-hidden />
+            Download ({chosen.length})
+          </a>
+        </div>
+      )}
+    </div>
+  );
+
+  /* -------------------------------- map -------------------------------- */
+  const legend = bands.length > 0 && (
+    <div className="mt-4 grid grid-cols-3 gap-2 @5xl/page:absolute @5xl/page:left-6 @5xl/page:right-6 @5xl/page:top-7 @5xl/page:z-[500] @5xl/page:mt-0 @5xl/page:flex @5xl/page:flex-wrap @5xl/page:gap-2.5">
+      {bands.map((band, index) => (
+        <span
+          key={index}
+          title={band.range}
+          className="inline-flex h-[30px] items-center justify-center gap-2 rounded-full border border-slate-200 bg-white px-3 text-[15px] text-slate-800 @5xl/page:h-[35px] @5xl/page:px-4"
+        >
+          <span
+            className={`h-3 w-3 shrink-0 rounded-full ${
+              band.colour === "light" ? "border border-slate-400" : ""
+            }`}
+            style={{
+              background:
+                band.colour === "amber"
+                  ? AMBER
+                  : band.colour === "ink"
+                    ? "#141b2d"
+                    : "#ffffff",
+            }}
+          />
+          {band.label}
+        </span>
+      ))}
+    </div>
+  );
+
+  const map = showMap && (
+    <div className="relative @5xl/page:h-full @5xl/page:min-h-[700px]">
+      <div className="nb-site-map h-[404px] overflow-hidden rounded-lg @5xl/page:h-full @5xl/page:rounded-none">
+        <HouseMap
+          pins={pins}
+          selectedId={selectedPin}
+          placing={false}
+          onSelect={setSelectedPin}
+          onPlace={() => undefined}
+          onMove={() => undefined}
+          hrefFor={(house) => `${listingPath}/${house.slug}`}
+        />
+      </div>
+      {legend}
+    </div>
+  );
+
+  return (
+    <section data-nb="listings" className="bg-white">
+      {bar}
+
+      <div className="@5xl/page:grid @5xl/page:grid-cols-[minmax(0,530fr)_minmax(0,910fr)]">
+        <div className="px-4 pb-10 pt-6 nb-measure @5xl/page:px-10 @5xl/page:pb-12">
+          {results}
+        </div>
+        {map && <div className="px-4 pb-10 @5xl/page:px-0 @5xl/page:pb-0">{map}</div>}
+      </div>
+    </section>
+  );
+}

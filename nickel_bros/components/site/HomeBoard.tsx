@@ -39,6 +39,16 @@ const STATUS: Record<string, string> = {
   moved: "Moved",
 };
 
+/*
+ * A count the listing does not carry.
+ *
+ * A listing read off a drawing that never gave a room count stores a
+ * zero, and a house with no bedrooms at all is not a thing anybody is
+ * selling: the dash says nobody has filled it in, which is true, where
+ * the zero would say something false.
+ */
+const count = (value?: number) => (value ? String(value) : "—");
+
 function Fact({ label, value }: { label: string; value: string }) {
   return (
     <div className="border-t border-[#17181322] py-4">
@@ -164,8 +174,8 @@ export default function HomeBoard({ home }: { home: House }) {
                   home.squareFeet ? `${home.squareFeet.toLocaleString()} sq. ft.` : "—"
                 }
               />
-              <Fact label="Bedrooms" value={String(home.bedrooms ?? "—")} />
-              <Fact label="Bathrooms" value={String(home.bathrooms ?? "—")} />
+              <Fact label="Bedrooms" value={count(home.bedrooms)} />
+              <Fact label="Bathrooms" value={count(home.bathrooms)} />
               <Fact
                 label="Year built"
                 value={home.yearBuilt ? String(home.yearBuilt) : "—"}

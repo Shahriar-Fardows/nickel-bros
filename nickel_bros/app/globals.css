@@ -778,10 +778,9 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 
   /*
    * The plate stands beside both rows rather than inside the first.
-   * The drawing gives it 234 by 152 at the page's own margin, which is
-   * nearly the whole height of the band, and starts both rows 22
-   * past its right edge — so it is taken out of the row's flow and
-   * the rows are held clear of it instead.
+   * It sits at the page's own margin and both rows start 22 past its
+   * right edge, so it is taken out of the row's flow and the rows are
+   * held clear of it instead.
    */
   .nb-header-stick [data-rows="two"] .nb-head-plate {
     display: none;
@@ -793,13 +792,13 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     top: 0;
     left: 40px;
     z-index: 10;
-    width: 234px;
+    width: 180px;
     height: auto;
   }
 
   .nb-header-stick [data-rows="two"] .nb-head-r1,
   .nb-header-stick [data-rows="two"] .nb-head-row2 {
-    padding-left: 293px;
+    padding-left: 242px;
   }
 
   /* Smaller here than the one written over the photograph: the band

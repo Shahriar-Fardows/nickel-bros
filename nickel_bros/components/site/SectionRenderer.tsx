@@ -54,6 +54,48 @@ const link = (value: unknown): LinkValue =>
 const rows = (value: unknown): Record<string, unknown>[] =>
   Array.isArray(value) ? (value as Record<string, unknown>[]) : [];
 
+/** Where a button or a menu row points, empty when it points nowhere. */
+const hrefOf = (action: LinkValue): string =>
+  action.mode === "file"
+    ? action.file?.url
+      ? fileUrl(action.file.url)
+      : ""
+    : str(action.href);
+
+/**
+ * A link on the site, and plain text inside the editor.
+ *
+ * The editor draws these same sections in its preview, and a link
+ * followed from there takes the editor off the page being edited —
+ * so in the editor they are read rather than travelled.
+ */
+function SiteLink({
+  href,
+  className,
+  children,
+  ...rest
+}: {
+  href: string;
+  className?: string;
+  children: React.ReactNode;
+} & React.AnchorHTMLAttributes<HTMLAnchorElement>) {
+  const inEditor = useInEditor();
+
+  if (inEditor || !href) {
+    return (
+      <span className={className} style={rest.style}>
+        {children}
+      </span>
+    );
+  }
+
+  return (
+    <a href={href} className={className} {...rest}>
+      {children}
+    </a>
+  );
+}
+
 /**
  * The dashed outline on the row being edited.
  *
@@ -390,8 +432,10 @@ function ActionButton({
   const downloads = action.mode === "file";
 
   return (
-    <span
-      className={`inline-flex items-center gap-2 rounded-[5px] px-5 py-3 text-sm font-bold ${
+    <SiteLink
+      href={hrefOf(action)}
+      download={downloads || undefined}
+      className={`inline-flex items-center gap-2 rounded-[5px] px-5 py-3 text-sm font-bold transition-opacity hover:opacity-90 ${
         tone === "amber"
           ? "bg-[#ffaf00] text-slate-900"
           : "bg-slate-900 text-white"
@@ -403,7 +447,7 @@ function ActionButton({
       ) : (
         <ArrowRight className="h-4 w-4" />
       )}
-    </span>
+    </SiteLink>
   );
 }
 
@@ -1158,6 +1202,58 @@ function DrawerItem({
   );
 }
 
+/**
+ * A row of the header's navigation.
+ *
+ * A plain row is a link. A row with pages under it is a link too — to
+ * the first of them, so the row is never a dead end — and holds the
+ * rest in a panel that opens on hover or on keyboard focus.
+ */
+function NavRow({
+  item,
+  className,
+  chevron,
+}: {
+  item: Record<string, unknown>;
+  className: string;
+  chevron: React.ReactNode;
+}) {
+  const label = str(item.label) || "Menu item";
+  const under = rows(item.links);
+  const href = str(item.href) || str(under[0]?.href);
+
+  if (under.length === 0) {
+    return (
+      <SiteLink href={href} className={className}>
+        {label}
+      </SiteLink>
+    );
+  }
+
+  return (
+    <span className="group relative inline-flex">
+      <SiteLink href={href} className={className}>
+        {label}
+        {chevron}
+      </SiteLink>
+
+      <span
+        className="invisible absolute left-0 top-full z-50 min-w-[232px] translate-y-1 flex-col border border-black/10 bg-white py-2 opacity-0 shadow-[0_18px_40px_rgba(15,17,21,0.18)] transition-[opacity,transform] duration-150 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 motion-reduce:transition-none"
+      >
+        {under.map((row, index) => (
+          <SiteLink
+            key={index}
+            href={str(row.href)}
+            className="block whitespace-nowrap px-5 py-2.5 text-[15px] text-[#171813] hover:bg-[#f5f3ee]"
+          >
+            {str(row.label) || "Page"}
+          </SiteLink>
+        ))}
+      </span>
+    </span>
+  );
+}
+
 function SiteHeader({ data, activeItem = null }: SectionProps) {
   const logo = ref(data.logo);
   const logoLight = ref(data.logoLight) ?? logo;
@@ -1201,33 +1297,29 @@ function SiteHeader({ data, activeItem = null }: SectionProps) {
    * and the stylesheet shows the pair that belongs.
    */
   const menuLinks = menu.map((item, index) => (
-    <span
+    <NavRow
       key={index}
-      className={`inline-flex items-center gap-0.5 whitespace-nowrap text-[15px] font-medium capitalize text-[var(--nb-head-ink)] @7xl/page:text-base ${itemOutline(
+      item={item}
+      className={`inline-flex items-center gap-0.5 whitespace-nowrap text-[15px] font-medium capitalize text-[var(--nb-head-ink)] transition-opacity hover:opacity-70 @7xl/page:text-base ${itemOutline(
         index,
         activeItem,
       )}`}
-    >
-      {str(item.label) || "Menu item"}
-      {str(item.kind) !== "link" && (
+      chevron={
         <ChevronDown
           className="h-4 w-4 opacity-70 @7xl/page:h-[18px] @7xl/page:w-[18px]"
           aria-hidden
         />
-      )}
-    </span>
+      }
+    />
   ));
 
   const smallLinks = topLinks.map((item, index) => (
-    <span
+    <NavRow
       key={`top-${index}`}
-      className="nb-head-small inline-flex items-center gap-0.5 whitespace-nowrap text-[13px] font-medium text-[var(--nb-head-ink)] opacity-60"
-    >
-      {str(item.label) || "Link"}
-      {str(item.kind) !== "link" && (
-        <ChevronDown className="h-4 w-4 opacity-70" aria-hidden />
-      )}
-    </span>
+      item={item}
+      className="nb-head-small inline-flex items-center gap-0.5 whitespace-nowrap text-[13px] font-medium text-[var(--nb-head-ink)] opacity-60 transition-opacity hover:opacity-100"
+      chevron={<ChevronDown className="h-4 w-4 opacity-70" aria-hidden />}
+    />
   ));
 
   const links = (
@@ -1245,7 +1337,8 @@ function SiteHeader({ data, activeItem = null }: SectionProps) {
   const sideSwitch = (str(data.switchIndustrial) ||
     str(data.switchResidential)) && (
     <span className="inline-flex h-9 shrink-0 overflow-hidden rounded-full border border-[var(--nb-head-line)] @7xl/page:h-[44px]">
-      <span
+      <SiteLink
+        href={str(data.switchIndustrialHref)}
         className="flex items-center px-[15px] text-[13px] font-medium capitalize @7xl/page:px-5 @7xl/page:text-base"
         style={{
           background: AMBER,
@@ -1253,8 +1346,9 @@ function SiteHeader({ data, activeItem = null }: SectionProps) {
         }}
       >
         {str(data.switchIndustrial) || "Industrial"}
-      </span>
-      <span
+      </SiteLink>
+      <SiteLink
+        href={str(data.switchResidentialHref)}
         className="flex items-center px-[15px] text-[13px] font-medium capitalize @7xl/page:px-5 @7xl/page:text-base"
         style={{
           background: "var(--nb-head-chip)",
@@ -1264,7 +1358,7 @@ function SiteHeader({ data, activeItem = null }: SectionProps) {
         }}
       >
         {str(data.switchResidential) || "Residential"}
-      </span>
+      </SiteLink>
     </span>
   );
 
@@ -1300,19 +1394,30 @@ function SiteHeader({ data, activeItem = null }: SectionProps) {
            * it lands on the tagline.
            */
           <>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={fileUrl(logo.url)}
-              alt="Nickel Bros"
-              className="nb-head-plate relative z-10 h-[51px] w-auto shrink-0 self-start @7xl/page:-mb-5 @7xl/page:h-[72px]"
-            />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={fileUrl(logoLight?.url ?? logo.url)}
-              alt=""
-              aria-hidden
+            <SiteLink
+              href="/"
+              aria-label="Nickel Bros home"
+              className="nb-head-plate relative z-10 h-[51px] shrink-0 self-start @7xl/page:-mb-5 @7xl/page:h-[72px]"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={fileUrl(logo.url)}
+                alt="Nickel Bros"
+                className="h-full w-auto"
+              />
+            </SiteLink>
+            <SiteLink
+              href="/"
+              aria-label="Nickel Bros home"
               className="nb-head-plate-light hidden"
-            />
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={fileUrl(logoLight?.url ?? logo.url)}
+                alt="Nickel Bros"
+                className="block h-auto w-full"
+              />
+            </SiteLink>
           </>
         ) : (
           <span className="flex h-[51px] shrink-0 items-center bg-white px-3 text-[13px] font-extrabold leading-[1.1] tracking-tight text-slate-900">

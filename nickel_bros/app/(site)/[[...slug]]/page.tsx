@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 
 import SitePage from "@/components/site/SitePage";
 import { GLOBALS, defaultGlobal } from "@/lib/globals";
+import { surfaceOf } from "@/lib/siteLoad";
 import { PageSectionData, blankSection } from "@/lib/sections";
 import { SitePage as SitePageDoc } from "@/lib/types";
 
@@ -107,8 +108,23 @@ export default async function Page({
   const { page, globals } = await load(path);
   if (!page) notFound();
 
+  /*
+   * Which side of the business this page belongs to.
+   *
+   * The editor's own setting wins where it has been made; "main" is
+   * what a page carries when nobody has chosen, and then the address
+   * decides — everything under /residential is read by somebody on
+   * that side of the switch. Without this the switch looks broken:
+   * you press Residential, land on a residential page, and the header
+   * above it is still the industrial one.
+   */
+  const side =
+    page.surface === "residential" || page.surface === "industrial"
+      ? page.surface
+      : surfaceOf(path);
+
   const header =
-    page.surface === "residential"
+    side === "residential"
       ? globals["header-residential"]
       : globals["header-industrial"];
 

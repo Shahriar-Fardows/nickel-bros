@@ -1,3 +1,5 @@
+import React from "react";
+
 import SectionRenderer from "@/components/site/SectionRenderer";
 import SiteMotion from "@/components/site/SiteMotion";
 import { PageSectionData } from "@/lib/sections";
@@ -15,10 +17,16 @@ export default function SitePage({
   sections,
   header,
   footer,
+  children,
 }: {
   sections: PageSectionData[];
   header?: PageSectionData | null;
   footer?: PageSectionData | null;
+  /* For the one page that is not built out of stored sections: the
+     address the site does not hold. It is framed like every other page
+     so that a visitor who mistyped a letter is still standing in the
+     website, with the way out where they expect it. */
+  children?: React.ReactNode;
 }) {
   /* The eye icon in the editor was only ever hiding things from the
      editor: nothing took it off the page itself. */
@@ -81,6 +89,7 @@ export default function SitePage({
               activeItem={null}
             />
           ))}
+          {children}
         </main>
 
         {footer && <SectionRenderer section={footer} activeItem={null} />}

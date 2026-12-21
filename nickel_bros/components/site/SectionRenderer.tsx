@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { ArrowRight, Check, ChevronDown, Download } from "lucide-react";
 import { api, fileUrl } from "@/lib/api";
 import { FileRef, House, Project, formatMoney } from "@/lib/types";
@@ -86,6 +87,16 @@ function SiteLink({
       <span className={className} style={rest.style}>
         {children}
       </span>
+    );
+  }
+
+  /* Inside the site it travels without a full page load. A download,
+     or an address on somebody else's domain, is a plain anchor. */
+  if (href.startsWith("/") && !rest.download) {
+    return (
+      <Link href={href} className={className} {...rest}>
+        {children}
+      </Link>
     );
   }
 
@@ -1150,12 +1161,12 @@ function DrawerItem({
   className,
 }: {
   item: Record<string, unknown>;
-  startOpen: boolean;
-  className: string;
+  startOpen?: boolean;
+  className?: string;
 }) {
   const links = rows(item.links);
   const folds = str(item.kind) !== "link" && links.length > 0;
-  const [open, setOpen] = React.useState(folds && startOpen);
+  const [open, setOpen] = React.useState(Boolean(folds && startOpen));
   const label = str(item.label) || "Menu item";
 
   if (!folds) {
@@ -1322,12 +1333,13 @@ function SiteHeader({ data, activeItem = null }: SectionProps) {
     />
   ));
 
-  const links = (
-    <>
-      {menuLinks}
-      {smallLinks}
-    </>
-  );
+  /*
+   * The row written over a photograph. The drawing gives it the
+   * company's own links and nothing else — the navigation proper is
+   * the second row's, and a page with no second row keeps it in the
+   * drawer, which is where that drawing puts it too.
+   */
+  const links = smallLinks;
 
   /*
    * The side switch. Both halves are filled, because this is not a
@@ -1527,23 +1539,25 @@ function SiteHeader({ data, activeItem = null }: SectionProps) {
           </span>
         )}
 
+        {/* The drawing puts the company's own rows first — who we are,
+            what is new, how to reach us — and the work below them. They
+            are drawn the same way as the rest, so About Us opens on the
+            pages under it rather than being a word that does nothing. */}
         <nav className="mt-5 flex flex-col">
+          {topLinks.map((item, index) => (
+            <DrawerItem
+              key={`top-${index}`}
+              item={item}
+              startOpen={index === 0}
+            />
+          ))}
+
           {menu.map((item, index) => (
             <DrawerItem
               key={index}
               item={item}
-              startOpen={index === 0}
               className={itemOutline(index, activeItem)}
             />
-          ))}
-
-          {topLinks.map((item, index) => (
-            <span
-              key={`top-${index}`}
-              className="flex items-center justify-between border-b border-white/15 py-4 text-[18px] font-medium text-white/70"
-            >
-              {str(item.label) || "Link"}
-            </span>
           ))}
         </nav>
       </div>

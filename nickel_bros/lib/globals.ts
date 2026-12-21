@@ -175,8 +175,9 @@ export function defaultGlobal(kind: GlobalKind): PageSectionData {
             label: "Find Your Home",
             kind: "dropdown",
             links: [
-              { label: "Browse Homes", href: "/residential/homes-for-sale" },
-              { label: "Why Recycled Homes", href: "/residential/why-recycled-homes" },
+              { label: "Home Listing", href: "/residential/home-listing" },
+              { label: "Why Upcycled Homes", href: "/residential/why-upcycled-homes" },
+              { label: "FAQ", href: "/residential/faq" },
             ],
           },
           {
@@ -184,33 +185,57 @@ export function defaultGlobal(kind: GlobalKind): PageSectionData {
             kind: "dropdown",
             links: [
               { label: "House Moving", href: "/residential/house-moving" },
-              { label: "House Lifting/Raising", href: "/residential/house-lifting-raising" },
+              { label: "House Raising", href: "/residential/house-raising" },
               { label: "Heritage Building Relocation", href: "/residential/heritage-building-relocation" },
               { label: "Consulting & Engineering", href: "/residential/consulting-and-engineering" },
             ],
           },
-          { label: "Moving Legacies", kind: "link", href: "/residential/moving-stories" },
+          {
+            label: "Moving Legacies",
+            kind: "dropdown",
+            links: [
+              { label: "Spotlight Story", href: "/residential/spotlight-story" },
+              { label: "Moving Legacies", href: "/residential/moving-legacies" },
+            ],
+          },
           {
             label: "Developer",
             kind: "dropdown",
             links: [
-              { label: "For Developers", href: "/residential/developers" },
-              { label: "Sell Us a Home", href: "/residential/sell-us-a-home" },
+              { label: "Developer Spotlights", href: "/residential/developer-spotlights" },
+              { label: "Developer Resources", href: "/residential/developer-resources" },
             ],
           },
         ]
       : [
           {
-            label: "About Us",
+            label: "Services",
             kind: "dropdown",
             links: [
-              { label: "Our Story", href: "/about-us" },
-              { label: "Capabilities", href: "/industrial/capabilities" },
-              { label: "Careers", href: "/careers" },
+              { label: "Heavy Barge Transport", href: "/industrial/heavy-barge-transport" },
+              { label: "Heavy Transport", href: "/industrial/heavy-transport" },
+              { label: "Heavy Lift & Installation", href: "/industrial/heavy-lift-and-installation" },
+              { label: "Logistic Management", href: "/industrial/logistic-management" },
             ],
           },
-          { label: "News", kind: "link", href: "/news" },
-          { label: "Contact Us", kind: "link", href: "/contact-us" },
+          {
+            label: "Our Work",
+            kind: "dropdown",
+            links: [
+              { label: "Featured Projects", href: "/industrial/featured-projects" },
+              { label: "Portfolio", href: "/industrial/portfolio" },
+            ],
+          },
+          {
+            label: "Resources",
+            kind: "dropdown",
+            links: [
+              { label: "Capability", href: "/industrial/capabilities" },
+              { label: "Health And Safety", href: "/industrial/health-and-safety" },
+              { label: "FAQ", href: "/industrial/faq" },
+            ],
+          },
+          { label: "Partnerships", kind: "link", href: "/industrial/partnerships" },
         ],
     /*
      * The company's own row, which the drawing keeps above the
@@ -219,20 +244,18 @@ export function defaultGlobal(kind: GlobalKind): PageSectionData {
      * row written over it; on a page that opens with content it is the
      * first of the band's two rows.
      */
-    topLinks: residential
-      ? [
-          {
-            label: "About Us",
-            kind: "dropdown",
-            links: [
-              { label: "Our Story", href: "/about-us" },
-              { label: "Careers", href: "/careers" },
-            ],
-          },
-          { label: "News", kind: "link", href: "/news" },
-          { label: "Contact Us", kind: "link", href: "/contact-us" },
-        ]
-      : [],
+    topLinks: [
+      {
+        label: "About Us",
+        kind: "dropdown",
+        links: [
+          { label: "Our Story", href: "/about-us" },
+          { label: "Careers", href: "/careers" },
+        ],
+      },
+      { label: "News", kind: "link", href: "/news" },
+      { label: "Contact Us", kind: "link", href: "/contact-us" },
+    ],
     switchIndustrial: "Industrial",
     switchIndustrialHref: "/industrial",
     switchResidential: "Residential",

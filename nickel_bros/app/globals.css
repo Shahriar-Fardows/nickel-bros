@@ -1014,3 +1014,57 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     --nb-head-h: 158px;
   }
 }
+
+/*
+ * The page that is not here.
+ *
+ * Three movements, all slow: the road going by under a load that is
+ * standing still, the wheels turning at the speed that road implies,
+ * and the house settling on its springs. A house on a lowboy travels
+ * at a walking pace, and anything quicker would read as a cartoon.
+ */
+.nb-404-road {
+  animation: nb-404-road 1.6s linear infinite;
+}
+
+.nb-404-wheel {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: nb-404-wheel 1.6s linear infinite;
+}
+
+.nb-404-load {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: nb-404-load 3.2s ease-in-out infinite;
+}
+
+@keyframes nb-404-road {
+  to {
+    stroke-dashoffset: -60;
+  }
+}
+
+@keyframes nb-404-wheel {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+@keyframes nb-404-load {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-2px) rotate(-0.25deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nb-404-road,
+  .nb-404-wheel,
+  .nb-404-load {
+    animation: none;
+  }
+}

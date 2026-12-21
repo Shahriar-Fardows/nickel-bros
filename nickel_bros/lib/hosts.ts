@@ -13,6 +13,14 @@
  * host is tidiness; the API's own auth is what actually protects it.
  */
 
+/**
+ * The request header the middleware writes the path onto.
+ *
+ * The not-found page is rendered without parameters, so this is the
+ * only way it can tell a residential address from an industrial one.
+ */
+export const PATH_HEADER = "x-nb-path";
+
 /** The label in front of the site's domain that marks the editor. */
 export const ADMIN_SUBDOMAIN = "admin";
 

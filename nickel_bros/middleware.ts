@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-import { isAdminHost, isAdminPath, siblingHost } from "@/lib/hosts";
+import { PATH_HEADER, isAdminHost, isAdminPath, siblingHost } from "@/lib/hosts";
 
 /**
  * Sends each request to the product that owns its host.
@@ -48,7 +48,15 @@ export function middleware(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  return NextResponse.next();
+  /*
+   * The path, carried on the request so the page that answers can read
+   * it. A page gets its own path from its parameters, but the not-found
+   * page gets no parameters at all, and it has to know which side of
+   * the business the address it is standing in for belongs to.
+   */
+  const headers = new Headers(request.headers);
+  headers.set(PATH_HEADER, pathname);
+  return NextResponse.next({ request: { headers } });
 }
 
 export const config = {

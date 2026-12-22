@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import HomeBoard from "@/components/site/HomeBoard";
 import SitePage from "@/components/site/SitePage";
 import { House, text as localText } from "@/lib/types";
-import { loadGlobals } from "@/lib/siteLoad";
+import { SITE_TAG, loadGlobals } from "@/lib/siteLoad";
 
 /**
  * One home for sale.
@@ -16,7 +16,26 @@ import { loadGlobals } from "@/lib/siteLoad";
  * the site.
  */
 
+/*
+ * Drawn for each visitor, but read from the database only once.
+ *
+ * Those are two different things, and only the second one was slow.
+ * Four reads stand behind every page — the page itself, a header for
+ * each side of the business, and the footer — and they were being made
+ * again for every visitor, against an API that sleeps and takes most
+ * of a minute to wake. Drawing the page from what has already been
+ * read costs a few milliseconds; asking across the network costs
+ * whatever the network costs that day.
+ *
+ * The drawing cannot be kept as well as the reading: the proxy marks
+ * every address on this site with the path it was asked for, so that a
+ * page which turns out not to exist still knows which half of the
+ * business the visitor thought they were in, and a page whose request
+ * is read that way is a page that has to be drawn fresh. Keeping the
+ * reading is where the minute was.
+ */
 export const dynamic = "force-dynamic";
+export const fetchCache = "default-cache";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api/v1";
 
@@ -24,7 +43,12 @@ async function loadHome(slug: string): Promise<House | null> {
   try {
     const res = await fetch(
       `${API}/houses?slug=${encodeURIComponent(slug)}&limit=1`,
-      { cache: "no-store" },
+      {
+        /* Kept, and cleared by name when the listing is edited. A home
+           that is not there is not kept: during the minute the API
+           takes to wake, "no" is not an answer about the house. */
+        next: { revalidate: 300, tags: [SITE_TAG, `home:${slug}`] },
+      },
     );
     if (!res.ok) return null;
     const body = await res.json();

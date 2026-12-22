@@ -31,12 +31,20 @@ export function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
 
   if (isAdminHost(host)) {
-    if (isAdminPath(pathname) || isFileRequest(pathname)) {
-      const through = NextResponse.next();
+    /* A route handler is not a page either: the editor calls
+       /api/revalidate the moment it publishes, and a redirect is not
+       an answer it can use. */
+    const through =
+      isAdminPath(pathname) ||
+      isFileRequest(pathname) ||
+      pathname.startsWith("/api/");
+
+    if (through) {
+      const answer = NextResponse.next();
       /* A header rather than a robots.txt, because one build serves both
          hosts and a generated robots.txt cannot tell them apart. */
-      through.headers.set("X-Robots-Tag", "noindex, nofollow");
-      return through;
+      answer.headers.set("X-Robots-Tag", "noindex, nofollow");
+      return answer;
     }
 
     /* The editor has no public pages, so / is the dashboard, and so is

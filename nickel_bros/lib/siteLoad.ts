@@ -12,6 +12,23 @@ import { SitePage as SitePageDoc } from "@/lib/types";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api/v1";
 
+/**
+ * How long a stored page may be served from memory before it is read
+ * again.
+ *
+ * This is the safety net, not the mechanism: publishing a page clears
+ * its tag at once, so the live site changes the moment an admin says
+ * so. The window only matters when something writes to the database
+ * without going through the editor.
+ */
+const PAGE_LIFE = 300;
+
+/** Everything the site reads, for clearing the lot in one go. */
+export const SITE_TAG = "site";
+
+/** One page, by the address it answers on. */
+export const pageTag = (path: string) => `page:${path}`;
+
 export async function fetchPages(
   path: string,
   limit = 1
@@ -25,6 +42,14 @@ export async function fetchPages(
    * answers 404, home page included, which search engines are glad to
    * record. So it knocks more than once, and waits long enough for the
    * machine to get up.
+   *
+   * Only the first knock is allowed to be answered from the cache, and
+   * only a happy answer is kept. The reason is the same sleeping
+   * machine: an unhappy answer during the minute it takes to wake is
+   * not news about the page, and a stored 404 would go on telling
+   * every visitor the site does not exist long after it got up. So a
+   * knock that goes unanswered — or is answered badly — is asked
+   * again, off the cache, and nothing it says is written down.
    */
   for (let attempt = 0; attempt < 3; attempt += 1) {
     if (attempt > 0) {
@@ -33,12 +58,12 @@ export async function fetchPages(
 
     try {
       const res = await fetch(`${API}/pages?${params}`, {
-        cache: "no-store",
+        ...(attempt === 0
+          ? { next: { revalidate: PAGE_LIFE, tags: [SITE_TAG, pageTag(path)] } }
+          : { cache: "no-store" as const }),
         signal: AbortSignal.timeout(25_000),
       });
-      /* An answer, even an unhappy one, means the API is awake: the
-         page really is not there, and knocking again will not help. */
-      if (!res.ok) return [];
+      if (!res.ok) continue;
       const body = await res.json();
       return Array.isArray(body?.data) ? body.data : [];
     } catch {

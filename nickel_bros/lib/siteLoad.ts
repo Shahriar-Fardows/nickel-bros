@@ -18,15 +18,36 @@ export async function fetchPages(
 ): Promise<SitePageDoc[]> {
   const params = new URLSearchParams({ path, limit: String(limit) });
 
-  try {
-    const res = await fetch(`${API}/pages?${params}`, { cache: "no-store" });
-    if (!res.ok) return [];
-    const body = await res.json();
-    return Array.isArray(body?.data) ? body.data : [];
-  } catch {
-    // The API being down should render an empty site, not a stack trace.
-    return [];
+  /*
+   * The API sleeps when nobody has asked it anything for a while, and
+   * takes most of a minute to wake. One try and a visitor who arrives
+   * in that minute is told the page does not exist — the whole site
+   * answers 404, home page included, which search engines are glad to
+   * record. So it knocks more than once, and waits long enough for the
+   * machine to get up.
+   */
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    if (attempt > 0) {
+      await new Promise((wait) => setTimeout(wait, attempt * 2000));
+    }
+
+    try {
+      const res = await fetch(`${API}/pages?${params}`, {
+        cache: "no-store",
+        signal: AbortSignal.timeout(25_000),
+      });
+      /* An answer, even an unhappy one, means the API is awake: the
+         page really is not there, and knocking again will not help. */
+      if (!res.ok) return [];
+      const body = await res.json();
+      return Array.isArray(body?.data) ? body.data : [];
+    } catch {
+      /* No answer at all. Try again. */
+    }
   }
+
+  // Still nothing: an empty site, rather than a stack trace.
+  return [];
 }
 
 /** The editor stores partial sections; give each the shape the renderer expects. */

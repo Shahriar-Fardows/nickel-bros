@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import { fileUrl } from "@/lib/api";
 import { House, formatMoney, text as localText } from "@/lib/types";
 
@@ -18,7 +18,8 @@ import { House, formatMoney, text as localText } from "@/lib/types";
  * every edge, the parts 16 apart.
  */
 
-const CARD_GROUND = "#f4f1e9";
+/** The listings grid stands its cards on the design's cream. */
+export const CARD_GROUND = "#f4f1e9";
 const CARD_EDGE = "#92918c33";
 const RULE = "#0000001f";
 const INK = "#171813";
@@ -42,6 +43,9 @@ export default function HomeCard({
   badge,
   showRef = true,
   label = "View Home",
+  ground = CARD_GROUND,
+  picked,
+  onPick,
 }: {
   home: House;
   href: string;
@@ -49,6 +53,11 @@ export default function HomeCard({
   badge?: string;
   showRef?: boolean;
   label?: string;
+  /** What the card stands on. The featured row wants white. */
+  ground?: string;
+  /** Given both, the card can be marked for the download basket. */
+  picked?: boolean;
+  onPick?: () => void;
 }) {
   const photo = fileUrl(home.thumbnail?.thumbnailUrl || home.thumbnail?.url);
   const place = placeOf(home);
@@ -58,22 +67,51 @@ export default function HomeCard({
     <Link
       href={href}
       className="group flex h-full flex-col overflow-hidden border"
-      style={{ background: CARD_GROUND, borderColor: CARD_EDGE }}
+      style={{ background: ground, borderColor: CARD_EDGE }}
     >
       <span className="relative block aspect-[442.667/400] w-full overflow-hidden">
         {photo ? (
-          /* The whole photograph, never a crop of it: these are homes
-             being sold, and a roof cut off at the eaves tells a buyer
-             less than a smaller picture of the whole house. */
+          /* Filling the frame, as the file has it. Shown whole instead,
+             a photograph wider than the frame leaves a band of card
+             above and below it, and a row of cards then begins at a
+             different height in each column. */
           /* eslint-disable-next-line @next/next/no-img-element */
           <img
             src={photo}
             alt=""
             loading="lazy"
-            className="h-full w-full object-contain transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transition-none"
+            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transition-none"
           />
         ) : (
           <span className="block h-full w-full bg-slate-200" />
+        )}
+
+        {onPick && (
+          /* The badge has the left corner, so the basket takes the
+             right one. */
+          <span
+            role="checkbox"
+            tabIndex={0}
+            aria-checked={Boolean(picked)}
+            aria-label={`Select ${localText(home.title)} to download`}
+            onClick={(event) => {
+              event.preventDefault();
+              onPick();
+            }}
+            onKeyDown={(event) => {
+              if (event.key !== " " && event.key !== "Enter") return;
+              event.preventDefault();
+              onPick();
+            }}
+            className={`absolute right-3 top-3 flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border transition-colors ${
+              picked
+                ? "border-transparent"
+                : "border-white/80 bg-white/70 backdrop-blur-sm"
+            }`}
+            style={picked ? { background: AMBER } : undefined}
+          >
+            {picked && <Check className="h-4 w-4" strokeWidth={3} aria-hidden />}
+          </span>
         )}
 
         {badge && (

@@ -2296,7 +2296,7 @@ function FeaturedHomes({ data, activeItem = null }: SectionProps) {
               <div
                 key={index}
                 className="animate-pulse border"
-                style={{ background: "#f4f1e9", borderColor: "#92918c33" }}
+                style={{ background: "#ffffff", borderColor: "#92918c33" }}
               >
                 <span className="block aspect-[442.667/400] bg-slate-200/60" />
                 <span className="block h-[263px]" />
@@ -2314,6 +2314,8 @@ function FeaturedHomes({ data, activeItem = null }: SectionProps) {
                   }
                   showRef={data.showRef !== false}
                   label={label}
+                  /* The featured row stands its cards on white. */
+                  ground="#ffffff"
                 />
               </div>
             ))}

@@ -418,8 +418,10 @@ export default function ListingsBoard({
   const beside = showMap && view === "map";
 
   /* Three beside the map, always: the map is built to match that column,
-     so a fourth card would leave it short. */
-  const pageSize = beside ? 3 : perPage;
+     so a fourth card would leave it short. Read as a grid the page
+     grows instead, so nothing is behind a page number. */
+  const [extra, setExtra] = React.useState(0);
+  const pageSize = beside ? 3 : perPage + extra;
 
   const asked = JSON.stringify([applied, pageSize, page]);
   const [answer, setAnswer] = React.useState<{
@@ -708,9 +710,9 @@ export default function ListingsBoard({
   );
 
   /* ------------------------------ results ------------------------------ */
-  const results = (
-    <div>
-      <div>
+  const heading = (
+    <div className="flex flex-col gap-5 @5xl/page:flex-row @5xl/page:items-start @5xl/page:justify-between">
+      <div className="min-w-0">
         <h2 className="text-[22px] font-semibold text-slate-900 @5xl/page:text-2xl">
           Results: {total} {total === 1 ? "Listing" : "Listings"}
         </h2>
@@ -744,11 +746,17 @@ export default function ListingsBoard({
         </div>
       </div>
 
+      {viewSwitch}
+    </div>
+  );
+
+  const results = (
+    <div>
       <div
         className={
           beside
-            ? "mt-6 overflow-hidden rounded-lg border border-slate-200"
-            : `mt-6 ${HOME_GRID}`
+            ? "overflow-hidden rounded-lg border border-slate-200"
+            : HOME_GRID
         }
       >
         {failed ? (
@@ -795,13 +803,15 @@ export default function ListingsBoard({
                 badge={
                   showNew && answer.fresh.has(house._id) ? "New" : undefined
                 }
+                picked={picked.has(house._id)}
+                onPick={showPdf ? () => togglePick(house._id) : undefined}
               />
             )
           )
         )}
       </div>
 
-      {pages > 1 && (
+      {beside && pages > 1 && (
         <nav
           aria-label="Listing pages"
           className="mt-7 flex flex-wrap items-center justify-center gap-2"
@@ -853,6 +863,19 @@ export default function ListingsBoard({
             <ChevronDown className="h-4 w-4 -rotate-90" aria-hidden />
           </button>
         </nav>
+      )}
+
+      {!beside && houses.length < total && (
+        <div className="mt-10 flex justify-center">
+          <button
+            type="button"
+            onClick={() => setExtra((was) => was + perPage)}
+            className="inline-flex h-[56px] w-[220px] cursor-pointer items-center justify-center rounded-full text-[17px] font-semibold text-slate-900"
+            style={amber}
+          >
+            Load More Moves
+          </button>
+        </div>
       )}
 
       {showBulkPrint && chosen.length > 0 && (
@@ -942,11 +965,7 @@ export default function ListingsBoard({
     <section data-nb="listings" className="bg-white">
       {bar}
 
-      {viewSwitch && (
-        <div className="nb-measure flex justify-end px-4 pt-6 @5xl/page:px-10">
-          {viewSwitch}
-        </div>
-      )}
+      <div className="nb-measure px-4 pb-6 pt-6 @5xl/page:px-10">{heading}</div>
 
       <div
         className={`nb-measure @5xl/page:px-10 ${
@@ -955,11 +974,11 @@ export default function ListingsBoard({
             : ""
         }`}
       >
-        <div className="px-4 pb-10 pt-6 @5xl/page:px-0 @5xl/page:pb-12">
+        <div className="px-4 pb-10 @5xl/page:px-0 @5xl/page:pb-12">
           {results}
         </div>
         {beside && map && (
-          <div className="flex flex-col px-4 pb-10 @5xl/page:px-0 @5xl/page:pb-12 @5xl/page:pt-6">
+          <div className="flex flex-col px-4 pb-10 @5xl/page:px-0 @5xl/page:pb-12">
             {map}
           </div>
         )}

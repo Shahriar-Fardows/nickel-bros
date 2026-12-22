@@ -678,9 +678,9 @@ export default function ListingsBoard({
     </div>
   );
 
-  /* The switch that stands over the map. */
+  /* The switch that stands on the map. */
   const viewSwitch = showMap && (
-    <div className="inline-flex h-[42px] items-center rounded-full border border-slate-300 bg-white p-1">
+    <div className="inline-flex h-[42px] items-center rounded-full border border-slate-300 bg-white p-1 shadow-[0_2px_10px_rgba(15,17,21,0.12)]">
       {(["map", "list"] as const).map((which) => {
         const on = view === which;
         return (
@@ -746,7 +746,7 @@ export default function ListingsBoard({
         </div>
       </div>
 
-      {viewSwitch}
+      {!beside && viewSwitch}
     </div>
   );
 
@@ -901,7 +901,7 @@ export default function ListingsBoard({
 
   /* -------------------------------- map -------------------------------- */
   const legend = bands.length > 0 && (
-    <div className="mt-4 grid grid-cols-3 gap-2 @5xl/page:absolute @5xl/page:left-6 @5xl/page:right-6 @5xl/page:top-7 @5xl/page:z-[500] @5xl/page:mt-0 @5xl/page:flex @5xl/page:flex-wrap @5xl/page:gap-2.5">
+    <div className="mt-4 grid grid-cols-3 gap-2 @5xl/page:absolute @5xl/page:left-6 @5xl/page:right-[210px] @5xl/page:top-7 @5xl/page:z-[500] @5xl/page:mt-0 @5xl/page:flex @5xl/page:flex-wrap @5xl/page:gap-2.5">
       {bands.map((band, index) => (
         <span
           key={index}
@@ -928,7 +928,7 @@ export default function ListingsBoard({
   );
 
   const map = showMap && (
-    <div className="relative flex min-h-0 flex-1 flex-col">
+    <div className="relative isolate flex min-h-0 flex-1 flex-col">
       {/* On a phone the map is a band of its own height; beside the
           listings it takes whatever height they do. */}
       <div className="nb-site-map h-[404px] overflow-hidden rounded-lg @5xl/page:h-auto @5xl/page:min-h-0 @5xl/page:flex-1">
@@ -958,6 +958,11 @@ export default function ListingsBoard({
         )}
       </div>
       {pins.length > 0 && legend}
+
+      {/* The far corner of the map, opposite the price key. */}
+      <div className="absolute right-4 top-4 z-[500] @5xl/page:right-6 @5xl/page:top-7">
+        {viewSwitch}
+      </div>
     </div>
   );
 

@@ -3248,7 +3248,7 @@ const SAMPLES: Record<string, Record<string, unknown>> = {
     bands: [
       { label: "Affordable", colour: "light", range: "Under $100k" },
       { label: "Moderate", colour: "amber", range: "$100k – $250k" },
-      { label: "High cost", colour: "ink", range: "Over $250k" },
+      { label: "Highest", colour: "ink", range: "Over $250k" },
     ],
     viewLabel: "View",
   },

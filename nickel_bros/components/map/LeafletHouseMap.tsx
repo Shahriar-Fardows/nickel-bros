@@ -126,6 +126,12 @@ export default function LeafletHouseMap({
       mapRef.current = null;
       clusterRef.current = null;
       selectedLayerRef.current = null;
+      /* The framing belongs to the map, not to this component. React
+         builds the map twice in development — frames the first one,
+         throws it away, and the second then believed it had already
+         been framed, so it sat at its starting zoom showing a
+         continent while the pins huddled in one corner. */
+      fittedRef.current = false;
     };
   }, []);
 

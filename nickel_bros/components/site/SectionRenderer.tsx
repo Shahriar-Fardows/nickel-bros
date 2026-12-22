@@ -2371,7 +2371,7 @@ function FeaturedHomes({ data, activeItem = null }: SectionProps) {
                         </span>
                       )}
                       <span className={`mt-1.5 block text-base ${ink}`}>
-                        {formatMoney(home.price, home.currency)}
+                        {formatMoney(home.price, home.currency, true)}
                       </span>
                     </span>
 

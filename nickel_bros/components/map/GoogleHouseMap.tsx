@@ -54,6 +54,7 @@ export default function GoogleHouseMap({
   onPlace,
   onMove,
   focus,
+  plain = false,
 }: HouseMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<google.maps.Map | null>(null);
@@ -90,8 +91,9 @@ export default function GoogleHouseMap({
           disableDefaultUI: true,
           zoomControl: true,
           zoomControlOptions: { position: google.maps.ControlPosition.RIGHT_BOTTOM },
-          // Map / Satellite, like a listings site.
-          mapTypeControl: true,
+          // Map / Satellite, like a listings site — unless the page has
+          // put something of its own in that corner.
+          mapTypeControl: !plain,
           mapTypeControlOptions: {
             position: google.maps.ControlPosition.TOP_RIGHT,
             style: google.maps.MapTypeControlStyle.HORIZONTAL_BAR,

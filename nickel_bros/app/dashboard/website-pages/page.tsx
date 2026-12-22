@@ -1,6 +1,7 @@
 "use client";
 
 import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -61,6 +62,55 @@ const TYPE_ICON: Record<PageType, React.ComponentType<{ className?: string }>> =
     form: Mail,
     global: Globe,
   };
+
+/**
+ * The picture a page shows of itself.
+ *
+ * Nothing sets a thumbnail on a page, so the column was a row of empty
+ * grey boxes. A page already holds its pictures, though — the hero it
+ * opens with, the photograph in its first panel — so the list borrows
+ * the first one rather than asking anybody to upload a second copy of
+ * it.
+ *
+ * Sections are read in the order they are drawn, and each section's own
+ * fields before anything nested inside it: a page that opens on a
+ * photograph is shown by that photograph rather than by the fourth logo
+ * in a row of partners further down.
+ */
+function pagePicture(page: SitePage): { url: string; thumbnailUrl?: string } | null {
+  const set = page.thumbnail ?? page.heroImage;
+  if (set?.url) return set;
+
+  const sections = page.sections ?? [];
+
+  const pick = (value: unknown, deep: boolean): { url: string; thumbnailUrl?: string } | null => {
+    if (!value || typeof value !== "object") return null;
+    const record = value as Record<string, unknown>;
+    if (typeof record.url === "string" && record.url) {
+      return record as { url: string; thumbnailUrl?: string };
+    }
+    if (!deep) return null;
+    for (const nested of Object.values(record)) {
+      const found = Array.isArray(nested)
+        ? nested.reduce<ReturnType<typeof pick>>((hit, item) => hit ?? pick(item, true), null)
+        : pick(nested, true);
+      if (found) return found;
+    }
+    return null;
+  };
+
+  for (const deep of [false, true]) {
+    for (const section of sections) {
+      const data = (section?.data ?? {}) as Record<string, unknown>;
+      for (const value of Object.values(data)) {
+        const found = pick(value, deep);
+        if (found) return found;
+      }
+    }
+  }
+
+  return null;
+}
 
 /*
  * `useSearchParams` needs a Suspense boundary above it, so the screen is
@@ -313,11 +363,26 @@ function PagesScreen() {
         <TableFrame>
           <WideOnly>
             <table className="w-full min-w-[860px] border-collapse text-left">
+            {/*
+              Set widths, so the columns stand in the same place in both tables
+              and do not shift as a group's longest name changes. Only the
+              page's own column is elastic — it holds a name and a path, and it
+              is the one worth the room.
+            */}
+            <colgroup>
+              <col />
+              <col className="w-[150px]" />
+              <col className="w-[104px]" />
+              <col className="w-[124px]" />
+              <col className="w-[172px]" />
+              <col className="w-[184px]" />
+            </colgroup>
+
               <thead>
                 <tr className="border-b border-slate-100 bg-[#f8fafc]">
                   <th className="px-5 py-4 text-sm font-bold text-slate-900">Page</th>
                   <th className="px-3 py-4 text-sm font-bold text-slate-900">Type</th>
-                  <th className="px-3 py-4 text-sm font-bold text-slate-900">Sections</th>
+                  <th className="px-3 py-4 text-center text-sm font-bold text-slate-900">Sections</th>
                   <th className="px-3 py-4 text-sm font-bold text-slate-900">Status</th>
                   <th className="px-3 py-4 text-sm font-bold text-slate-900">Last edited</th>
                   <th className="px-5 py-4 text-sm font-bold text-slate-900">Actions</th>
@@ -381,7 +446,7 @@ function PagesScreen() {
                             <TypeCell page={page} />
                           </td>
 
-                          <td className="px-3 py-2.5 text-sm font-normal tabular-nums text-slate-800">
+                          <td className="px-3 py-2.5 text-center text-sm font-normal tabular-nums text-slate-800">
                             {page.sections?.length ?? 0}
                           </td>
 
@@ -446,7 +511,7 @@ function PagesScreen() {
                   <RecordRow
                     key={page._id}
                     href={`/dashboard/website-pages/${page._id}`}
-                    thumbnail={page.thumbnail ?? page.heroImage}
+                    thumbnail={pagePicture(page) ?? undefined}
                     title={localText(page.title)}
                     value={`${page.sections?.length ?? 0} sections`}
                     meta={[
@@ -493,11 +558,26 @@ function PagesScreen() {
           <TableFrame>
             <WideOnly>
               <table className="w-full min-w-[860px] border-collapse text-left">
+              {/*
+                Set widths, so the columns stand in the same place in both tables
+                and do not shift as a group's longest name changes. Only the
+                page's own column is elastic — it holds a name and a path, and it
+                is the one worth the room.
+              */}
+              <colgroup>
+                <col />
+                <col className="w-[150px]" />
+                <col className="w-[104px]" />
+                <col className="w-[124px]" />
+                <col className="w-[172px]" />
+                <col className="w-[184px]" />
+              </colgroup>
+
                 <thead>
                   <tr className="border-b border-slate-100 bg-[#f8fafc]">
                     <th className="px-5 py-4 text-sm font-bold text-slate-900">Page</th>
                     <th className="px-3 py-4 text-sm font-bold text-slate-900">Type</th>
-                    <th className="px-3 py-4 text-sm font-bold text-slate-900">Sections</th>
+                    <th className="px-3 py-4 text-center text-sm font-bold text-slate-900">Sections</th>
                     <th className="px-3 py-4 text-sm font-bold text-slate-900">Status</th>
                     <th className="px-3 py-4 text-sm font-bold text-slate-900">Last edited</th>
                     <th className="px-5 py-4 text-sm font-bold text-slate-900">Actions</th>
@@ -543,7 +623,7 @@ function PagesScreen() {
                           <TypeCell page={page} />
                         </td>
 
-                        <td className="px-3 py-2.5 text-sm font-normal tabular-nums text-slate-800">
+                        <td className="px-3 py-2.5 text-center text-sm font-normal tabular-nums text-slate-800">
                           {page.sections?.length ?? 0} blocks
                         </td>
 
@@ -641,7 +721,7 @@ function PageIdentity({
   /** Just published from the editor: worth a mark until the next load. */
   isNew?: boolean;
 }) {
-  const image = page.thumbnail ?? page.heroImage;
+  const image = pagePicture(page);
 
   return (
     <Link
@@ -729,6 +809,31 @@ function RowActions({
   menuRef: React.RefObject<HTMLDivElement | null>;
   secondary?: boolean;
 }) {
+  const button = useRef<HTMLButtonElement>(null);
+  const [at, setAt] = useState<{ top: number; left: number } | null>(null);
+
+  /* Measured when it is asked for, which is the one moment the button
+     is certainly where it looks. Under the button and tucked to its
+     right edge, with the menu's own 176px taken off so it never hangs
+     over the edge of the window. */
+  const place = () => {
+    const box = button.current?.getBoundingClientRect();
+    if (box) setAt({ top: box.bottom + 4, left: Math.max(8, box.right - 176) });
+  };
+
+  /* A fixed box does not follow the page, so it leaves rather than
+     lying about which row it belongs to. */
+  useEffect(() => {
+    if (!open) return;
+    const close = () => setAt(null);
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+    return () => {
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", close);
+    };
+  }, [open]);
+
   return (
     <div className="flex items-center justify-start gap-1.5">
       <Link
@@ -743,9 +848,13 @@ function RowActions({
         <span>Customize</span>
       </Link>
 
-      <div className="relative" ref={open ? menuRef : undefined}>
+      <div ref={open ? menuRef : undefined}>
         <button
-          onClick={onToggle}
+          ref={button}
+          onClick={() => {
+            place();
+            onToggle();
+          }}
           aria-label={`More actions for ${localText(page.title)}`}
           aria-expanded={open}
           className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
@@ -753,24 +862,41 @@ function RowActions({
           <MoreHorizontal className="h-4 w-4" />
         </button>
 
-        {open && (
-          <div className="absolute right-0 z-50 mt-1 w-44 space-y-0.5 rounded-xl border border-slate-100 bg-white p-1.5 shadow-xl animate-in fade-in zoom-in-95 duration-100">
+        {/*
+         * On the page rather than in the row.
+         *
+         * The table scrolls sideways on a narrow screen, and a box that
+         * scrolls on one axis scrolls on both — so a menu hung off the
+         * row was clipped by the table and left scrolling about inside
+         * it. Hung off the document instead, nothing can cut it off; it
+         * is placed under its own button and closes if the page moves
+         * beneath it.
+         */}
+        {open &&
+          at &&
+          createPortal(
+            <div
+              style={{ top: at.top, left: at.left }}
+              className="fixed z-[100] w-44 space-y-0.5 rounded-xl border border-slate-100 bg-white p-1.5 shadow-xl animate-in fade-in zoom-in-95 duration-100">
             <a
               href={page.path}
               target="_blank"
               rel="noopener noreferrer"
-              className="block rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+              className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
             >
-              View live page
+              <ExternalLink className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+              <span>View live page</span>
             </a>
             <Link
               href={`/dashboard/website-pages/${page._id}?tab=seo`}
-              className="block rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+              className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
             >
-              Edit SEO
+              <SlidersHorizontal className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+              <span>Edit SEO</span>
             </Link>
-          </div>
-        )}
+            </div>,
+            document.body
+          )}
       </div>
     </div>
   );

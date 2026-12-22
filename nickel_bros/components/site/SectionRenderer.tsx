@@ -1,14 +1,17 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { ArrowRight, Check, ChevronDown, Download } from "lucide-react";
-import { fileUrl } from "@/lib/api";
-import { FileRef, House, Project } from "@/lib/types";
+import { api, fileUrl } from "@/lib/api";
+import HomeCard, { HOME_GRID } from "@/components/site/HomeCard";
+import { FileRef, House, Project, formatMoney } from "@/lib/types";
 import { ItemRecord } from "@/lib/itemPreview";
 import { BUSINESS_SIDES, LinkValue, PageSectionData } from "@/lib/sections";
 import { ICONS, IconValue, isUploadedIcon } from "@/lib/icons";
 import { projectsByIds, useProjects } from "@/lib/portfolio";
 import { stepRailBy } from "@/lib/motion";
+import ListingsBoard from "./ListingsBoard";
 import { useInEditor, useMotionRunning } from "./SiteContext";
 import { text as localText } from "@/lib/types";
 
@@ -52,6 +55,61 @@ const link = (value: unknown): LinkValue =>
 
 const rows = (value: unknown): Record<string, unknown>[] =>
   Array.isArray(value) ? (value as Record<string, unknown>[]) : [];
+
+/** Where a button or a menu row points, empty when it points nowhere. */
+const hrefOf = (action: LinkValue): string =>
+  action.mode === "file"
+    ? action.file?.url
+      ? fileUrl(action.file.url)
+      : ""
+    : str(action.href);
+
+/**
+ * A link on the site, and plain text inside the editor.
+ *
+ * The editor draws these same sections in its preview, and a link
+ * followed from there takes the editor off the page being edited —
+ * so in the editor they are read rather than travelled.
+ */
+function SiteLink({
+  href,
+  className,
+  children,
+  ...rest
+}: {
+  href: string;
+  className?: string;
+  children: React.ReactNode;
+} & React.AnchorHTMLAttributes<HTMLAnchorElement>) {
+  const inEditor = useInEditor();
+
+  if (inEditor || !href) {
+    const marks = Object.fromEntries(
+      Object.entries(rest).filter(([key]) => key.startsWith("data-"))
+    );
+    return (
+      <span className={className} style={rest.style} {...marks}>
+        {children}
+      </span>
+    );
+  }
+
+  /* Inside the site it travels without a full page load. A download,
+     or an address on somebody else's domain, is a plain anchor. */
+  if (href.startsWith("/") && !rest.download) {
+    return (
+      <Link href={href} className={className} {...rest}>
+        {children}
+      </Link>
+    );
+  }
+
+  return (
+    <a href={href} className={className} {...rest}>
+      {children}
+    </a>
+  );
+}
 
 /**
  * The dashed outline on the row being edited.
@@ -110,10 +168,12 @@ function Pill({
   label,
   action,
   tone = "amber",
+  className = "",
 }: {
   label: string;
   action?: LinkValue;
   tone?: "amber" | "ink" | "outline" | "outlineDark";
+  className?: string;
 }) {
   if (!label) return null;
 
@@ -123,14 +183,15 @@ function Pill({
       : tone === "ink"
         ? "bg-slate-900 text-white"
         : tone === "outline"
-          ? "border border-white/40 text-white"
+          ? "border border-[#ffffff99] text-white"
           : "border border-slate-900/25 text-slate-900";
 
   return (
     <span
-      /* 56 tall, 32 of side padding, 16px label — the design's
-         numbers, once the page is wide enough to hold them. */
-      className={`inline-flex items-center gap-2.5 rounded-full px-5 py-3 text-sm font-medium @2xl/page:h-14 @2xl/page:gap-4 @2xl/page:px-8 @2xl/page:py-0 @2xl/page:text-base ${skin}`}
+      /* 56 tall, 24 of side padding, 16 between label and mark, 16px
+         label — the drawing's numbers, once the page is wide enough to
+         hold them. */
+      className={`inline-flex items-center gap-2.5 rounded-full px-5 py-3 text-sm font-medium @2xl/page:h-14 @2xl/page:gap-4 @2xl/page:px-6 @2xl/page:py-0 @2xl/page:text-base ${skin} ${className}`}
     >
       <span>{label}</span>
       {action?.mode === "file" ? (
@@ -225,16 +286,24 @@ function RailArrows({
   at,
   tone = "amber",
   className = "",
+  forwardOnly = false,
 }: {
   railRef: React.RefObject<HTMLDivElement | null>;
   at: { start: boolean; end: boolean };
   tone?: "amber" | "outline";
   className?: string;
+  /* The phone drawing carries one arrow, not two: a thumb drags the row
+     back, so the only press worth drawing is the one forward. */
+  forwardOnly?: boolean;
 }) {
   const buttons: Array<{ dir: 1 | -1; disabled: boolean; label: string }> = [
     { dir: -1, disabled: at.start, label: "Previous" },
     { dir: 1, disabled: at.end, label: "Next" },
-  ];
+  ].filter((button) => !forwardOnly || button.dir === 1) as Array<{
+    dir: 1 | -1;
+    disabled: boolean;
+    label: string;
+  }>;
 
   return (
     <div className={`flex gap-3 ${className}`}>
@@ -263,6 +332,140 @@ function RailArrows({
   );
 }
 
+/**
+ * An answer that folds rather than blinks.
+ *
+ * It animates its own measured height, not a max-height guess: a guess
+ * that is too large spends the end of the curve on nothing, and one
+ * that is too small cuts a long answer off. The answers here run from
+ * one line to seven, so there is no guess that suits them all.
+ *
+ * Height starts unmeasured and renders as `auto`, which is what the
+ * server sends and what an answer that is open from the first paint
+ * needs; the first measurement replaces it with the same number, so
+ * nothing moves on arrival and only a press animates.
+ *
+ * The observer is for reflow: a narrowed window gives the text another
+ * line, and a fold still holding yesterday's number would clip it.
+ */
+function Collapse({
+  open,
+  children,
+}: {
+  open: boolean;
+  children: React.ReactNode;
+}) {
+  /*
+   * A row of the grid, from none of it to all of it.
+   *
+   * It used to measure its contents and animate to that many pixels,
+   * which went wrong in the story rail: the measured height ended up
+   * at nothing, the text spilled out of a box that thought it was
+   * empty, and the section clipped it in mid-sentence. A grid row
+   * needs no measuring — 0fr to 1fr is the whole of the content
+   * either way, so nothing can disagree about how tall that is.
+   */
+  return (
+    <div
+      className="grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+      style={{ gridTemplateRows: open ? "1fr" : "0fr" }}
+      aria-hidden={!open}
+    >
+      <div className="overflow-hidden">{children}</div>
+    </div>
+  );
+}
+
+/**
+ * Where the mark sits on a two-sided switch.
+ *
+ * One block of colour that moves, rather than a colour that goes out on
+ * one half and comes on over the other. The halves are words of
+ * different lengths — Industrial and Residential are not the same width
+ * — so the mark's place and size are read from the half it covers
+ * instead of being half of the whole.
+ *
+ * Read through a ResizeObserver, which reports once as soon as it is
+ * given the element. That matters: a switch is not always on the page
+ * on the first pass, and anything measured before it arrives measures
+ * nothing.
+ */
+function useKnob(active: number) {
+  const track = React.useRef<HTMLElement | null>(null);
+  const [box, setBox] = React.useState<{
+    x: number;
+    w: number;
+    /* False on the very first reading. The mark has no place to be
+       until it has been measured, and a mark that travels from
+       nothing to its first home is a mark that grows out of the left
+       edge as the page opens. It arrives where it belongs, and only
+       moves once it has somewhere to move from. */
+    settled: boolean;
+  } | null>(null);
+
+  const place = React.useCallback(() => {
+    const el = track.current;
+    if (!el) return;
+    const half = el.querySelectorAll<HTMLElement>("[data-half]")[active];
+    if (!half || !half.offsetWidth) return;
+    setBox((was) => ({
+      x: half.offsetLeft,
+      w: half.offsetWidth,
+      settled: Boolean(was),
+    }));
+  }, [active]);
+
+  const hold = React.useCallback(
+    (node: HTMLElement | null) => {
+      track.current = node;
+      if (node) place();
+    },
+    [place]
+  );
+
+  React.useEffect(() => {
+    const el = track.current;
+    if (!el) return;
+    const watch = new ResizeObserver(place);
+    watch.observe(el);
+    for (const half of el.querySelectorAll<HTMLElement>("[data-half]")) {
+      watch.observe(half);
+    }
+    return () => watch.disconnect();
+  }, [place]);
+
+  return { hold, box };
+}
+
+/** The moving mark itself. Hidden until it knows where it belongs. */
+const KNOB_EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+
+function Knob({
+  box,
+  className,
+  style,
+}: {
+  box: { x: number; w: number; settled: boolean } | null;
+  className?: string;
+  style?: React.CSSProperties;
+}) {
+  return (
+    <span
+      aria-hidden
+      className={`pointer-events-none absolute bottom-0 left-0 top-0 motion-reduce:transition-none ${className ?? ""}`}
+      style={{
+        width: box?.w ?? 0,
+        transform: `translateX(${box?.x ?? 0}px)`,
+        opacity: box ? 1 : 0,
+        transition: box?.settled
+          ? `transform 260ms ${KNOB_EASE}, width 260ms ${KNOB_EASE}`
+          : "none",
+        ...style,
+      }}
+    />
+  );
+}
+
 function SideSwitch({
   value,
   onChange,
@@ -272,27 +475,44 @@ function SideSwitch({
   onChange: (side: string) => void;
   dark: boolean;
 }) {
+  const picked = Math.max(
+    0,
+    BUSINESS_SIDES.findIndex((side) => side.value === value)
+  );
+  const { hold, box } = useKnob(picked);
+
   return (
     <div
-      className={`inline-flex items-center rounded-full border p-1 ${
+      ref={hold}
+      /* 56 tall at the measure, which is the drawing's: the control sits
+         under a 68px heading and a smaller one reads as a filter rather
+         than the choice the page is asking the reader to make. */
+      className={`relative inline-flex h-12 items-center rounded-full border p-1 @7xl/page:h-14 ${
         dark ? "border-white/25" : "border-slate-900/20"
       }`}
     >
+      <Knob
+        box={box}
+        className="my-1 rounded-full"
+        style={{ background: dark ? "#ffffff" : "#0f172a" }}
+      />
+
       {BUSINESS_SIDES.map((side) => {
         const on = side.value === value;
         return (
           <button
             key={side.value}
+            data-half
             type="button"
             onClick={(e) => {
               e.stopPropagation();
               onChange(side.value);
             }}
-            className={`cursor-pointer rounded-full px-5 py-2 text-sm transition-colors ${
+            className={`relative flex h-full cursor-pointer items-center rounded-full px-5 text-sm font-medium transition-colors @7xl/page:text-base ${
               on
                 ? dark
-                  ? "bg-white text-slate-900"
-                  : "bg-slate-900 text-white"
+                  ? "text-slate-900"
+                  : "text-white"
                 : dark
                   ? "text-white/70"
                   : "text-slate-900/70"
@@ -326,8 +546,10 @@ function ActionButton({
   const downloads = action.mode === "file";
 
   return (
-    <span
-      className={`inline-flex items-center gap-2 rounded-[5px] px-5 py-3 text-sm font-bold ${
+    <SiteLink
+      href={hrefOf(action)}
+      download={downloads || undefined}
+      className={`inline-flex items-center gap-2 rounded-[5px] px-5 py-3 text-sm font-bold transition-opacity hover:opacity-90 ${
         tone === "amber"
           ? "bg-[#ffaf00] text-slate-900"
           : "bg-slate-900 text-white"
@@ -339,7 +561,7 @@ function ActionButton({
       ) : (
         <ArrowRight className="h-4 w-4" />
       )}
-    </span>
+    </SiteLink>
   );
 }
 
@@ -407,7 +629,7 @@ function Hero({ data }: SectionProps) {
         style={{ opacity: overlay / 100 }}
       />
 
-      <div className="px-6 py-14 nb-measure @2xl/page:px-10 @2xl/page:py-20">
+      <div className="px-4 py-14 nb-measure @2xl/page:px-10 @2xl/page:py-20">
         <div className="max-w-[34ch] space-y-4">
           <Eyebrow>{str(data.eyebrow)}</Eyebrow>
           <Display className="text-3xl font-extrabold text-white @2xl/page:text-4xl">
@@ -437,7 +659,7 @@ function FeatureGrid({ data, activeItem = null }: SectionProps) {
 
   return (
     <section
-      className="px-6 py-12 nb-measure @2xl/page:px-10 @2xl/page:py-16"
+      className="px-4 py-12 nb-measure @2xl/page:px-10 @2xl/page:py-16"
       style={{ background: INK }}
     >
       <Eyebrow>{str(data.eyebrow)}</Eyebrow>
@@ -479,7 +701,7 @@ function TextImage({ data }: SectionProps) {
   return (
     <section className="nb-measure-split grid @2xl/page:grid-cols-2" style={{ background: INK }}>
       <div
-        className={`flex flex-col justify-center gap-4 px-6 py-12 nb-measure @2xl/page:px-10 @2xl/page:py-[66px] ${
+        className={`flex flex-col justify-center gap-4 px-4 py-12 nb-measure @2xl/page:px-10 @2xl/page:py-[66px] ${
           first ? "@2xl/page:order-2" : ""
         }`}
       >
@@ -527,7 +749,7 @@ function Photo({
 function RichTextBlock({ data }: SectionProps) {
   return (
     <section
-      className="px-6 py-12 nb-measure @2xl/page:px-10 @2xl/page:py-16"
+      className="px-4 py-12 nb-measure @2xl/page:px-10 @2xl/page:py-16"
       style={{ background: INK }}
     >
       {str(data.heading) && (
@@ -553,7 +775,7 @@ function ChecklistColumns({ data, activeItem = null }: SectionProps) {
       {/* The intro sits on amber beside the photo; the columns below on ink. */}
       <div className="nb-measure-split grid @2xl/page:grid-cols-2">
         <div
-          className={`flex flex-col justify-center gap-3 px-6 py-10 nb-measure @2xl/page:px-10 @2xl/page:py-12 ${
+          className={`flex flex-col justify-center gap-3 px-4 py-10 nb-measure @2xl/page:px-10 @2xl/page:py-12 ${
             imageFirst(data) ? "@2xl/page:order-2" : ""
           }`}
           style={{ background: AMBER }}
@@ -580,7 +802,7 @@ function ChecklistColumns({ data, activeItem = null }: SectionProps) {
       </div>
 
       {columns.length > 0 && (
-        <div className="grid gap-4 px-6 py-10 @md/page:grid-cols-2 @3xl/page:grid-cols-3 nb-measure @2xl/page:px-10 @2xl/page:py-12">
+        <div className="grid gap-4 px-4 py-10 @md/page:grid-cols-2 @3xl/page:grid-cols-3 nb-measure @2xl/page:px-10 @2xl/page:py-12">
           {columns.map((column, index) => {
             const items = rows(column.items);
             return (
@@ -621,7 +843,7 @@ function TagList({ data, activeItem = null }: SectionProps) {
 
   return (
     <section
-      className="px-6 py-10 nb-measure @2xl/page:px-10 @2xl/page:py-14"
+      className="px-4 py-10 nb-measure @2xl/page:px-10 @2xl/page:py-14"
       style={{ background: INK }}
     >
       <Display className="text-2xl font-extrabold text-white">
@@ -683,10 +905,10 @@ function LogoStrip({ data, activeItem = null }: SectionProps) {
   return (
     <section
       data-nb="logo-strip"
-      className={`px-6 nb-measure @2xl/page:px-10 ${
+      className={`nb-logo-even nb-logo-band px-4 nb-measure @2xl/page:px-10 ${
         above
           ? "py-8 text-center @2xl/page:py-10"
-          : "flex flex-wrap items-center gap-x-10 gap-y-5 py-4 @2xl/page:gap-x-[69px] @2xl/page:py-[3px]"
+          : "flex flex-wrap items-center gap-x-10 gap-y-5 py-8 @2xl/page:gap-x-[69px] @2xl/page:py-[3px]"
       }`}
       /* The band goes out as a variable so the narrow page can hold it
          down: a 120px logo on a phone is a logo per screenful. */
@@ -695,14 +917,15 @@ function LogoStrip({ data, activeItem = null }: SectionProps) {
       }
     >
       <div
+        /* The rule after the label belongs to this layout rather than to
+           the dividers setting: in the drawing it is the one line in the
+           band, and the logos beyond it have none between them. */
         className={
           above
-            ? "mb-4"
-            : dividers
-              ? "shrink-0 border-r pr-10 @2xl/page:w-[184px] @2xl/page:pr-0"
-              : "shrink-0 @2xl/page:w-[184px]"
+            ? "mb-5"
+            : "mb-5 w-full shrink-0 border-r-0 pr-0 @2xl/page:mb-0 @2xl/page:w-[184px] @2xl/page:border-r @2xl/page:pr-0"
         }
-        style={!above && dividers ? { borderColor: hairline } : undefined}
+        style={above ? undefined : { borderColor: hairline }}
       >
         <span
           className={`t-tag block font-bold ${
@@ -728,12 +951,16 @@ function LogoStrip({ data, activeItem = null }: SectionProps) {
         /* Two elements, because a track that moves has to be wider than
            what you see of it: this one is the window, the one inside is
            the row. */
-        <div className={above ? "" : "min-w-0 flex-1 overflow-hidden"}>
+        <div
+          className={
+            above ? "" : "nb-bleed-end min-w-0 flex-1 overflow-hidden"
+          }
+        >
           <div
-            className={`flex items-center gap-x-7 gap-y-4 @2xl/page:gap-x-[50px] ${
+            className={`flex items-center gap-x-7 gap-y-4 ${
               above
-                ? "flex-wrap justify-center @2xl/page:gap-x-20"
-                : "justify-start"
+                ? "flex-wrap justify-center gap-x-[34px] @2xl/page:gap-x-20"
+                : "justify-start @2xl/page:gap-x-[50px]"
             } ${marquee ? "nb-marquee" : ""}`}
           >
             {/* The row is printed twice when it scrolls: the track slides by
@@ -747,19 +974,21 @@ function LogoStrip({ data, activeItem = null }: SectionProps) {
                     <span
                       key={`${pass}-${index}`}
                       aria-hidden={pass === 1 || undefined}
-                      /* The box is the band's height and nothing else: logos
-                       arrive at every aspect ratio, so each one is capped
-                       rather than fitted, and a wordmark comes out a third
-                       of a round crest instead of being stretched to match
+                      /* The box is the band's height and nothing else, so
+                       nothing is ever stretched to fit; what sits inside
+                       it is one rectangle for every logo on the page, cut
+                       in the stylesheet. The rule between two of them is
+                       drawn rather than bordered, because the drawing
+                       gives it 56 of the band's height and not all of
                        it. */
-                      className={`nb-logo inline-flex shrink-0 items-center justify-center ${
+                      className={`nb-logo relative inline-flex shrink-0 items-center justify-center ${
                         dividers && (index > 0 || pass > 0)
-                          ? "border-l pl-7"
+                          ? "nb-logo-rule"
                           : ""
                       } ${pass === 0 ? itemOutline(index, activeItem) : ""}`}
                       style={
                         dividers && (index > 0 || pass > 0)
-                          ? { borderColor: hairline }
+                          ? ({ "--nb-rule": hairline } as React.CSSProperties)
                           : undefined
                       }
                     >
@@ -770,7 +999,7 @@ function LogoStrip({ data, activeItem = null }: SectionProps) {
                           alt={
                             pass === 1 ? "" : str(logo.alt) || str(logo.name)
                           }
-                          className="nb-logo-img w-auto object-contain"
+                          className="nb-logo-img"
                         />
                       ) : (
                         <span
@@ -825,7 +1054,7 @@ function CaseStudies({ data, activeItem = null }: SectionProps) {
   return (
     <section style={{ background: INK }}>
       {(str(data.eyebrow) || str(data.heading)) && (
-        <div className="px-6 pb-2 pt-12 nb-measure @2xl/page:px-10 @2xl/page:pt-16">
+        <div className="px-4 pb-2 pt-12 nb-measure @2xl/page:px-10 @2xl/page:pt-16">
           <Eyebrow>{str(data.eyebrow)}</Eyebrow>
           <Display className="mt-3 text-2xl font-extrabold text-white @2xl/page:text-3xl">
             {str(data.heading) || "Untitled heading"}
@@ -945,7 +1174,7 @@ function SplitCta({ data }: SectionProps) {
   return (
     <section className="nb-measure-split grid @2xl/page:grid-cols-2">
       <div
-        className={`flex flex-col justify-center gap-4 px-6 py-12 nb-measure @2xl/page:px-10 @2xl/page:py-14 ${
+        className={`flex flex-col justify-center gap-4 px-4 py-12 nb-measure @2xl/page:px-10 @2xl/page:py-14 ${
           first ? "@2xl/page:order-2" : ""
         }`}
         style={{ background: AMBER }}
@@ -980,24 +1209,329 @@ function SplitCta({ data }: SectionProps) {
 }
 
 /**
+ * Has the page moved off the top?
+ *
+ * The header is written on the opening photograph, where it needs no
+ * ground of its own. The moment the picture scrolls away it is written
+ * on whatever happens to be passing underneath, so it takes a ground at
+ * the first sign of movement and keeps it until the page comes home.
+ *
+ * `scrollY` and not an observer: the header is pinned to the top of the
+ * window, so the only thing worth knowing is whether the window is at
+ * the top. In the editor the window never moves and this stays false,
+ * which is right — there the band is drawn on its own dark anyway.
+ */
+function useScrolled(): boolean {
+  const [scrolled, setScrolled] = React.useState(false);
+
+  React.useEffect(() => {
+    const read = () => setScrolled(window.scrollY > 8);
+    read();
+    window.addEventListener("scroll", read, { passive: true });
+    return () => window.removeEventListener("scroll", read);
+  }, []);
+
+  return scrolled;
+}
+
 /**
  * The site header.
  *
  * One row, as the design has it: who you are on the left, where you can go
  * on the right, and the side switch last because it reframes everything
- * beside it. It only breaks into two rows when the row genuinely runs out
- * of width.
+ * beside it.
+ *
+ * Below the measure that row does not fit — the tagline alone is 358 of
+ * it — so the links and the switch move into a drawer that comes in from
+ * the right, and all that is left in the band is the mark and the way in.
+ * The drawer hangs off the header rather than off the document because
+ * the page is a container query: `contain` makes this element a
+ * containing block for anything fixed inside it, so a fixed drawer would
+ * pin itself to the page instead of the window. The header is already
+ * pinned, so hanging the drawer under it comes to the same thing.
  */
-function SiteHeader({ data, activeItem = null }: SectionProps) {
-  const logo = ref(data.logo);
-  const menu = rows(data.menu);
-  const topLinks = rows(data.topLinks);
-  const residential =
-    str(data.switchResidentialHref).length > 0 && str(data.ctaLabel).length > 0;
+/**
+ * One row of the drawer.
+ *
+ * A single link is a row and nothing more. An item that carries a list
+ * folds one open underneath itself, indented and arrowed, the way the
+ * drawing has it — rather than opening a second panel on top of the
+ * first, which on a phone is a place you cannot get back from.
+ */
+function DrawerItem({
+  item,
+  startOpen,
+  className,
+}: {
+  item: Record<string, unknown>;
+  startOpen?: boolean;
+  className?: string;
+}) {
+  const links = rows(item.links);
+  const folds = str(item.kind) !== "link" && links.length > 0;
+  const [open, setOpen] = React.useState(Boolean(folds && startOpen));
+  const label = str(item.label) || "Menu item";
+
+  if (!folds) {
+    return (
+      <span
+        className={`flex items-center justify-between border-b border-white/15 py-4 text-[18px] font-medium text-white ${className}`}
+      >
+        {label}
+      </span>
+    );
+  }
 
   return (
-    <header className="relative z-20" style={{ background: INK }}>
-      <div className="flex flex-wrap items-center gap-x-8 gap-y-3 px-6 py-3 nb-measure @2xl/page:px-10">
+    <div className={`border-b border-white/15 ${className}`}>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((was) => !was)}
+        className="flex w-full cursor-pointer items-center justify-between py-4 text-left text-[18px] font-medium text-white"
+      >
+        {label}
+        <ChevronDown
+          className={`h-5 w-5 shrink-0 transition-transform duration-300 motion-reduce:transition-none ${
+            open ? "-rotate-180" : ""
+          }`}
+          aria-hidden
+        />
+      </button>
+
+      <Collapse open={open}>
+        <div className="flex flex-col pb-2">
+          {links.map((entry, index) => (
+            <span
+              key={index}
+              className="flex items-center justify-between py-3 pl-4 text-[18px] text-white/70"
+            >
+              {str(entry.label) || "Link"}
+              <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
+            </span>
+          ))}
+        </div>
+      </Collapse>
+    </div>
+  );
+}
+
+/**
+ * A row of the header's navigation.
+ *
+ * A plain row is a link. A row with pages under it is a link too — to
+ * the first of them, so the row is never a dead end — and holds the
+ * rest in a panel that opens on hover or on keyboard focus.
+ */
+function NavRow({
+  item,
+  className,
+  chevron,
+}: {
+  item: Record<string, unknown>;
+  className: string;
+  chevron: React.ReactNode;
+}) {
+  const label = str(item.label) || "Menu item";
+  const under = rows(item.links);
+  const href = str(item.href) || str(under[0]?.href);
+
+  if (under.length === 0) {
+    return (
+      <SiteLink href={href} className={className}>
+        {label}
+      </SiteLink>
+    );
+  }
+
+  return (
+    <span className="group relative inline-flex">
+      <SiteLink href={href} className={className}>
+        {label}
+        {chevron}
+      </SiteLink>
+
+      <span
+        className="invisible absolute left-0 top-full z-50 min-w-[232px] translate-y-1 flex-col border border-black/10 bg-white py-2 opacity-0 shadow-[0_18px_40px_rgba(15,17,21,0.18)] transition-[opacity,transform] duration-150 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 motion-reduce:transition-none"
+      >
+        {under.map((row, index) => (
+          <SiteLink
+            key={index}
+            href={str(row.href)}
+            className="block whitespace-nowrap px-5 py-2.5 text-[15px] text-[#171813] hover:bg-[#f5f3ee]"
+          >
+            {str(row.label) || "Page"}
+          </SiteLink>
+        ))}
+      </span>
+    </span>
+  );
+}
+
+function SiteHeader({ data, activeItem = null }: SectionProps) {
+  const logo = ref(data.logo);
+  const logoLight = ref(data.logoLight) ?? logo;
+  const menu = rows(data.menu);
+  const topLinks = rows(data.topLinks);
+  const scrolled = useScrolled();
+  const [open, setOpen] = React.useState(false);
+
+  /* Escape closes it, and so does the page growing wide enough to hold
+     the row again — otherwise a drawer opened on a phone is still open,
+     and still covering things, when the window is pulled out. */
+  React.useEffect(() => {
+    if (!open) return;
+
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    const onResize = () => {
+      if (window.innerWidth >= 1280) setOpen(false);
+    };
+
+    document.addEventListener("keydown", onKey);
+    window.addEventListener("resize", onResize);
+    const held = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      window.removeEventListener("resize", onResize);
+      document.body.style.overflow = held;
+    };
+  }, [open]);
+
+  /*
+   * The two groups the drawing keeps apart. On a page that opens with a
+   * photograph they share one row written over it; on a page that opens
+   * with content the header is a white band of two rows, the small
+   * links above and the navigation proper below, and then they are the
+   * two rows. Which of the two a page gets is decided by the shell —
+   * .nb-header-over against .nb-header-stick — so both are written here
+   * and the stylesheet shows the pair that belongs.
+   */
+  const menuLinks = menu.map((item, index) => (
+    <NavRow
+      key={index}
+      item={item}
+      className={`inline-flex items-center gap-0.5 whitespace-nowrap text-[15px] font-medium capitalize text-[var(--nb-head-ink)] transition-opacity hover:opacity-70 @7xl/page:text-base ${itemOutline(
+        index,
+        activeItem,
+      )}`}
+      chevron={
+        <ChevronDown
+          className="h-4 w-4 opacity-70 @7xl/page:h-[18px] @7xl/page:w-[18px]"
+          aria-hidden
+        />
+      }
+    />
+  ));
+
+  const smallLinks = topLinks.map((item, index) => (
+    <NavRow
+      key={`top-${index}`}
+      item={item}
+      className="nb-head-small inline-flex items-center gap-0.5 whitespace-nowrap text-[13px] font-medium text-[var(--nb-head-ink)] opacity-60 transition-opacity hover:opacity-100"
+      chevron={<ChevronDown className="h-4 w-4 opacity-70" aria-hidden />}
+    />
+  ));
+
+  /*
+   * The row written over a photograph. The drawing gives it the
+   * company's own links and nothing else — the navigation proper is
+   * the second row's, and a page with no second row keeps it in the
+   * drawer, which is where that drawing puts it too.
+   */
+  const links = smallLinks;
+
+  /*
+   * The side switch. Both halves are filled, because this is not a
+   * toggle with an off state — it says which of two businesses you
+   * are looking at, and the other one is still a real place to go.
+   */
+  /*
+   * Amber marks the half you are reading, not a fixed one. A switch
+   * that looks the same on both sides is a switch that looks broken:
+   * you press Residential, the page changes under you, and the thing
+   * you pressed still says you are somewhere else. Industrial where
+   * the header does not say, which is what it was before.
+   */
+  const onResidential = str(data.side) === "residential";
+  const switchHalf =
+    "relative flex items-center px-[15px] text-[13px] font-medium capitalize @7xl/page:px-5 @7xl/page:text-base";
+
+  /*
+   * Amber is one block that slides, not a fill that is put out on one
+   * half and lit on the other. Both halves are links, so the slide
+   * happens while the next page is on its way: press Residential and
+   * the mark is already travelling before the page under it changes.
+   */
+  const side = onResidential ? 1 : 0;
+  /* The half just pressed wins until the page it asks for arrives.
+     Both halves are links to separate pages, so the header is built
+     again on the other side rather than carried across — left to
+     itself the mark could only appear already moved. Sent on its way
+     at the press, it travels over the page that is still on screen,
+     which is the moment the reader is actually looking at it.
+
+     The press remembers which side it was made from, so once that
+     side has changed the note is stale and the header simply tells
+     the truth again. */
+  const [pressed, setPressed] = React.useState<{
+    half: number;
+    from: number;
+  } | null>(null);
+  const press = (half: number) => setPressed({ half, from: side });
+  const marked = pressed && pressed.from === side ? pressed.half : side;
+  const { hold: holdSide, box: sideBox } = useKnob(marked);
+
+  const sideSwitch = (str(data.switchIndustrial) ||
+    str(data.switchResidential)) && (
+    <span
+      ref={holdSide}
+      className="relative inline-flex h-9 shrink-0 overflow-hidden rounded-full border border-[var(--nb-head-line)] bg-[var(--nb-head-chip)] @7xl/page:h-[44px]"
+    >
+      <Knob box={sideBox} style={{ background: AMBER }} />
+
+      <SiteLink
+        data-half
+        href={str(data.switchIndustrialHref)}
+        className={switchHalf}
+        style={{ color: "#171813" }}
+        onClick={() => press(0)}
+      >
+        {str(data.switchIndustrial) || "Industrial"}
+      </SiteLink>
+      <SiteLink
+        data-half
+        href={str(data.switchResidentialHref)}
+        className={switchHalf}
+        style={{ color: "#171813" }}
+        onClick={() => press(1)}
+      >
+        {str(data.switchResidential) || "Residential"}
+      </SiteLink>
+    </span>
+  );
+
+  return (
+    /* The ground is in the stylesheet rather than here, because a
+       header laid over the opening photograph has none until the
+       photograph has gone by: see .nb-header. */
+    <header
+      /* The drawer waits off the right-hand edge, and an edge that is
+         only visible is an edge the page can be scrolled past. Clipped on
+         one axis leaves the other alone, so the logo plate still hangs
+         below the band. */
+      className="nb-header relative z-50 overflow-x-clip"
+      data-scrolled={scrolled || open ? "true" : "false"}
+      /* Two rows only where there is something to put in the first
+         one. A header with no company links of its own keeps the
+         single row it has always had, rather than standing an empty
+         band above itself. */
+      data-rows={topLinks.length > 0 ? "two" : "one"}
+    >
+      <div className="nb-head-r1 flex h-[51px] items-center gap-x-7 px-4 nb-measure @2xl/page:px-10 @7xl/page:h-[70px] @7xl/page:gap-x-7">
         {/*
          * The logo carries its own white banner, so it sits straight on
          * the dark header. Only the typed fallback needs a box drawn
@@ -1007,85 +1541,117 @@ function SiteHeader({ data, activeItem = null }: SectionProps) {
           /*
            * Taller than the row and allowed to hang below it, which is
            * how the design has it: the banner reads as a plate fixed to
-           * the header rather than as a picture sitting inside it. The
-           * -mb keeps it from pushing the row open.
+           * the header rather than as a picture sitting inside it. Only
+           * where the row is one row — hanging into a wrapped second one
+           * it lands on the tagline.
            */
-          /* eslint-disable-next-line @next/next/no-img-element */
-          <img
-            src={fileUrl(logo.url)}
-            alt="Nickel Bros"
-            className="relative z-10 -mb-5 h-[72px] w-auto shrink-0 self-start"
-          />
+          <>
+            <SiteLink
+              href="/"
+              aria-label="Nickel Bros home"
+              className="nb-head-plate relative z-10 h-[51px] shrink-0 self-start @7xl/page:-mb-5 @7xl/page:h-[72px]"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={fileUrl(logo.url)}
+                alt="Nickel Bros"
+                className="h-full w-auto"
+              />
+            </SiteLink>
+            <SiteLink
+              href="/"
+              aria-label="Nickel Bros home"
+              className="nb-head-plate-light hidden"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={fileUrl(logoLight?.url ?? logo.url)}
+                alt="Nickel Bros"
+                className="block h-auto w-full"
+              />
+            </SiteLink>
+          </>
         ) : (
-          <span className="flex h-[52px] shrink-0 items-center bg-white px-3 text-[13px] font-extrabold leading-[1.1] tracking-tight text-slate-900">
+          <span className="flex h-[51px] shrink-0 items-center bg-white px-3 text-[13px] font-extrabold leading-[1.1] tracking-tight text-slate-900">
             NICKEL
             <br />
             BROS
           </span>
         )}
 
+        {/* The drawing sets this at the tagline's own size and in full
+            white — it is the line that says what the company does, not a
+            caption under the mark. It is also 358 wide, so on a narrow
+            page it is the first thing to go. */}
         {str(data.tagline) && (
-          <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-white/55">
+          <span className="hidden t-tag font-bold text-[var(--nb-head-ink)] @3xl/page:block">
             {str(data.tagline)}
           </span>
         )}
 
-        <nav className="ml-auto flex flex-wrap items-center gap-x-6 gap-y-1">
-          {menu.map((item, index) => (
-            <span
-              key={index}
-              className={`inline-flex items-center gap-0.5 text-[15px] font-medium capitalize text-white ${itemOutline(
-                index,
-                activeItem,
-              )}`}
-            >
-              {str(item.label) || "Menu item"}
-              {str(item.kind) !== "link" && (
-                <ChevronDown className="h-4 w-4 text-white/70" aria-hidden />
-              )}
-            </span>
-          ))}
-
-          {topLinks.map((item, index) => (
-            <span
-              key={`top-${index}`}
-              className="text-[13px] font-medium text-white/60"
-            >
-              {str(item.label) || "Link"}
-            </span>
-          ))}
+        <nav className="nb-head-mixed ml-auto hidden flex-wrap items-center gap-x-6 gap-y-1 @7xl/page:flex">
+          {links}
         </nav>
 
-        {/*
-         * The side switch. Both halves are filled, because this is not a
-         * toggle with an off state — it says which of two businesses you
-         * are looking at, and the other one is still a real place to go.
-         */}
-        {(str(data.switchIndustrial) || str(data.switchResidential)) && (
-          <span className="inline-flex shrink-0 overflow-hidden rounded-full border border-white/40">
-            <span
-              className="px-5 py-2 text-[15px] font-medium capitalize"
-              style={{
-                background: residential ? "transparent" : AMBER,
-                color: residential ? "#ffffff" : "#171813",
-              }}
-            >
-              {str(data.switchIndustrial) || "Industrial"}
-            </span>
-            <span
-              className="px-5 py-2 text-[15px] font-medium capitalize"
-              style={{
-                background: residential ? AMBER : "#ffffff",
-                color: residential ? "#171813" : "#121212",
-              }}
-            >
-              {str(data.switchResidential) || "Residential"}
-            </span>
+        {/* The same links again, alone, for the band that has a second
+            row to put the navigation in. One of the two navs is shown
+            and the other is not; see .nb-head-mixed. */}
+        <nav className="nb-head-top ml-auto hidden items-center gap-x-8">
+          {smallLinks}
+        </nav>
+
+        {/* In the row at every width. The drawing keeps it there on a
+            phone too, and it is the one control that says which half of
+            the business you are reading — not a menu item. */}
+        <span className="ml-auto inline-flex @7xl/page:ml-0">{sideSwitch}</span>
+
+        {str(data.ctaLabel) && (
+          <span className="nb-head-cta hidden shrink-0 @7xl/page:inline-flex">
+            <ActionButton
+              label={str(data.ctaLabel)}
+              action={link(data.ctaAction)}
+            />
           </span>
         )}
 
+        {/* The way in, on a page too narrow for the row. Three rules
+            rather than an icon from a set: at this size it is three
+            rules either way, and one less thing to load. */}
+        <button
+          type="button"
+          aria-label={open ? "Close menu" : "Open menu"}
+          aria-expanded={open}
+          onClick={(e) => {
+            e.stopPropagation();
+            setOpen((was) => !was);
+          }}
+          className="-mr-1.5 inline-flex h-10 w-10 shrink-0 cursor-pointer flex-col items-center justify-center gap-[5px] @7xl/page:hidden"
+        >
+          <span
+            className={`block h-[1.5px] w-[18px] bg-[var(--nb-head-ink)] transition-transform duration-300 ${
+              open ? "translate-y-[6.5px] rotate-45" : ""
+            }`}
+          />
+          <span
+            className={`block h-[1.5px] w-[18px] bg-[var(--nb-head-ink)] transition-opacity duration-200 ${
+              open ? "opacity-0" : ""
+            }`}
+          />
+          <span
+            className={`block h-[1.5px] w-[18px] bg-[var(--nb-head-ink)] transition-transform duration-300 ${
+              open ? "-translate-y-[6.5px] -rotate-45" : ""
+            }`}
+          />
+        </button>
+      </div>
+
+      {/* The navigation row. Hidden until the stylesheet asks for it,
+          which it does on a page whose header is a band of its own
+          rather than writing over a photograph. */}
+      <div className="nb-head-row2 hidden h-[87px] items-center border-t border-[var(--nb-head-line)] px-4 nb-measure @2xl/page:px-10">
+        <nav className="flex items-center gap-x-7">{menuLinks}</nav>
         {str(data.ctaLabel) && (
-          <span className="shrink-0">
+          <span className="ml-auto shrink-0">
             <ActionButton
               label={str(data.ctaLabel)}
               action={link(data.ctaAction)}
@@ -1093,7 +1659,133 @@ function SiteHeader({ data, activeItem = null }: SectionProps) {
           </span>
         )}
       </div>
+
+      <div
+        /* Off to the right and out of the way until it is asked for.
+           `visibility` as well as the shift, so nothing in it can be
+           tabbed into while it is closed. It takes the whole width, so
+           there is no page left showing beside it and nothing for a
+           dimming sheet to do. */
+        className={`absolute right-0 top-full flex h-[calc(100svh-100%)] w-full flex-col overflow-y-auto border-t border-white/15 px-4 pt-9 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none @7xl/page:hidden ${
+          open ? "translate-x-0" : "invisible translate-x-full"
+        }`}
+        style={{ background: INK }}
+      >
+        {/* The line the row has no space for. In the drawer it opens the
+            menu rather than captions the mark. */}
+        {str(data.tagline) && (
+          <span className="block text-[13px] font-bold uppercase tracking-[0.06em] text-white">
+            {str(data.tagline)}
+          </span>
+        )}
+
+        {/* The drawing puts the company's own rows first — who we are,
+            what is new, how to reach us — and the work below them. They
+            are drawn the same way as the rest, so About Us opens on the
+            pages under it rather than being a word that does nothing. */}
+        <nav className="mt-5 flex flex-col">
+          {topLinks.map((item, index) => (
+            <DrawerItem
+              key={`top-${index}`}
+              item={item}
+              startOpen={index === 0}
+            />
+          ))}
+
+          {menu.map((item, index) => (
+            <DrawerItem
+              key={index}
+              item={item}
+              className={itemOutline(index, activeItem)}
+            />
+          ))}
+        </nav>
+      </div>
     </header>
+  );
+}
+
+/**
+ * How wide the element itself is, rather than the window.
+ *
+ * The page is a container query, so the window is the wrong thing to ask:
+ * inside the editor the preview is narrower than the screen, and a layout
+ * that read `innerWidth` would lay itself out for a phone that is not
+ * there — or worse, for a desktop in a column 390 wide.
+ */
+function useNarrow<T extends HTMLElement>(
+  ref: React.RefObject<T | null>,
+  below: number,
+): boolean {
+  const [narrow, setNarrow] = React.useState(false);
+
+  React.useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+
+    const read = () => setNarrow(el.clientWidth < below);
+    read();
+
+    const observer = new ResizeObserver(read);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [ref, below]);
+
+  return narrow;
+}
+
+/**
+ * One column of footer links, folded away on a phone.
+ *
+ * Four columns of seven links is a screen and a half of scrolling before
+ * the addresses, which are the part somebody on a phone came for. The
+ * drawing folds them, so the whole foot stays in reach.
+ */
+function FooterGroup({
+  column,
+  className,
+}: {
+  column: Record<string, unknown>;
+  className: string;
+}) {
+  const links = rows(column.links);
+  const [open, setOpen] = React.useState(false);
+
+  return (
+    <div className={`border-b border-white/10 ${className}`}>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((was) => !was)}
+        className="flex w-full cursor-pointer items-center justify-between py-5 text-left"
+      >
+        <span
+          className="text-[13px] font-bold uppercase tracking-[0.18em]"
+          style={{ color: AMBER }}
+        >
+          {str(column.title) || "Column"}
+        </span>
+        <ChevronDown
+          className={`h-5 w-5 shrink-0 text-white/70 transition-transform duration-300 motion-reduce:transition-none ${
+            open ? "-rotate-180" : ""
+          }`}
+          aria-hidden
+        />
+      </button>
+
+      <Collapse open={open}>
+        <ul className="space-y-2 pb-5">
+          {links.map((entry, index) => (
+            <li
+              key={index}
+              className="text-[15px] leading-[22px] text-white/70"
+            >
+              {str(entry.label) || "Link"}
+            </li>
+          ))}
+        </ul>
+      </Collapse>
+    </div>
   );
 }
 
@@ -1107,90 +1799,129 @@ function SiteFooter({ data, activeItem = null }: SectionProps) {
   const columns = rows(data.columns);
   const offices = rows(data.offices);
   const social = rows(data.social);
+  const root = React.useRef<HTMLElement | null>(null);
+  const narrow = useNarrow(root, 672);
+
+  /* The number is read aloud and the digits are there to be dialled, so
+     the drawing says the spelt-out one louder and leaves the digits
+     behind it. */
+  const phone = str(data.phone);
+  const bracket = phone.indexOf(" (");
+
+  const officeList = offices.length > 0 && (
+    <div>
+      <span
+        className="block text-[13px] font-bold uppercase tracking-[0.18em]"
+        style={{ color: AMBER }}
+      >
+        Office Locations
+      </span>
+      <ul className="mt-5 space-y-6">
+        {offices.map((office, index) => (
+          <li key={index} className="text-[15px] leading-[22px]">
+            <span className="block text-white">
+              {str(office.name) || "Location"}
+            </span>
+            <span className="block whitespace-pre-line text-white/50">
+              {str(office.address)}
+            </span>
+            {(str(office.phone) || str(office.serving)) && (
+              <span className="block text-white/50">
+                {str(office.phone)}
+                {str(office.phone) && str(office.serving) ? <br /> : null}
+                {str(office.serving)}
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 
   return (
     <footer
-      className="px-6 py-12 nb-measure @2xl/page:px-10 @2xl/page:py-14"
+      ref={root}
+      className="px-4 py-12 nb-measure @2xl/page:px-10 @2xl/page:py-14"
       style={{ background: "#0a0c0f" }}
     >
-      <div className="flex flex-wrap items-start justify-between gap-6 border-b border-white/10 pb-8">
+      <div className="flex flex-wrap items-start justify-between gap-10 border-b border-white/10 pb-10 @2xl/page:gap-6 @2xl/page:pb-8">
         <div>
           <span className="block font-site text-2xl font-semibold tracking-tight text-white">
             NICKEL BROS
           </span>
-          <p className="mt-2 max-w-[46ch] t-body text-white/55">
+          <p className="mt-2 max-w-[46ch] text-sm leading-[22px] text-white/55 @2xl/page:t-body">
             {str(data.tagline)}
           </p>
         </div>
 
         <div className="@2xl/page:text-right">
           <span className="block text-lg font-semibold text-white">
-            {str(data.phone)}
+            {bracket > 0 ? (
+              <>
+                {phone.slice(0, bracket)}
+                <span className="text-white/45">{phone.slice(bracket)}</span>
+              </>
+            ) : (
+              phone
+            )}
           </span>
-          <span className="mt-1 block text-sm" style={{ color: AMBER }}>
+          <span className="mt-3 block text-sm" style={{ color: AMBER }}>
             {str(data.email)}
           </span>
         </div>
       </div>
 
-      <div className="mt-10 grid gap-10 @xl/page:grid-cols-2 @3xl/page:grid-cols-4">
-        {columns.map((column, index) => (
-          <div key={index} className={itemOutline(index, activeItem)}>
-            <span
-              className="block text-[13px] font-bold uppercase tracking-[0.18em]"
-              style={{ color: AMBER }}
-            >
-              {str(column.title) || "Column"}
-            </span>
-            <ul className="mt-5 space-y-2">
-              {rows(column.links).map((entry, i) => (
-                <li
-                  key={i}
-                  className="text-[15px] leading-[22px] text-white/70"
-                >
-                  {str(entry.label) || "Link"}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
+      {narrow ? (
+        /* Folded, and the addresses left standing open under them. */
+        <div className="mt-2">
+          {columns.map((column, index) => (
+            <FooterGroup
+              key={index}
+              column={column}
+              className={itemOutline(index, activeItem)}
+            />
+          ))}
+          <div className="pt-8">{officeList}</div>
+        </div>
+      ) : (
+        <div className="mt-10 grid gap-10 @xl/page:grid-cols-2 @3xl/page:grid-cols-4">
+          {columns.map((column, index) => (
+            <div key={index} className={itemOutline(index, activeItem)}>
+              <span
+                className="block text-[13px] font-bold uppercase tracking-[0.18em]"
+                style={{ color: AMBER }}
+              >
+                {str(column.title) || "Column"}
+              </span>
+              <ul className="mt-5 space-y-2">
+                {rows(column.links).map((entry, i) => (
+                  <li
+                    key={i}
+                    className="text-[15px] leading-[22px] text-white/70"
+                  >
+                    {str(entry.label) || "Link"}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
 
-        {offices.length > 0 && (
-          <div>
-            <span
-              className="block text-[13px] font-bold uppercase tracking-[0.18em]"
-              style={{ color: AMBER }}
-            >
-              Office Locations
-            </span>
-            <ul className="mt-5 space-y-6">
-              {offices.map((office, index) => (
-                <li key={index} className="text-[15px] leading-[22px]">
-                  <span className="block text-white">
-                    {str(office.name) || "Location"}
-                  </span>
-                  <span className="block whitespace-pre-line text-white/50">
-                    {str(office.address)}
-                  </span>
-                  {(str(office.phone) || str(office.serving)) && (
-                    <span className="block text-white/50">
-                      {str(office.phone)}
-                      {str(office.phone) && str(office.serving) ? <br /> : null}
-                      {str(office.serving)}
-                    </span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </div>
+          {officeList}
+        </div>
+      )}
 
-      <div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-7">
-        <p className="text-[15px] text-white/45">{str(data.legal)}</p>
-        <p className="flex flex-wrap items-center gap-x-7 gap-y-2">
+      <div className="mt-12 border-t border-white/10 pt-7 @2xl/page:flex @2xl/page:flex-wrap @2xl/page:items-center @2xl/page:justify-between @2xl/page:gap-4">
+        <p className="text-[13px] uppercase tracking-[0.12em] text-white/45">
+          {str(data.legal)}
+        </p>
+        {/* Two abreast on a phone, which keeps the four of them to two
+            rows rather than a ragged wrap. */}
+        <p className="mt-8 grid grid-cols-2 gap-y-7 @2xl/page:mt-0 @2xl/page:flex @2xl/page:flex-wrap @2xl/page:items-center @2xl/page:gap-x-7 @2xl/page:gap-y-2">
           {social.map((item, index) => (
-            <span key={index} className="text-[15px] text-white/70">
+            <span
+              key={index}
+              className="text-[13px] uppercase tracking-[0.12em] text-white/70"
+            >
               {str(item.network) || "Network"}
             </span>
           ))}
@@ -1249,7 +1980,7 @@ function Bullets({
 function BulletList({ data, activeItem = null }: SectionProps) {
   return (
     <section
-      className="grid gap-6 px-6 py-12 @2xl/page:grid-cols-2 @2xl/page:gap-12 nb-measure @2xl/page:px-10 @2xl/page:py-16"
+      className="grid gap-6 px-4 py-12 @2xl/page:grid-cols-2 @2xl/page:gap-12 nb-measure @2xl/page:px-10 @2xl/page:py-16"
       style={{ background: INK }}
     >
       <div>
@@ -1284,7 +2015,7 @@ function ImageBullets({ data, activeItem = null }: SectionProps) {
       />
 
       <div
-        className={`flex flex-col justify-center gap-4 px-6 py-12 nb-measure @2xl/page:px-10 @2xl/page:py-14 ${
+        className={`flex flex-col justify-center gap-4 px-4 py-12 nb-measure @2xl/page:px-10 @2xl/page:py-14 ${
           first ? "" : "@2xl/page:order-1"
         }`}
       >
@@ -1316,7 +2047,7 @@ function StatsBand({ data, activeItem = null }: SectionProps) {
 
   return (
     <section
-      className="px-6 py-12 nb-measure @2xl/page:px-10 @2xl/page:py-14"
+      className="px-4 py-12 nb-measure @2xl/page:px-10 @2xl/page:py-14"
       style={{ background: INK }}
     >
       <div className="flex flex-wrap items-end justify-between gap-5">
@@ -1370,7 +2101,7 @@ function ServiceLinks({ data, activeItem = null }: SectionProps) {
 
   return (
     <section
-      className="grid gap-6 px-6 py-12 @2xl/page:grid-cols-2 @2xl/page:gap-12 nb-measure @2xl/page:px-10 @2xl/page:py-16"
+      className="grid gap-6 px-4 py-12 @2xl/page:grid-cols-2 @2xl/page:gap-12 nb-measure @2xl/page:px-10 @2xl/page:py-16"
       style={{ background: INK }}
     >
       <div>
@@ -1426,7 +2157,7 @@ function HighlightStatement({ data }: SectionProps) {
 
   return (
     <section
-      className={`gap-6 px-6 py-12 @2xl/page:gap-12 nb-measure @2xl/page:px-10 @2xl/page:py-[50px] ${
+      className={`gap-6 px-4 py-10 @2xl/page:gap-12 nb-measure @2xl/page:px-10 @2xl/page:py-[50px] ${
         stacked ? "block" : "nb-measure-split grid @2xl/page:grid-cols-2"
       }`}
       style={{ background: light ? lightGround(data.background) : INK }}
@@ -1442,7 +2173,7 @@ function HighlightStatement({ data }: SectionProps) {
         </span>
         <Display
           className={`font-medium ${ink} ${
-            stacked ? "mt-6 t-h2" : "mt-3 t-h3 font-medium"
+            stacked ? "mt-5 t-h2 @2xl/page:mt-6" : "mt-3 t-h3 font-medium"
           }`}
         >
           {str(data.heading) || "Untitled heading"}
@@ -1452,7 +2183,7 @@ function HighlightStatement({ data }: SectionProps) {
       <div className={`space-y-6 ${stacked ? "mt-3" : ""}`}>
         {str(data.body) && (
           <div
-            className={`max-w-[898px] t-body [&_a]:text-[#ffaf00] ${muted}`}
+            className={`max-w-[898px] t-lead [&_a]:text-[#ffaf00] ${muted}`}
             dangerouslySetInnerHTML={{ __html: str(data.body) }}
           />
         )}
@@ -1480,7 +2211,7 @@ function CtaBanner({ data }: SectionProps) {
 
   return (
     <section
-      className="flex flex-wrap items-center justify-between gap-6 px-6 py-10 nb-measure @2xl/page:px-10 @2xl/page:py-12"
+      className="flex flex-wrap items-center justify-between gap-6 px-4 py-10 nb-measure @2xl/page:px-10 @2xl/page:py-12"
       style={{ background: dark ? "#141b2d" : AMBER }}
     >
       <div>
@@ -1531,7 +2262,7 @@ function MapCoverage({ data, activeItem = null }: SectionProps) {
 
   return (
     <section className="nb-measure-split grid @2xl/page:grid-cols-2">
-      <div className="flex flex-col justify-center gap-5 bg-[#e9edf1] px-6 py-12 nb-measure @2xl/page:px-10 @2xl/page:py-14">
+      <div className="flex flex-col justify-center gap-5 bg-[#e9edf1] px-4 py-12 nb-measure @2xl/page:px-10 @2xl/page:py-14">
         <div>
           <span className="block text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">
             {str(data.eyebrow)}
@@ -1588,143 +2319,145 @@ function MapCoverage({ data, activeItem = null }: SectionProps) {
  * The Homes for Sale screen: a search bar, a column of cards, a map.
  *
  * Nothing here is page content — every card stands for a record in
- * Residential Listing. The preview draws placeholders at the real
- * proportions rather than real listings, because what the admin is judging
- * is the shape of the page and which controls it offers.
+ * Residential Listing, so the board fetches them itself rather than being
+ * handed a list. The editor sees the same board the visitor does: the shape
+ * of this page is the shape of its data, and a sketch of it would be a
+ * sketch of the wrong thing.
  */
 function ListingsSearch({ data }: SectionProps) {
-  const filters = Array.isArray(data.filters) ? (data.filters as string[]) : [];
-  const bands = rows(data.bands);
-  const showMap = data.showMap !== false;
-  const label = (key: string, fallback: string) =>
-    filters.includes(key) ? fallback : null;
-
-  const chips = [
-    label("region", "Region"),
-    label("price", "Price"),
-    label("bedrooms", "Bedrooms"),
-    label("advanced", "Advanced Filter"),
-    label("sqft", "Square footage"),
-    label("year", "Year built"),
-  ].filter(Boolean) as string[];
+  const filters = Array.isArray(data.filters)
+    ? (data.filters as string[])
+    : ["keyword", "region", "price", "bedrooms", "advanced"];
 
   return (
-    <section className="bg-white px-4 py-5 @2xl/page:px-6">
-      {(filters.includes("keyword") || chips.length > 0) && (
-        <div className="flex flex-wrap items-center gap-2">
-          {filters.includes("keyword") && (
-            <span className="min-w-[140px] flex-1 rounded-full border border-slate-200 px-3 py-1.5 text-[11px] text-slate-400">
-              Type Keyword
-            </span>
-          )}
-          {chips.map((chip) => (
-            <span
-              key={chip}
-              className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-semibold ${
-                chip === "Advanced Filter"
-                  ? "bg-[#141b2d] text-white"
-                  : "border border-slate-200 text-slate-600"
-              }`}
-            >
-              {chip}
-              <ChevronDown className="h-3 w-3" />
-            </span>
-          ))}
-        </div>
-      )}
+    <ListingsBoard
+      filters={filters}
+      sort={str(data.sort) || "newest"}
+      perPage={Number(str(data.perPage)) || 10}
+      showMap={data.showMap !== false}
+      bands={rows(data.bands).map((band) => ({
+        label: str(band.label),
+        colour: str(band.colour),
+        range: str(band.range),
+      }))}
+      showNew={data.showNew !== false}
+      showPdf={data.showPdf !== false}
+      showBulkPrint={data.showBulkPrint !== false}
+      viewLabel={str(data.viewLabel) || "View"}
+      listingPath={LISTING_PATH}
+    />
+  );
+}
 
-      <div className="mt-4 flex items-center justify-between">
-        <span className="text-xs font-bold text-slate-800">
-          Results: every home for sale
-        </span>
-        <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 px-3 py-1 text-[11px] text-slate-600">
-          Sort By: {sortLabel(str(data.sort))}
-          <ChevronDown className="h-3 w-3" />
-        </span>
-      </div>
+/** Where one home lives on the public site. */
+const LISTING_PATH = "/homes";
 
-      <div
-        className={`mt-3 grid gap-3 ${showMap ? "@2xl/page:grid-cols-2" : ""}`}
+/**
+ * A listing's reference number, the one the sales team quotes. There is no
+ * column for it, so it travels as a custom field on the listing; a listing
+ * without one simply does not show the line, rather than showing a number
+ * invented from its slug.
+ */
+const reference = (home: House) =>
+  home.customFields?.find((field) => /^ref/i.test(field.label))?.value ?? "";
+
+/**
+ * The wall of homes under the board: the same listings, shown as
+ * photographs. Three across at the measure, one across on a phone, and
+ * divided by hairlines rather than gaps, so the row reads as one object.
+ */
+function FeaturedHomes({ data, activeItem = null }: SectionProps) {
+  const which = str(data.which) || "featured";
+  const count = Number(str(data.count)) || 3;
+  const ground = str(data.background) || "bone";
+  const dark = ground === "ink";
+  const label = str(data.buttonLabel) || "VIEW HOME";
+
+  /* The "New" badge is a fact about the clock, settled when the answer
+     lands rather than while rendering. */
+  const [homes, setHomes] = React.useState<{
+    list: House[];
+    fresh: Set<string>;
+  }>({ list: [], fresh: new Set() });
+
+  React.useEffect(() => {
+    const controller = new AbortController();
+    const query: Record<string, string | number> = {
+      limit: count,
+      sort: "-createdAt",
+    };
+    if (which === "featured") query.isFeatured = "true";
+
+    api
+      .list<House>("/houses", query, controller.signal)
+      .then((answer) => {
+        const list = answer.data ?? [];
+        const since = Date.now() - 14 * 24 * 60 * 60 * 1000;
+        setHomes({
+          list,
+          fresh: new Set(
+            list
+              .filter((home) => new Date(home.createdAt ?? 0).getTime() > since)
+              .map((home) => home._id)
+          ),
+        });
+      })
+      .catch(() => undefined);
+
+    return () => controller.abort();
+  }, [which, count]);
+
+  const ink = dark ? "text-white" : "text-slate-900";
+  const rule = dark ? "border-white/15" : "border-slate-200";
+
+  return (
+    <section
+      data-nb="featured-homes"
+      className="px-4 py-10 nb-measure @2xl/page:px-10 @2xl/page:py-[50px]"
+      style={{ background: dark ? INK : lightGround(ground) }}
+    >
+      <span
+        className={`block t-tag font-bold ${dark ? "text-white" : "text-slate-900"}`}
       >
-        <div className="space-y-2">
-          {[0, 1, 2].map((i) => (
-            <div
-              key={i}
-              className="flex gap-2.5 rounded-lg border border-slate-200 p-2"
-            >
-              <span className="h-14 w-20 shrink-0 rounded bg-slate-200" />
-              <span className="min-w-0 flex-1">
-                <span className="block text-[11px] font-bold text-slate-800">
-                  Listing Name
-                </span>
-                <span className="block text-[11px] text-slate-500">
-                  $120,000
-                </span>
-                <span className="mt-1 flex items-center gap-1.5">
-                  {data.showNew !== false && i < 2 && (
-                    <span className="rounded bg-[#141b2d] px-1.5 py-0.5 text-[9px] font-bold text-white">
-                      New
-                    </span>
-                  )}
-                  {data.showPdf !== false && (
-                    <span className="rounded border border-slate-200 px-1.5 py-0.5 text-[9px] font-semibold text-slate-600">
-                      PDF
-                    </span>
-                  )}
-                  <span className="rounded bg-[#ffaf00] px-2 py-0.5 text-[9px] font-bold text-slate-900">
-                    {str(data.viewLabel) || "View"}
-                  </span>
-                </span>
-              </span>
-            </div>
-          ))}
+        {str(data.eyebrow) || "FEATURED HOMES"}
+      </span>
+      <Display className={`mt-4 t-h2 font-medium ${ink}`}>
+        {str(data.heading) || "Ready For Delivery To Your Land"}
+      </Display>
 
-          {data.showBulkPrint !== false && (
-            <span className="block rounded-lg bg-[#ffaf00] py-2 text-center text-[11px] font-bold text-slate-900">
-              Bulk Print Listing
-            </span>
-          )}
-        </div>
-
-        {showMap && (
-          <div className="relative min-h-[180px] overflow-hidden rounded-lg bg-[#e8eef3]">
-            {bands.length > 0 && (
-              <span className="absolute left-2 top-2 flex flex-wrap gap-1.5 rounded-full bg-white/90 px-2 py-1">
-                {bands.map((band, i) => (
-                  <span
-                    key={i}
-                    className="inline-flex items-center gap-1 text-[9px] font-semibold text-slate-700"
-                  >
-                    <span
-                      className="h-2 w-2 rounded-full ring-1 ring-black/10"
-                      style={{ background: bandColour(str(band.colour)) }}
-                    />
-                    {str(band.label)}
-                  </span>
-                ))}
-              </span>
-            )}
-            <span className="absolute inset-0 flex items-center justify-center text-[11px] font-semibold text-slate-400">
-              Map of every listing
-            </span>
-          </div>
-        )}
+      <div className={`mt-8 ${HOME_GRID} @2xl/page:mt-10`}>
+        {homes.list.length === 0
+          ? Array.from({ length: count }).map((_, index) => (
+              <div
+                key={index}
+                className="animate-pulse border"
+                style={{ background: "#ffffff", borderColor: "#92918c33" }}
+              >
+                <span className="block aspect-[442.667/400] bg-slate-200/60" />
+                <span className="block h-[263px]" />
+              </div>
+            ))
+          : homes.list.map((home, index) => (
+              <div key={home._id} className={itemOutline(index, activeItem)}>
+                <HomeCard
+                  home={home}
+                  href={`${LISTING_PATH}/${home.slug}`}
+                  badge={
+                    data.showNew !== false && homes.fresh.has(home._id)
+                      ? "New"
+                      : undefined
+                  }
+                  showRef={data.showRef !== false}
+                  label={label}
+                  /* The featured row stands its cards on white. */
+                  ground="#ffffff"
+                />
+              </div>
+            ))}
       </div>
     </section>
   );
 }
-
-const bandColour = (value: string) =>
-  value === "amber" ? AMBER : value === "ink" ? "#141b2d" : "#f1f5f9";
-
-const sortLabel = (value: string) =>
-  value === "price_asc"
-    ? "Price — low to high"
-    : value === "price_desc"
-      ? "Price — high to low"
-      : value === "beds"
-        ? "Most bedrooms"
-        : "Newest";
 
 /** The portfolio grid: one card per project, filtered by industry. */
 function ProjectGrid({ data }: SectionProps) {
@@ -1738,7 +2471,7 @@ function ProjectGrid({ data }: SectionProps) {
   const cards = perPage === "all" ? 6 : Number(perPage) || 6;
 
   return (
-    <section className="px-6 py-10 nb-measure @2xl/page:px-10" style={{ background: INK }}>
+    <section className="px-4 py-10 nb-measure @2xl/page:px-10" style={{ background: INK }}>
       {data.showIndustry !== false && (
         <div className="mb-5 flex flex-wrap items-center gap-2">
           <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/40">
@@ -1812,7 +2545,7 @@ function ContactForm({ data, activeItem = null }: SectionProps) {
 
   return (
     <section
-      className={`px-6 py-10 nb-measure @2xl/page:px-10 @2xl/page:py-14 ${
+      className={`px-4 py-10 nb-measure @2xl/page:px-10 @2xl/page:py-14 ${
         dark ? "" : "bg-white"
       }`}
       style={dark ? { background: "#141b2d" } : undefined}
@@ -1959,7 +2692,7 @@ function ProjectHero({ data, record }: SectionProps) {
         style={{ opacity: overlay / 100 }}
       />
 
-      <div className="space-y-3 px-6 py-16 nb-measure @2xl/page:px-10 @2xl/page:py-24">
+      <div className="space-y-3 px-4 py-16 nb-measure @2xl/page:px-10 @2xl/page:py-24">
         {data.showSector !== false && (
           <Linked className="w-fit">
             <span className="block px-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[#ffaf00]">
@@ -2141,7 +2874,7 @@ function HomeSummary({ data, record }: SectionProps) {
         </span>
       </Linked>
 
-      <div className="grid gap-6 px-6 py-8 @2xl/page:grid-cols-2 nb-measure @2xl/page:px-10">
+      <div className="grid gap-6 px-4 py-8 @2xl/page:grid-cols-2 nb-measure @2xl/page:px-10">
         <div className="space-y-3">
           <Linked className="w-fit">
             <Display className="px-1 text-3xl font-extrabold text-white">
@@ -2224,7 +2957,7 @@ function HomeVideo({ data, record }: SectionProps) {
   if (data.hideWhenEmpty !== false && record && !house?.videoUrl) return null;
 
   return (
-    <section className="px-6 py-10 nb-measure @2xl/page:px-10" style={{ background: INK }}>
+    <section className="px-4 py-10 nb-measure @2xl/page:px-10" style={{ background: INK }}>
       <Display className="text-2xl font-extrabold text-white">
         {str(data.heading) || "House Video"}
       </Display>
@@ -2241,7 +2974,7 @@ function HomeAbout({ data, record }: SectionProps) {
   const house = record?.kind === "house" ? (record.raw as House) : null;
 
   return (
-    <section className="px-6 py-10 nb-measure @2xl/page:px-10" style={{ background: INK }}>
+    <section className="px-4 py-10 nb-measure @2xl/page:px-10" style={{ background: INK }}>
       <Display className="text-2xl font-extrabold text-white">
         {str(data.heading) || "About The Home"}
       </Display>
@@ -2266,7 +2999,7 @@ function HomeLocation({ data, record }: SectionProps) {
     .join(", ");
 
   return (
-    <section className="px-6 py-10 nb-measure @2xl/page:px-10" style={{ background: INK }}>
+    <section className="px-4 py-10 nb-measure @2xl/page:px-10" style={{ background: INK }}>
       <Display className="text-2xl font-extrabold text-white">
         {str(data.heading) || "Home Location"}
       </Display>
@@ -2301,13 +3034,17 @@ const plainText = (html: string) =>
  * one in the list: a section whose only quote is residential should not
  * greet a visitor with an empty industrial panel.
  */
-function firstStockedSide(items: Record<string, unknown>[]): string {
-  const fallback = BUSINESS_SIDES[0].value;
-  const stocked = BUSINESS_SIDES.find((side) =>
-    items.some((item) => (str(item.side) || fallback) === side.value),
-  );
-  return (stocked ?? BUSINESS_SIDES[0]).value;
-}
+/*
+ * Industrial, always.
+ *
+ * This used to open on whichever side had anything in it, which meant a
+ * section with one residential quote in it opened on Residential and the
+ * page introduced itself as a house-moving company. Industrial is the
+ * side the business leads with, so it is the side the switch starts on
+ * even when there is nothing behind it yet; an empty side says so in a
+ * line, which is a truer thing to show than the wrong door.
+ */
+const DEFAULT_SIDE = BUSINESS_SIDES[0].value;
 
 function HeroGateway({ data, activeItem = null }: SectionProps) {
   const image = ref(data.backgroundImage);
@@ -2342,17 +3079,17 @@ function HeroGateway({ data, activeItem = null }: SectionProps) {
       />
       <div className="absolute inset-x-0 bottom-0 -z-10 h-2/3 bg-gradient-to-t from-black/75 to-transparent" />
 
-      <div className="px-6 pb-8 pt-28 nb-measure @2xl/page:px-10 @2xl/page:pb-10 @2xl/page:pt-44">
+      <div className="px-4 pb-8 pt-28 nb-measure @2xl/page:px-10 @2xl/page:pb-10 @2xl/page:pt-44">
         <span className="block overflow-hidden">
           <Display
             data-nb="hero-heading"
-            className="t-h1 block max-w-[17ch] font-medium text-white"
+            className="t-h2 block max-w-[17ch] font-medium text-white"
           >
             {str(data.heading) || "Untitled heading"}
           </Display>
         </span>
 
-        <div className="mt-7 flex flex-wrap items-end justify-between gap-5">
+        <div className="mt-7 flex flex-wrap items-end justify-between gap-5 @2xl/page:mt-6">
           <div className="flex flex-wrap gap-3">
             {links.map((row, index) => (
               <span
@@ -2370,7 +3107,7 @@ function HeroGateway({ data, activeItem = null }: SectionProps) {
           </div>
 
           {(note || tail) && (
-            <p data-nb="hero-note" className="text-sm font-semibold text-white">
+            <p data-nb="hero-note" className="t-h4 font-semibold text-white">
               <span style={{ color: AMBER }}>{note}</span>
               {note && tail ? " " : ""}
               {tail}
@@ -2389,30 +3126,58 @@ function StoryTimeline({ data, activeItem = null }: SectionProps) {
   const rail = useRail(railRef);
 
   /* A milestone with a body opens; one without is just a label, and a
-     chevron on it would promise something that is not there. */
-  const [open, setOpen] = React.useState<number | null>(null);
+     chevron on it would promise something that is not there. Several
+     stay open at once: the drawing shows two of them open side by side,
+     and closing one to read the next makes a story you cannot follow. */
+  /* Null until somebody presses one: on a phone the drawing has the
+     first card open, because there is one card on screen at a time down
+     here and a row of shut cards says only that there are seven years,
+     not what happened in any of them. Derived rather than set from an
+     effect, so there is no second render to wait through. */
+  const [open, setOpen] = React.useState<Set<number> | null>(null);
+  const narrow = useNarrow(railRef, 672);
+  const shown = open ?? (narrow ? new Set([0]) : new Set<number>());
 
   const ink = light ? "text-slate-900" : "text-white";
   const hairline = light ? "#0f111526" : "#ffffff26";
 
   return (
     <section
-      className="overflow-hidden py-12 @2xl/page:py-[50px]"
+      className="overflow-x-clip pb-9 pt-10 @2xl/page:pb-[25px] @2xl/page:pt-[50px]"
       style={{ background: light ? lightGround(data.background) : INK }}
       data-nb="timeline"
     >
-      <div className="flex flex-wrap items-center justify-between gap-5 px-6 nb-measure @2xl/page:px-10">
+      {/* The drawing stands the button under the heading on a phone and
+          beside it at the measure, which is the difference between a
+          heading that has room for company and one that does not. */}
+      <div className="flex flex-col items-start gap-6 px-4 nb-measure @2xl/page:flex-row @2xl/page:flex-wrap @2xl/page:items-center @2xl/page:justify-between @2xl/page:gap-5 @2xl/page:px-10">
         <Display
           className={`t-h2 font-medium ${ink}`}
           data-nb="reveal"
         >
           {str(data.heading) || "Untitled heading"}
         </Display>
-        <Pill
-          label={str(data.buttonLabel)}
-          action={link(data.buttonAction)}
-          tone="amber"
-        />
+        {/*
+          * The one thing on this section the drawing does not draw.
+          *
+          * Seven milestones in a row that is four wide: without a control
+          * the last three are unreachable on a desktop with a plain mouse,
+          * because a vertical wheel does not move a horizontal rail. They
+          * sit in the heading row rather than under the cards so the
+          * section keeps the height it is drawn at.
+          */}
+        <div className="flex items-center gap-3">
+          <RailArrows
+            railRef={railRef}
+            at={rail.at}
+            className="hidden @2xl/page:flex"
+          />
+          <Pill
+            label={str(data.buttonLabel)}
+            action={link(data.buttonAction)}
+            tone="amber"
+          />
+        </div>
       </div>
 
       {milestones.length > 0 && (
@@ -2423,23 +3188,23 @@ function StoryTimeline({ data, activeItem = null }: SectionProps) {
             ref={railRef}
             onScroll={rail.onScroll}
             data-nb="rail"
-            className="nb-rail mt-9 flex gap-6 overflow-x-auto px-6 nb-measure @2xl/page:px-10 @7xl/page:mt-[50px]"
+            className="nb-rail mt-5 flex items-start gap-[30px] overflow-x-auto px-4 nb-measure @2xl/page:mt-9 @2xl/page:gap-6 @2xl/page:px-10 @7xl/page:mt-[50px] @7xl/page:gap-[25px]"
           >
             {milestones.map((row, index) => {
               const photo = ref(row.image);
               const body = str(row.body);
-              const isOpen = open === index;
+              const isOpen = shown.has(index);
 
               return (
                 <article
                   key={index}
-                  className={`w-[300px] shrink-0 @2xl/page:w-[330px] @7xl/page:w-[391px] ${itemOutline(
+                  className={`w-[277px] shrink-0 @2xl/page:w-[330px] @7xl/page:w-[391px] ${itemOutline(
                     index,
                     activeItem,
                   )}`}
                 >
                   <div
-                    className={`relative h-[180px] overflow-hidden @7xl/page:h-[254px] ${
+                    className={`relative h-[184px] overflow-hidden @7xl/page:h-[254px] ${
                       light ? "bg-slate-900/10" : "bg-white/[0.06]"
                     }`}
                   >
@@ -2456,26 +3221,33 @@ function StoryTimeline({ data, activeItem = null }: SectionProps) {
                   {/* One rule runs the length of the row rather than one per
                       card: the line is the timeline, and a line in pieces is
                       a row of cards. The gap is bridged by the negative
-                      margin on each side. */}
+                      margin on each side. Amber, as the drawing draws it:
+                      the line and the dots on it are one mark, and a grey
+                      line with amber dots reads as a table rule instead. */}
                   <div
-                    className="relative mt-7 -mx-3 h-px @7xl/page:mt-16"
-                    style={{ background: hairline }}
+                    className="relative mt-[26px] -mx-3 h-px @2xl/page:mt-7 @7xl/page:mt-[70px]"
+                    style={{ background: AMBER }}
                   >
                     <span
-                      className="absolute -top-[3px] left-3 h-[7px] w-[7px] rounded-full"
+                      className="absolute -top-[4px] left-3 h-2 w-2 rounded-full"
                       style={{ background: AMBER }}
                     />
                   </div>
 
-                  <div className="mt-5 flex items-baseline justify-between gap-3">
-                    <Display
-                      className={`text-3xl font-medium @7xl/page:text-5xl ${ink}`}
-                    >
+                  <div className="mt-5 flex items-center justify-between gap-3 @7xl/page:mt-[19px]">
+                    {/* The h3: 32 on 48 at the measure, which is what the
+                        drawing sets a year at. */}
+                    <Display className={`t-year font-medium ${ink}`}>
                       {str(row.year) || "Year"}
                     </Display>
+                    {/* Amber at two thirds: the number is a place in the row,
+                        not a thing to read before the year beside it. */}
+                    {/* Not on a phone: the drawing leaves the year to
+                        stand on its own there, and a counter beside it in
+                        a 277-wide card is one mark too many. */}
                     <span
-                      className="text-xs font-semibold tabular-nums @7xl/page:text-base"
-                      style={{ color: AMBER }}
+                      className="hidden text-xs font-bold tabular-nums tracking-[0.1875em] @2xl/page:block @7xl/page:text-base"
+                      style={{ color: `${AMBER}a3` }}
                     >
                       {String(index + 1).padStart(2, "0")}
                     </span>
@@ -2484,49 +3256,63 @@ function StoryTimeline({ data, activeItem = null }: SectionProps) {
                   {body ? (
                     <button
                       type="button"
+                      aria-expanded={isOpen}
                       onClick={(e) => {
                         e.stopPropagation();
-                        setOpen(isOpen ? null : index);
+                        setOpen(() => {
+                          const next = new Set(shown);
+                          if (!next.delete(index)) next.add(index);
+                          return next;
+                        });
                       }}
-                      className={`mt-2 flex w-full cursor-pointer items-center justify-between gap-3 border-b pb-2 text-left ${
+                      className={`mt-2 flex w-full cursor-pointer items-center justify-between gap-2 border-b-0 pb-0 text-left @2xl/page:mt-4 @2xl/page:border-b @2xl/page:pb-[11px] ${
                         light ? "border-slate-900/15" : "border-white/15"
                       }`}
                       style={{ borderColor: hairline }}
                     >
-                      <span className={`text-[15px] font-medium ${ink}`}>
+                      <span
+                        className={`text-[18px] font-semibold leading-[25px] @7xl/page:text-xl @7xl/page:leading-[1.4] ${ink}`}
+                      >
                         {str(row.title)}
                       </span>
+                      {/* Amber on a phone, where it is the only mark on a
+                          card that says there is more under it. */}
                       <ChevronDown
-                        className={`h-4 w-4 shrink-0 transition-transform ${ink} ${
-                          isOpen ? "rotate-180" : ""
-                        }`}
+                        className={`h-5 w-5 shrink-0 text-[#ffaf00] transition-transform @7xl/page:h-6 @7xl/page:w-6 ${
+                          light ? "@2xl/page:text-slate-900" : "@2xl/page:text-white"
+                        } ${isOpen ? "rotate-180" : ""}`}
                       />
                     </button>
                   ) : (
-                    <p className={`mt-2 text-[15px] font-medium ${ink}`}>
+                    <p
+                      className={`mt-2 text-[18px] font-semibold leading-[25px] @2xl/page:mt-4 @7xl/page:text-xl @7xl/page:leading-[1.4] ${ink}`}
+                    >
                       {str(row.title)}
                     </p>
                   )}
 
-                  {isOpen && body && (
-                    <p
-                      className={`mt-3 t-body ${
-                        light ? "text-slate-900/60" : "text-white/55"
-                      }`}
-                    >
-                      {body}
-                    </p>
+                  {body && (
+                    <Collapse open={isOpen}>
+                      <p
+                        className={`mt-3 text-base leading-6 @7xl/page:mt-2 @7xl/page:text-sm @7xl/page:leading-[22px] ${
+                          light ? "text-slate-900/70" : "text-white/70"
+                        }`}
+                      >
+                        {body}
+                      </p>
+                    </Collapse>
                   )}
                 </article>
               );
             })}
           </div>
 
-          <RailArrows
-            railRef={railRef}
-            at={rail.at}
-            className="mt-8 px-6 nb-measure @2xl/page:px-10"
-          />
+          {/* At the measure the pair sits up in the heading row. Here
+              there is no room up there, and the drawing puts one arrow
+              under the row instead. */}
+          <div className="mt-[26px] px-4 nb-measure @2xl/page:hidden">
+            <RailArrows railRef={railRef} at={rail.at} forwardOnly />
+          </div>
         </>
       )}
     </section>
@@ -2551,12 +3337,24 @@ function StoryTimeline({ data, activeItem = null }: SectionProps) {
 function DuoPanels({ data, activeItem = null }: SectionProps) {
   const panels = rows(data.panels);
   const tall = str(data.height) !== "short";
+  const root = React.useRef<HTMLElement | null>(null);
+
+  /*
+   * On a phone there is no hover, so there is no second state to reach
+   * and nothing to reach it with. The drawing stops pretending: both
+   * halves are laid out at once, the photograph with the name on it and
+   * the amber block under it with what that side actually does. One
+   * panel is then a photograph and a card, stacked, and the two panels
+   * stack in turn.
+   */
+  const narrow = useNarrow(root, 672);
 
   return (
     /* Clipped, because on the site these arrive from their own sides and
        a panel that is briefly off the edge would otherwise give the whole
        page a horizontal scrollbar. */
     <section
+      ref={root}
       data-nb="duo"
       className={`grid overflow-hidden ${
         panels.length > 2
@@ -2572,13 +3370,70 @@ function DuoPanels({ data, activeItem = null }: SectionProps) {
         const hotBody = str(row.hoverBody);
         const label = str(row.buttonLabel);
 
+        if (narrow) {
+          return (
+            <div
+              key={index}
+              data-nb="panel"
+              className={itemOutline(index, activeItem)}
+            >
+              <div className="relative h-[311px] overflow-hidden">
+                {photo?.url ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={fileUrl(photo.url)}
+                    alt={photo.alt ?? ""}
+                    className="absolute inset-0 h-full w-full object-cover"
+                  />
+                ) : (
+                  <div className="absolute inset-0 bg-white/[0.06]" />
+                )}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+
+                <div className="absolute inset-x-4 bottom-[22px]">
+                  <Display className="t-h2 font-medium text-white">
+                    {str(row.title) || "Panel title"}
+                  </Display>
+                  {body && (
+                    <p className="mt-1 text-[20px] leading-[32px] text-white">
+                      {body}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {(hotHeading || hotBody || label) && (
+                <div
+                  className="px-4 py-9 text-[#171813]"
+                  style={{ background: AMBER }}
+                >
+                  {hotHeading && (
+                    <p className="text-[22px] font-medium leading-[32px]">
+                      {hotHeading}
+                    </p>
+                  )}
+                  {hotBody && <p className="mt-4 t-body">{hotBody}</p>}
+                  {label && (
+                    <Pill
+                      label={label}
+                      action={link(row.action)}
+                      tone="ink"
+                      className="mt-4 h-[50px] w-full justify-center py-0"
+                    />
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        }
+
         return (
           <div
             key={index}
             data-nb="panel"
             className={`nb-panel ${
               tall ? "" : "nb-panel-short"
-            } relative isolate flex flex-col justify-end overflow-hidden px-6 py-8 @2xl/page:px-10 @2xl/page:py-10 @6xl/page:p-[60px] ${itemOutline(
+            } relative isolate flex flex-col justify-end overflow-hidden px-4 py-8 @2xl/page:px-10 @2xl/page:py-10 @6xl/page:p-[60px] ${itemOutline(
               index,
               activeItem,
             )}`}
@@ -2639,9 +3494,7 @@ function Testimonials({ data, activeItem = null }: SectionProps) {
   const quotes = rows(data.quotes);
   const sides = data.showSides !== false;
 
-  const [side, setSide] = React.useState(() =>
-    firstStockedSide(sides ? quotes : []),
-  );
+  const [side, setSide] = React.useState(DEFAULT_SIDE);
   const [picked, setPicked] = React.useState(0);
   const [held, setHeld] = React.useState(false);
 
@@ -2690,19 +3543,19 @@ function Testimonials({ data, activeItem = null }: SectionProps) {
        shorter than the quote beside it more often than not, and the
        design hangs the pair from the middle. */
     <section
-      className="grid gap-8 px-6 py-12 @2xl/page:grid-cols-[minmax(0,1fr)_minmax(0,1.8fr)] @2xl/page:items-center @2xl/page:gap-10 nb-measure @2xl/page:px-10 @2xl/page:py-[50px]"
+      className="grid gap-8 px-4 py-12 @2xl/page:grid-cols-[minmax(0,1fr)_minmax(0,1.8fr)] @2xl/page:items-center @2xl/page:gap-10 nb-measure @2xl/page:px-10 @2xl/page:py-[50px] @7xl/page:grid-cols-[minmax(0,482fr)_minmax(0,878fr)] @7xl/page:gap-0"
       style={{ background: light ? lightGround(data.background) : INK }}
     >
       <div>
-        <span className={`block t-tag font-bold ${muted}`}>
+        <span className={`block t-tag font-bold ${ink}`}>
           {str(data.eyebrow)}
         </span>
-        <Display className={`mt-3 max-w-[12ch] t-h2 font-medium ${ink}`}>
+        <Display className={`mt-4 max-w-[12ch] t-h2 font-medium ${ink}`}>
           {str(data.heading) || "Untitled heading"}
         </Display>
 
         {sides && (
-          <div className="mt-7">
+          <div className="mt-9">
             <SideSwitch
               value={side}
               onChange={(next) => {
@@ -2716,7 +3569,7 @@ function Testimonials({ data, activeItem = null }: SectionProps) {
       </div>
 
       <figure
-        className={`relative border-t pt-8 ${
+        className={`relative border-t pt-8 @7xl/page:pb-[30px] @7xl/page:pt-[39px] ${
           light ? "border-slate-900/15" : "border-white/15"
         }`}
         onPointerEnter={() => setHeld(true)}
@@ -2740,14 +3593,14 @@ function Testimonials({ data, activeItem = null }: SectionProps) {
           </blockquote>
 
           {current && (
-            <figcaption className={`mt-7 t-tag font-bold ${muted}`}>
+            <figcaption className={`mt-8 t-tag font-bold ${muted}`}>
               {str(current.attribution)}
             </figcaption>
           )}
         </div>
 
         {shown.length > 1 && (
-          <div className="mt-5 flex items-center gap-2">
+          <div className="mt-8 flex items-center gap-2">
             {shown.map((_, index) => (
               <button
                 key={index}
@@ -2757,14 +3610,13 @@ function Testimonials({ data, activeItem = null }: SectionProps) {
                   e.stopPropagation();
                   setPicked(index);
                 }}
-                className="h-1.5 cursor-pointer rounded-full transition-all"
+                className="h-1 w-7 cursor-pointer rounded-full transition-colors"
                 style={{
-                  width: index === currentIndex ? 32 : 22,
                   background:
                     index === currentIndex
                       ? AMBER
                       : light
-                        ? "#0f111526"
+                        ? "#17181333"
                         : "#ffffff30",
                 }}
               />
@@ -2791,7 +3643,14 @@ function PhotoRow({ data, activeItem = null }: SectionProps) {
         ref={railRef}
         onScroll={rail.onScroll}
         data-nb="rail"
-        className="nb-rail flex gap-2 overflow-x-auto"
+        /* The row hangs from the right edge. Past the measure the two
+           photographs no longer reach across the page, and left where
+           they started they left a band of empty ground on the side the
+           row travels towards. "safe" is the whole of it: the moment the
+           row is wider than the page it falls back to starting on the
+           left, which is the drawing, and the overflow stays reachable
+           rather than hiding off the near edge. */
+        className="nb-rail flex justify-end-safe gap-[15px] overflow-x-auto @2xl/page:gap-2"
       >
         {photos.map((row, index) => {
           const photo = ref(row.image);
@@ -2799,16 +3658,24 @@ function PhotoRow({ data, activeItem = null }: SectionProps) {
             <figure
               key={index}
               /*
-               * One height for the row, and each photograph takes the
-               * width its own proportions ask for. Forcing them all to
-               * one shape meant cropping into every one of them — a
-               * barge loses its length, a tall lift loses its height,
-               * which is the part worth seeing. Mixed widths also read
-               * as a row of photographs rather than a carousel of
-               * identical slots.
+               * The drawing's two shapes, at the row's height: a wide
+               * lead photograph at 1080 by 543 and a narrower one after
+               * it at 801. The pictures are cropped into those rather
+               * than the shapes being fitted to the pictures — the
+               * photographs arrive at whatever proportions they were
+               * shot at, and a row that took each at its own width came
+               * out a third narrower than the drawing, which is what
+               * left it stopping short of the edge instead of running
+               * past it.
+               *
+               * The pair is wider than the page at every width, so the
+               * row always begins at the left edge and always has
+               * somewhere to travel when an arrow is pressed.
                */
-              className={`relative h-[220px] shrink-0 @2xl/page:h-[340px] @5xl/page:h-[440px] @7xl/page:h-[543px] ${
-                photo?.url ? "w-auto" : "w-[62%] @2xl/page:w-[420px]"
+              className={`relative h-[298px] shrink-0 @2xl/page:h-[340px] @5xl/page:h-[440px] @7xl/page:h-[543px] ${
+                index === 0
+                  ? "aspect-[340/298] @2xl/page:aspect-[1080/543]"
+                  : "aspect-[252/298] @2xl/page:aspect-[801/543]"
               } ${itemOutline(index, activeItem)}`}
             >
               {photo?.url ? (
@@ -2816,7 +3683,7 @@ function PhotoRow({ data, activeItem = null }: SectionProps) {
                 <img
                   src={fileUrl(photo.url)}
                   alt={photo.alt ?? str(row.caption)}
-                  className="block h-full w-auto max-w-none"
+                  className="block h-full w-full object-cover"
                 />
               ) : (
                 <div
@@ -2834,7 +3701,7 @@ function PhotoRow({ data, activeItem = null }: SectionProps) {
         <RailArrows
           railRef={railRef}
           at={rail.at}
-          className="mt-5 px-6 nb-measure @2xl/page:px-10"
+          className="mt-5 px-4 nb-measure @2xl/page:px-10"
         />
       )}
     </section>
@@ -2846,9 +3713,7 @@ function FaqAccordion({ data, activeItem = null }: SectionProps) {
   const questions = rows(data.questions);
   const sides = data.showSides !== false;
 
-  const [side, setSide] = React.useState(() =>
-    firstStockedSide(sides ? questions : []),
-  );
+  const [side, setSide] = React.useState(DEFAULT_SIDE);
 
   /* Several answers open at once, as the design shows them. An accordion
      that closes the last answer to show the next makes comparing two of
@@ -2866,7 +3731,7 @@ function FaqAccordion({ data, activeItem = null }: SectionProps) {
 
   return (
     <section
-      className="grid gap-8 px-6 py-12 @2xl/page:grid-cols-[minmax(0,1fr)_minmax(0,1.8fr)] @2xl/page:gap-14 nb-measure @2xl/page:px-10 @2xl/page:py-[50px] @7xl/page:grid-cols-[minmax(0,477fr)_minmax(0,883fr)] @7xl/page:gap-0"
+      className="grid gap-8 px-4 py-12 @2xl/page:grid-cols-[minmax(0,1fr)_minmax(0,1.8fr)] @2xl/page:gap-14 nb-measure @2xl/page:px-10 @2xl/page:py-[50px] @7xl/page:grid-cols-[minmax(0,477fr)_minmax(0,883fr)] @7xl/page:gap-0"
       style={{ background: light ? lightGround(data.background) : INK }}
     >
       <div>
@@ -2930,7 +3795,7 @@ function FaqAccordion({ data, activeItem = null }: SectionProps) {
                     return next;
                   });
                 }}
-                className={`flex w-full items-center justify-between gap-6 py-6 text-left ${
+                className={`flex w-full items-center justify-between gap-6 py-4 text-left @2xl/page:py-[27px] ${
                   answer ? "cursor-pointer" : "cursor-default"
                 }`}
               >
@@ -2942,12 +3807,12 @@ function FaqAccordion({ data, activeItem = null }: SectionProps) {
                 </span>
               </button>
 
-              {isOpen && answer && (
-                <p
-                  className={`t-body max-w-[68ch] pb-7 ${muted}`}
-                >
-                  {answer}
-                </p>
+              {answer && (
+                <Collapse open={isOpen}>
+                  <p className={`t-body max-w-[68ch] pb-7 ${muted}`}>
+                    {answer}
+                  </p>
+                </Collapse>
               )}
             </div>
           );
@@ -2975,7 +3840,7 @@ function Newsletter({ data }: SectionProps) {
 
   return (
     <section
-      className="grid gap-8 px-6 py-12 @2xl/page:grid-cols-2 @2xl/page:gap-10 nb-measure @2xl/page:px-10 @2xl/page:py-[50px]"
+      className="grid gap-8 px-4 py-12 @2xl/page:grid-cols-2 @2xl/page:gap-10 nb-measure @2xl/page:px-10 @2xl/page:py-[50px]"
       style={{ background: ground }}
     >
       <div>
@@ -3044,7 +3909,7 @@ function RichText({ data, activeItem = null }: SectionProps) {
 
   return (
     <section
-      className="nb-measure px-6 py-12 @2xl/page:px-10 @2xl/page:py-16"
+      className="nb-measure px-4 py-12 @2xl/page:px-10 @2xl/page:py-16"
       style={{ background: light ? lightGround(data.background) : INK }}
     >
       {heading && (
@@ -3117,6 +3982,7 @@ const RENDERERS: Record<string, React.ComponentType<SectionProps>> = {
   newsletter: Newsletter,
 
   listings_search: ListingsSearch,
+  featured_homes: FeaturedHomes,
   project_grid: ProjectGrid,
   project_hero: ProjectHero,
   project_challenge: ProjectChallenge,

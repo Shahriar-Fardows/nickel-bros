@@ -13,11 +13,32 @@
  * host is tidiness; the API's own auth is what actually protects it.
  */
 
+/**
+ * The request header the middleware writes the path onto.
+ *
+ * The not-found page is rendered without parameters, so this is the
+ * only way it can tell a residential address from an industrial one.
+ */
+export const PATH_HEADER = "x-nb-path";
+
 /** The label in front of the site's domain that marks the editor. */
 export const ADMIN_SUBDOMAIN = "admin";
 
 /** Paths that belong to the editor, wherever they are asked for. */
 const ADMIN_PATHS = ["/dashboard", "/login", "/forgot-password"];
+
+/**
+ * True when the path names a file rather than a page.
+ *
+ * The editor has no public pages, so everything else asked for on its
+ * host is sent to the dashboard. A browser asking for an icon by name
+ * is not asking for a page, though, and redirecting it does not give
+ * it one — it gives it a broken image, which is what the editor's
+ * modals showed in place of their marks.
+ */
+export function isFileRequest(pathname: string): boolean {
+  return /\.[a-z0-9]+$/i.test(pathname);
+}
 
 export function isAdminPath(pathname: string): boolean {
   return ADMIN_PATHS.some(

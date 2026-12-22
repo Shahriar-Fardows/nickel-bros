@@ -196,9 +196,14 @@ export default function NewPageDialog({
 
       const page = await api.post<SitePage>("/pages", {
         title: { en: title.trim() },
-        // The slug is one segment and unique site-wide, so it is the whole
-        // path flattened: /industrial/news and /residential/news can coexist.
-        slug: slugify(path.replace(/^\//, "").replace(/\//g, "-")),
+        /* The page keeps its own name. A slug is one segment and has to
+           be unique across the whole site, so the long form — the path
+           flattened — is held back for the day a name is already taken,
+           which is how /industrial/news and /residential/news can both
+           exist without either being called something it is not. */
+        slug: pages.some((other) => other.slug === handle)
+          ? slugify(path.replace(/^\//, "").replace(/\//g, "-"))
+          : handle,
         path,
         handle,
         parent: parent?._id ?? null,

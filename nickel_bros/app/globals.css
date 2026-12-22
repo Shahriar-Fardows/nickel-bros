@@ -324,6 +324,20 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 }
 .nb-count-pin.is-selected .nb-count-pin-label { color: #141b2d; }
 
+/*
+ * On the website the weighting is the other way round from the editor:
+ * every region is amber, the one being read is dark. The pin artwork is
+ * drawn by the map engine, so the swap is made here rather than there.
+ */
+.nb-site-map .nb-count-pin path { fill: #ffaf00; }
+.nb-site-map .nb-count-pin:not(.is-selected):hover path { fill: #e39c00; }
+.nb-site-map .nb-count-pin.is-selected path { fill: #141b2d; }
+.nb-site-map .nb-count-pin-label { color: #141b2d; }
+.nb-site-map .nb-count-pin.is-selected .nb-count-pin-label { color: #ffffff; }
+/* Leaflet's own panes sit at 400-700; the legend above the map must clear
+   them without climbing over the site header. */
+.nb-site-map .leaflet-container { font: inherit; }
+
 .nb-leaflet-popup .leaflet-popup-content-wrapper { border-radius: 8px; padding: 0; overflow: hidden; }
 .nb-leaflet-popup .leaflet-popup-content { margin: 0; width: auto !important; }
 .nb-popup-head {
@@ -453,14 +467,9 @@ input[type="date"]::-webkit-calendar-picker-indicator {
  * Below the design's own width they step down: 80px of heading in a
  * 700px column is not the design, it is the design broken.
  */
-.t-h1 {
-  font-size: 34px;
-  line-height: 1.06;
-  letter-spacing: -0.02em;
-}
 .t-h2 {
-  font-size: 32px;
-  line-height: 1.06;
+  font-size: 36px;
+  line-height: 38px;
   letter-spacing: -0.01em;
 }
 .t-h3 {
@@ -469,12 +478,28 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   letter-spacing: -0.02em;
 }
 .t-h4 {
-  font-size: 17px;
-  line-height: 1.4;
+  font-size: 18px;
+  line-height: 26px;
+}
+/* A year on the timeline. The drawing sets it at 32 on both the phone
+   and the measure — it is the card's loudest mark either way — and only
+   the leading under it changes, because at the measure the rule above
+   it is further off. */
+.t-year {
+  font-size: 32px;
+  line-height: 40px;
+  letter-spacing: -0.01em;
 }
 .t-body {
-  font-size: 15px;
-  line-height: 1.45;
+  font-size: 16px;
+  line-height: 24px;
+}
+/* The paragraph that answers a heading rather than running under it —
+   the one under a statement, set a step above the body copy so the two
+   read as a pair instead of a title and a caption. */
+.t-lead {
+  font-size: 16px;
+  line-height: 24px;
 }
 /* A logo band. Its height is the section's own --nb-band, which the drawing
    sets per band: the tallest logo fills it and the rest keep their own shape
@@ -482,12 +507,12 @@ input[type="date"]::-webkit-calendar-picker-indicator {
    one logo per screenful. 1.4 is the widest logo in the drawing measured
    against its band. */
 .nb-logo {
-  height: min(var(--nb-band, 80px), 64px);
+  height: min(var(--nb-band, 80px), 68px);
 }
 
 .nb-logo-img {
-  max-height: min(var(--nb-band, 80px), 64px);
-  max-width: calc(min(var(--nb-band, 80px), 64px) * 1.4);
+  max-height: min(var(--nb-band, 80px), 68px);
+  max-width: calc(min(var(--nb-band, 80px), 68px) * 1.4);
 }
 
 @container page (min-width: 672px) {
@@ -501,18 +526,114 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   }
 }
 
+/*
+ * A row that runs off the right of the page rather than stopping at the
+ * measure. The drifting logo band needs it: a row that is clipped 40px
+ * inside the edge makes logos appear out of thin air and vanish into it
+ * again, when what the drift is meant to say is that the row carries on
+ * past the screen. The numbers are the section's own padding, undone.
+ */
+.nb-bleed-end {
+  margin-inline-end: -1rem;
+}
+
+@container page (min-width: 672px) {
+  .nb-bleed-end {
+    margin-inline-end: -2.5rem;
+  }
+}
+
+@container page (min-width: 1520px) {
+  .nb-bleed-end {
+    margin-inline-end: calc(-1 * max(2.5rem, (100cqw - 1440px) / 2));
+  }
+}
+
+/*
+ * One box for every logo on the page.
+ *
+ * Left to their own shapes these come out at wildly different weights —
+ * a round crest filling its band beside a wordmark a sixth as tall — and
+ * a reader takes that for a ranking of the companies, which is not a
+ * thing anyone meant to publish. So each logo gets the same rectangle
+ * and is fitted inside it: same width, same height, one baseline down
+ * the row, whatever the artwork is. The rectangle is the same in every
+ * band, so a partner's mark carries the same weight as a client's.
+ *
+ * The rectangle is a fixed size rather than a share of the band, because
+ * the drawing gives each band a height of its own — 65 for the partners,
+ * 141 for the affiliations — and a logo that grew with its band would
+ * carry twice the weight at the foot of the page as at the top, which is
+ * the unevenness this rule exists to end. The band still sets the row's
+ * height, so the editor's slider governs the air around the logos.
+ */
+/*
+ * Two bands one after the other are one block in the drawing: 32 between
+ * them, not the 40 of air each would carry on its own. A band standing
+ * alone keeps its own padding, which is what the drawing gives the one
+ * at the foot of the page.
+ */
+@container page (min-width: 672px) {
+  .nb-logo-band:has(+ .nb-logo-band) {
+    padding-bottom: 16px;
+  }
+
+  .nb-logo-band + .nb-logo-band {
+    padding-top: 16px;
+  }
+}
+
+.nb-logo-even {
+  --nb-cap: min(68px, var(--nb-band, 80px));
+  /* The box a logo sits in, against its height. On the phone the
+     drawing fits three across a 358 measure, which is 1.4; at the
+     measure there is room for the widest shape in the file. */
+  --nb-ratio: 1.4;
+}
+
+/* The rule between two logos: 56 tall, centred in the band and centred in
+   the gap, rather than a border running the whole height of the row with
+   one logo pushed off it. */
+.nb-logo-rule::before {
+  content: "";
+  position: absolute;
+  left: -14px;
+  top: 50%;
+  height: min(56px, var(--nb-band, 80px));
+  border-left: 1px solid var(--nb-rule, transparent);
+  transform: translateY(-50%);
+}
+
+@container page (min-width: 672px) {
+  .nb-logo-rule::before {
+    left: -40px;
+  }
+}
+
+.nb-logo-even .nb-logo-img {
+  width: calc(var(--nb-cap) * var(--nb-ratio, 2.5));
+  height: var(--nb-cap);
+  max-width: none;
+  max-height: none;
+  object-fit: contain;
+  object-position: center;
+}
+
+@container page (min-width: 672px) {
+  .nb-logo-even {
+    --nb-cap: min(48px, var(--nb-band, 80px));
+    --nb-ratio: 2.5;
+  }
+}
+
 .t-tag {
-  font-size: 12px;
+  font-size: 16px;
   line-height: 1;
-  letter-spacing: 0.17em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
 @container page (min-width: 672px) {
-  .t-h1 {
-    font-size: 56px;
-    line-height: 1.04;
-  }
   .t-h2 {
     font-size: 48px;
     line-height: 1.04;
@@ -529,6 +650,10 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     font-size: 16px;
     line-height: 22px;
   }
+  .t-lead {
+    font-size: 17px;
+    line-height: 26px;
+  }
   .t-tag {
     font-size: 16px;
     line-height: 1.1875;
@@ -540,11 +665,6 @@ input[type="date"]::-webkit-calendar-picker-indicator {
    shrunken one, so the display sizes wait until there is room for them
    — the editor's preview frame included. */
 @container page (min-width: 1280px) {
-  .t-h1 {
-    font-size: 80px;
-    line-height: 82px;
-    letter-spacing: -2px;
-  }
   .t-h2 {
     font-size: 68px;
     line-height: 70.56px;
@@ -555,9 +675,17 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     line-height: 48px;
     letter-spacing: -1px;
   }
+  .t-year {
+    line-height: 48px;
+    letter-spacing: -1px;
+  }
   .t-h4 {
     font-size: 20px;
     line-height: 28px;
+  }
+  .t-lead {
+    font-size: 20px;
+    line-height: 30px;
   }
   .t-tag {
     font-size: 16px;
@@ -578,6 +706,141 @@ input[type="date"]::-webkit-calendar-picker-indicator {
  */
 .nb-screen {
   min-height: 100svh;
+}
+
+/*
+ * The header's ground.
+ *
+ * On its own — a page with no opening photograph, and the editor, where
+ * it is drawn as a band you can click — it stands on the dark. Laid over
+ * the hero it has no ground at all and only the hairline under it marks
+ * where it ends, which is how the drawing has it; and it takes one back
+ * the moment the photograph has scrolled past, because from there on it
+ * is written over whatever happens to be going by.
+ */
+.nb-header {
+  --nb-head-ink: #ffffff;
+  --nb-head-line: #ffffff66;
+  --nb-head-chip: #ffffff;
+  background: #0f1115;
+  transition: background 300ms ease;
+}
+
+/*
+ * Two headers, one component.
+ *
+ * A page that opens with a photograph wears the header over it: one
+ * row, white writing, no ground of its own until the picture has gone
+ * by. A page that opens with content — the listings page is the one the
+ * drawing shows — gets a white band instead, and the band has room for
+ * two rows: the small links above, the navigation and the call to
+ * action below. The drawing gives those rows 72 and 85.
+ *
+ * Which pair of rows is shown is a stylesheet decision rather than a
+ * prop, because the shell already knows which of the two kinds of page
+ * this is and says so in the class it wraps the header in.
+ */
+.nb-head-row2,
+.nb-head-top {
+  display: none;
+}
+
+@container page (min-width: 1280px) {
+  .nb-header-stick .nb-header[data-rows="two"] {
+    --nb-head-ink: #171813;
+    --nb-head-line: #17181326;
+    --nb-head-chip: transparent;
+    background: #ffffff;
+    border-bottom: 1px solid #17181314;
+  }
+
+  .nb-header-stick [data-rows="two"] .nb-head-row2 {
+    display: flex;
+  }
+
+  .nb-header-stick [data-rows="two"] .nb-head-top {
+    display: flex;
+  }
+
+  /* The mixed row is for the header that has only one row to put
+     everything in. */
+  .nb-header-stick [data-rows="two"] .nb-head-mixed,
+  .nb-header-stick [data-rows="two"] .nb-head-cta {
+    display: none;
+  }
+
+  /* The small links sit on their own above, so they are read at the
+     size the drawing gives them rather than as an afterthought. */
+  .nb-header-stick [data-rows="two"] .nb-head-small {
+    font-size: 16px;
+    opacity: 1;
+  }
+
+  /*
+   * The plate stands beside both rows rather than inside the first.
+   * It sits at the page's own margin and both rows start 22 past its
+   * right edge, so it is taken out of the row's flow and the rows are
+   * held clear of it instead.
+   */
+  .nb-header-stick [data-rows="two"] .nb-head-plate {
+    display: none;
+  }
+
+  .nb-header-stick [data-rows="two"] .nb-head-plate-light {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 40px;
+    z-index: 10;
+    width: 180px;
+    height: auto;
+  }
+
+  .nb-header-stick [data-rows="two"] .nb-head-r1,
+  .nb-header-stick [data-rows="two"] .nb-head-row2 {
+    padding-left: 242px;
+  }
+
+  /* Smaller here than the one written over the photograph: the band
+     has two rows to fill and the tagline is the quieter of them. */
+  .nb-header-stick [data-rows="two"] .t-tag {
+    font-size: 12px;
+    letter-spacing: 0.08em;
+  }
+}
+
+/*
+ * The band stays at the top of the window for the whole page.
+ *
+ * Sticky rather than fixed, and this is not a preference: the page is a
+ * container query, and `container-type` makes that element a containing
+ * block for everything fixed inside it — a fixed header would pin itself
+ * to the page and scroll away with it. Sticky answers to the window.
+ */
+.nb-header-over,
+.nb-header-stick {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+
+@container page (min-width: 1280px) {
+  /* Over the photograph rather than above it. The negative margin is
+     the row's own height, which is the drawing's 70 and the hairline
+     under it; it takes the band out of the flow's reckoning without
+     taking it out of the flow, which is what sticky needs. */
+  .nb-header-over {
+    margin-bottom: -71px;
+  }
+
+  .nb-header-over .nb-header {
+    background: transparent;
+    border-bottom: 1px solid #ffffff33;
+  }
+
+  .nb-header-over .nb-header[data-scrolled="true"] {
+    background: #0f1115;
+  }
 }
 
 /*
@@ -732,6 +995,76 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 
 @media (prefers-reduced-motion: reduce) {
   .nb-quote {
+    animation: none;
+  }
+}
+
+/*
+ * How far down the window the listings map has to start, which is the
+ * header's height: one row on a narrow page, two where the band has
+ * split in two. Written as a property rather than a number in the
+ * markup so the two stay together.
+ */
+[data-nb="listings"] {
+  --nb-head-h: 51px;
+}
+
+@container page (min-width: 1280px) {
+  [data-nb="listings"] {
+    --nb-head-h: 158px;
+  }
+}
+
+/*
+ * The page that is not here.
+ *
+ * Three movements, all slow: the road going by under a load that is
+ * standing still, the wheels turning at the speed that road implies,
+ * and the house settling on its springs. A house on a lowboy travels
+ * at a walking pace, and anything quicker would read as a cartoon.
+ */
+.nb-404-road {
+  animation: nb-404-road 1.6s linear infinite;
+}
+
+.nb-404-wheel {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: nb-404-wheel 1.6s linear infinite;
+}
+
+.nb-404-load {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: nb-404-load 3.2s ease-in-out infinite;
+}
+
+@keyframes nb-404-road {
+  to {
+    stroke-dashoffset: -60;
+  }
+}
+
+@keyframes nb-404-wheel {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+@keyframes nb-404-load {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-2px) rotate(-0.25deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nb-404-road,
+  .nb-404-wheel,
+  .nb-404-load {
     animation: none;
   }
 }

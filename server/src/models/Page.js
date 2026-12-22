@@ -146,6 +146,27 @@ pageSchema.pre('save', function recordRedirect(next) {
   next();
 });
 
+/**
+ * Which half of the business a page belongs to, read from its address.
+ *
+ * It used to be a field somebody set by hand, and a page could end up
+ * saying 'main' while sitting at /residential — which it did, for four
+ * of them. The dashboard then filed them under the wrong tab and the
+ * public site drew the wrong header above them.
+ *
+ * The address is the one thing that cannot be wrong about this, so the
+ * address decides, however the page was saved: the editor, a script, or
+ * a bulk move. A page outside both roots is 'main'.
+ */
+pageSchema.pre('save', function surfaceFromPath(next) {
+  if (this.path) {
+    if (this.path.startsWith('/industrial')) this.surface = 'industrial';
+    else if (this.path.startsWith('/residential')) this.surface = 'residential';
+    else this.surface = 'main';
+  }
+  next();
+});
+
 pageSchema.post('init', function rememberPath() {
   this.$locals.previousPath = this.path;
 });

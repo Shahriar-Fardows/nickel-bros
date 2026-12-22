@@ -157,7 +157,13 @@ export function defaultGlobal(kind: GlobalKind): PageSectionData {
   section.data = {
     ...section.data,
     logo: { url: "/seed/brand/logo.png", alt: "Nickel Bros" },
-    tagline: "Structural moving since 1956",
+    logoLight: { url: "/seed/brand/logo-light.png", alt: "Nickel Bros" },
+    /* The two sides say different things about themselves in the band:
+       the drawing writes one over the industrial home page and the
+       other above the listings. */
+    tagline: residential
+      ? "Heavy lifting & transportation since 1956"
+      : "Structural moving since 1956",
     /*
      * The two sides carry different menus because they are selling to
      * different people: one is choosing a contractor for a port, the
@@ -166,11 +172,12 @@ export function defaultGlobal(kind: GlobalKind): PageSectionData {
     menu: residential
       ? [
           {
-            label: "Homes for Sale",
+            label: "Find Your Home",
             kind: "dropdown",
             links: [
-              { label: "Browse Homes", href: "/residential/homes-for-sale" },
-              { label: "Why Recycled Homes", href: "/residential/why-recycled-homes" },
+              { label: "Home Listing", href: "/residential/home-listing" },
+              { label: "Why Upcycled Homes", href: "/residential/why-upcycled-homes" },
+              { label: "FAQ", href: "/residential/faq" },
             ],
           },
           {
@@ -178,47 +185,98 @@ export function defaultGlobal(kind: GlobalKind): PageSectionData {
             kind: "dropdown",
             links: [
               { label: "House Moving", href: "/residential/house-moving" },
-              { label: "House Lifting/Raising", href: "/residential/house-lifting-raising" },
+              { label: "House Raising", href: "/residential/house-raising" },
               { label: "Heritage Building Relocation", href: "/residential/heritage-building-relocation" },
               { label: "Consulting & Engineering", href: "/residential/consulting-and-engineering" },
             ],
           },
           {
-            label: "Moving Stories",
+            label: "Moving Legacies",
             kind: "dropdown",
             links: [
-              { label: "Recent Moves", href: "/residential/moving-stories" },
-              { label: "Heritage Projects", href: "/residential/heritage-projects" },
+              { label: "Spotlight Story", href: "/residential/spotlight-story" },
+              { label: "Moving Legacies", href: "/residential/moving-legacies" },
             ],
           },
           {
             label: "Developer",
             kind: "dropdown",
             links: [
-              { label: "For Developers", href: "/residential/developers" },
-              { label: "Sell Us a Home", href: "/residential/sell-us-a-home" },
+              { label: "Developer Spotlights", href: "/residential/developer-spotlights" },
+              { label: "Developer Resources", href: "/residential/developer-resources" },
             ],
           },
-          { label: "News", kind: "link", href: "/news" },
         ]
       : [
           {
-            label: "About Us",
+            label: "Services",
             kind: "dropdown",
             links: [
-              { label: "Our Story", href: "/about-us" },
-              { label: "Capabilities", href: "/industrial/capabilities" },
-              { label: "Careers", href: "/careers" },
+              { label: "Heavy Barge Transport", href: "/industrial/heavy-barge-transport" },
+              { label: "Heavy Transport", href: "/industrial/heavy-transport" },
+              { label: "Heavy Lift & Installation", href: "/industrial/heavy-lift-and-installation" },
+              { label: "Logistic Management", href: "/industrial/logistic-management" },
             ],
           },
-          { label: "News", kind: "link", href: "/news" },
-          { label: "Contact Us", kind: "link", href: "/contact-us" },
+          {
+            label: "Our Work",
+            kind: "dropdown",
+            links: [
+              { label: "Featured Projects", href: "/industrial/featured-projects" },
+              { label: "Portfolio", href: "/industrial/portfolio" },
+            ],
+          },
+          {
+            label: "Resources",
+            kind: "dropdown",
+            links: [
+              { label: "Capability", href: "/industrial/capabilities" },
+              { label: "Health And Safety", href: "/industrial/health-and-safety" },
+              { label: "FAQ", href: "/industrial/faq" },
+            ],
+          },
+          { label: "Partnerships", kind: "link", href: "/industrial/partnerships" },
         ],
-    topLinks: [],
+    /*
+     * The company's own row, which the drawing keeps above the
+     * navigation rather than beside it: who we are, what is new, how to
+     * reach us. On a page that opens with a photograph it joins the one
+     * row written over it; on a page that opens with content it is the
+     * first of the band's two rows.
+     */
+    topLinks: [
+      {
+        label: "About Us",
+        kind: "dropdown",
+        links: [
+          { label: "Our Story", href: "/about-us" },
+          { label: "Careers", href: "/careers" },
+        ],
+      },
+      { label: "News", kind: "link", href: "/news" },
+      { label: "Contact Us", kind: "link", href: "/contact-us" },
+    ],
+    /* Which half of the business this header belongs to. The switch
+       fills that half, so somebody can see where they are standing
+       rather than only where they can go. */
+    side: residential ? "residential" : "industrial",
     switchIndustrial: "Industrial",
-    switchIndustrialHref: "/industrial",
     switchResidential: "Residential",
-    switchResidentialHref: "/residential",
+    /*
+     * The switch has to land somewhere real.
+     *
+     * It used to point at /industrial and /residential, the two side
+     * home pages, and neither has been built — so the one control
+     * whose whole job is to carry somebody across the business took
+     * them to the not-found page instead.
+     *
+     * Until those two pages exist it points at the best page each side
+     * actually has: the home page, which is the industrial one, and
+     * the homes for sale. When the side home pages are built, put
+     * /industrial and /residential back here.
+     */
+    switchIndustrialHref: "/",
+    switchResidentialHref: "/residential/home-listing",
     /*
      * Only the Residential header carries a button. On the Industrial
      * side the design gives the nav the whole row, and the call to

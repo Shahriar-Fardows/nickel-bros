@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { ArrowRight, Check, ChevronDown, Download } from "lucide-react";
 import { api, fileUrl } from "@/lib/api";
+import HomeCard, { HOME_GRID } from "@/components/site/HomeCard";
 import { FileRef, House, Project, formatMoney } from "@/lib/types";
 import { ItemRecord } from "@/lib/itemPreview";
 import { BUSINESS_SIDES, LinkValue, PageSectionData } from "@/lib/sections";
@@ -2289,105 +2290,33 @@ function FeaturedHomes({ data, activeItem = null }: SectionProps) {
         {str(data.heading) || "Ready For Delivery To Your Land"}
       </Display>
 
-      <div
-        className={`mt-8 grid border-l border-t ${rule} @2xl/page:mt-10 @2xl/page:grid-cols-2 @5xl/page:grid-cols-3`}
-      >
+      <div className={`mt-8 ${HOME_GRID} @2xl/page:mt-10`}>
         {homes.list.length === 0
           ? Array.from({ length: count }).map((_, index) => (
               <div
                 key={index}
-                className={`border-b border-r ${rule} animate-pulse`}
+                className="animate-pulse border"
+                style={{ background: "#f4f1e9", borderColor: "#92918c33" }}
               >
-                <span className="block aspect-[446/397] bg-slate-200/60" />
-                <span className="block h-[150px]" />
+                <span className="block aspect-[442.667/400] bg-slate-200/60" />
+                <span className="block h-[263px]" />
               </div>
             ))
-          : homes.list.map((home, index) => {
-              const photo = fileUrl(
-                home.thumbnail?.thumbnailUrl || home.thumbnail?.url
-              );
-              const place = [
-                home.currentLocation?.city,
-                home.currentLocation?.province,
-              ]
-                .filter(Boolean)
-                .join(", ");
-
-              return (
-                <a
-                  key={home._id}
+          : homes.list.map((home, index) => (
+              <div key={home._id} className={itemOutline(index, activeItem)}>
+                <HomeCard
+                  home={home}
                   href={`${LISTING_PATH}/${home.slug}`}
-                  className={`group border-b border-r ${rule} block ${itemOutline(index, activeItem)}`}
-                >
-                  <span className="relative block aspect-[446/397] overflow-hidden">
-                    {photo ? (
-                      /* eslint-disable-next-line @next/next/no-img-element */
-                      <img
-                        src={photo}
-                        alt=""
-                        loading="lazy"
-                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transition-none"
-                      />
-                    ) : (
-                      <span className="block h-full w-full bg-slate-200" />
-                    )}
-                    {data.showNew !== false && homes.fresh.has(home._id) && (
-                        <span
-                          className="absolute left-4 top-4 rounded-md px-3 py-1 text-[15px] font-semibold text-slate-900"
-                          style={{ background: AMBER }}
-                        >
-                          New
-                        </span>
-                      )}
-                  </span>
-
-                  <span className="block px-6 py-6">
-                    {data.showRef !== false && reference(home) && (
-                      <span
-                        className={`block text-base ${dark ? "text-white/60" : "text-slate-500"}`}
-                      >
-                        Ref# {reference(home)}
-                      </span>
-                    )}
-                    <span
-                      className={`mt-1.5 block text-2xl font-semibold ${ink}`}
-                    >
-                      {localText(home.title)}
-                    </span>
-
-                    <span className={`mt-5 block border-t ${rule} pt-5`}>
-                      {home.squareFeet > 0 && (
-                        <span
-                          className={`block text-base italic ${dark ? "text-white/70" : "text-slate-600"}`}
-                        >
-                          {home.squareFeet.toLocaleString("en-CA")} sq. ft.
-                        </span>
-                      )}
-                      {place && (
-                        <span
-                          className={`mt-1.5 block text-sm uppercase tracking-[0.06em] ${dark ? "text-white/60" : "text-slate-500"}`}
-                        >
-                          {place}
-                        </span>
-                      )}
-                      <span className={`mt-1.5 block text-base ${ink}`}>
-                        {formatMoney(home.price, home.currency, true)}
-                      </span>
-                    </span>
-
-                    <span
-                      className={`mt-6 inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.08em] ${ink}`}
-                    >
-                      {label}
-                      <ArrowRight
-                        className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1 motion-reduce:transition-none"
-                        aria-hidden
-                      />
-                    </span>
-                  </span>
-                </a>
-              );
-            })}
+                  badge={
+                    data.showNew !== false && homes.fresh.has(home._id)
+                      ? "New"
+                      : undefined
+                  }
+                  showRef={data.showRef !== false}
+                  label={label}
+                />
+              </div>
+            ))}
       </div>
     </section>
   );

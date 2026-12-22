@@ -28,6 +28,7 @@ import {
 import { api, fileUrl, type ListMeta } from "@/lib/api";
 import { House, formatMoney, text as localText } from "@/lib/types";
 import type { MapPin } from "@/components/map/mapShared";
+import HomeCard, { HOME_GRID } from "@/components/site/HomeCard";
 
 const AMBER = "#ffaf00";
 const INK = "#0f1115";
@@ -268,7 +269,6 @@ function ListingRow({
   fresh,
   showPdf,
   viewLabel,
-  stacked = false,
 }: {
   house: House;
   href: string;
@@ -277,39 +277,24 @@ function ListingRow({
   fresh: boolean;
   showPdf: boolean;
   viewLabel: string;
-  /**
-   * Photograph above the words instead of beside them, and the whole
-   * photograph rather than a crop of it. Beside the map a card is 266
-   * wide and the picture has to be cut to fit; given a column of its
-   * own it does not, so it keeps its own shape.
-   */
-  stacked?: boolean;
 }) {
   const photo = fileUrl(house.thumbnail?.thumbnailUrl || house.thumbnail?.url);
   const place = where(house);
 
   return (
     <div
-      className={`p-4 @3xl/page:p-5 ${
-        stacked
-          ? "h-full rounded-lg border border-slate-200"
-          : "border-b border-slate-200 last:border-b-0"
-      } ${picked ? "bg-[#fdf8ec]" : "bg-white"}`}
+      className={`border-b border-slate-200 p-4 last:border-b-0 @3xl/page:p-5 ${
+        picked ? "bg-[#fdf8ec]" : "bg-white"
+      }`}
     >
-      <div className={stacked ? "flex h-full flex-col" : "@3xl/page:flex @3xl/page:gap-5"}>
-        <div
-          className={`relative overflow-hidden rounded-lg ${
-            stacked
-              ? "aspect-[4/3] bg-[#f2efe9]"
-              : "h-[241px] @3xl/page:h-[200px] @3xl/page:w-[266px] @3xl/page:shrink-0"
-          }`}
-        >
+      <div className="@3xl/page:flex @3xl/page:gap-5">
+        <div className="relative h-[241px] overflow-hidden rounded-lg @3xl/page:h-[200px] @3xl/page:w-[266px] @3xl/page:shrink-0">
           {photo ? (
             /* eslint-disable-next-line @next/next/no-img-element */
             <img
               src={photo}
               alt=""
-              className={`h-full w-full ${stacked ? "object-contain" : "object-cover"}`}
+              className="h-full w-full object-cover"
               loading="lazy"
             />
           ) : (
@@ -342,7 +327,7 @@ function ListingRow({
           )}
         </div>
 
-        <div className={`mt-4 min-w-0 flex-1 ${stacked ? "flex flex-col" : "@3xl/page:mt-0"}`}>
+        <div className="mt-4 min-w-0 flex-1 @3xl/page:mt-0">
           <h3
             title={localText(house.title)}
             className="line-clamp-2 text-[22px] font-semibold leading-tight text-slate-900"
@@ -368,11 +353,7 @@ function ListingRow({
 
           {/* The phone sets the two actions side by side; the measure stacks
               them, because there the card is only 266 wide beside its photo. */}
-          <div
-            className={`mt-5 flex items-center gap-3.5 ${
-              stacked ? "mt-auto pt-5" : "@3xl/page:mt-4 @3xl/page:block"
-            }`}
-          >
+          <div className="mt-5 flex items-center gap-3.5 @3xl/page:mt-4 @3xl/page:block">
             <a
               href={href}
               className="flex h-11 flex-1 items-center justify-center rounded-full text-base font-semibold text-slate-900 @3xl/page:inline-flex @3xl/page:h-[30px] @3xl/page:w-[123px] @3xl/page:flex-none"
@@ -767,7 +748,7 @@ export default function ListingsBoard({
         className={
           beside
             ? "mt-6 overflow-hidden rounded-lg border border-slate-200"
-            : "mt-6 grid gap-6 @3xl/page:grid-cols-2 @5xl/page:grid-cols-3"
+            : `mt-6 ${HOME_GRID}`
         }
       >
         {failed ? (
@@ -794,19 +775,29 @@ export default function ListingsBoard({
             No homes match this search yet. Widen it and try again.
           </p>
         ) : (
-          houses.map((house) => (
-            <ListingRow
-              key={house._id}
-              house={house}
-              href={`${listingPath}/${house.slug}`}
-              picked={picked.has(house._id)}
-              onPick={() => togglePick(house._id)}
-              fresh={showNew && answer.fresh.has(house._id)}
-              showPdf={showPdf}
-              viewLabel={viewLabel}
-              stacked={!beside}
-            />
-          ))
+          houses.map((house) =>
+            beside ? (
+              <ListingRow
+                key={house._id}
+                house={house}
+                href={`${listingPath}/${house.slug}`}
+                picked={picked.has(house._id)}
+                onPick={() => togglePick(house._id)}
+                fresh={showNew && answer.fresh.has(house._id)}
+                showPdf={showPdf}
+                viewLabel={viewLabel}
+              />
+            ) : (
+              <HomeCard
+                key={house._id}
+                home={house}
+                href={`${listingPath}/${house.slug}`}
+                badge={
+                  showNew && answer.fresh.has(house._id) ? "New" : undefined
+                }
+              />
+            )
+          )
         )}
       </div>
 

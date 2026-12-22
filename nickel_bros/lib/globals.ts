@@ -261,9 +261,22 @@ export function defaultGlobal(kind: GlobalKind): PageSectionData {
        rather than only where they can go. */
     side: residential ? "residential" : "industrial",
     switchIndustrial: "Industrial",
-    switchIndustrialHref: "/industrial",
     switchResidential: "Residential",
-    switchResidentialHref: "/residential",
+    /*
+     * The switch has to land somewhere real.
+     *
+     * It used to point at /industrial and /residential, the two side
+     * home pages, and neither has been built — so the one control
+     * whose whole job is to carry somebody across the business took
+     * them to the not-found page instead.
+     *
+     * Until those two pages exist it points at the best page each side
+     * actually has: the home page, which is the industrial one, and
+     * the homes for sale. When the side home pages are built, put
+     * /industrial and /residential back here.
+     */
+    switchIndustrialHref: "/",
+    switchResidentialHref: "/residential/home-listing",
     /*
      * Only the Residential header carries a button. On the Industrial
      * side the design gives the nav the whole row, and the call to

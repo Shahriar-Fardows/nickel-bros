@@ -33,11 +33,28 @@ import HomeCard, { HOME_GRID } from "@/components/site/HomeCard";
 const AMBER = "#ffaf00";
 const INK = "#0f1115";
 
-/* Leaflet reads `window` at import time, so it may only load in the browser. */
-const HouseMap = dynamic(() => import("@/components/map/LeafletHouseMap"), {
-  ssr: false,
-  loading: () => <div className="h-full w-full bg-[#e8eef3]" />,
-});
+/*
+ * Google Maps when a key is configured, OpenStreetMap when it is not —
+ * the same choice the Map Points screen in the dashboard makes, so the
+ * public map and the one the business places its pins on are never two
+ * different maps.
+ *
+ * Both read `window` at import time, so neither may be rendered on the
+ * server.
+ */
+const USE_GOOGLE = Boolean(process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY);
+
+const MapGround = () => <div className="h-full w-full bg-[#e8eef3]" />;
+
+const HouseMap = USE_GOOGLE
+  ? dynamic(() => import("@/components/map/GoogleHouseMap"), {
+      ssr: false,
+      loading: MapGround,
+    })
+  : dynamic(() => import("@/components/map/LeafletHouseMap"), {
+      ssr: false,
+      loading: MapGround,
+    });
 
 export interface ListingsBoardProps {
   /** Which controls the search bar carries, from the section's settings. */
@@ -1001,6 +1018,7 @@ export default function ListingsBoard({
           </div>
         ) : (
         <HouseMap
+          plain
           pins={pins}
           selectedId={selectedPin}
           placing={false}

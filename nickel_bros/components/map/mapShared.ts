@@ -43,6 +43,13 @@ export interface HouseMapProps {
    * default; the website passes its public path instead.
    */
   hrefFor?: (house: House) => string;
+  /**
+   * No map-type buttons. The website draws its own controls over the map
+   * — the price key in one corner, the map/list switch in the other —
+   * and Google's own sit in the same corner as the switch. The screen
+   * where the business places its pins keeps them.
+   */
+  plain?: boolean;
 }
 
 export const NAVY = "#141b2d";

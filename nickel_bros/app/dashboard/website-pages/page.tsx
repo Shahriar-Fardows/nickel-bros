@@ -363,11 +363,26 @@ function PagesScreen() {
         <TableFrame>
           <WideOnly>
             <table className="w-full min-w-[860px] border-collapse text-left">
+            {/*
+              Set widths, so the columns stand in the same place in both tables
+              and do not shift as a group's longest name changes. Only the
+              page's own column is elastic — it holds a name and a path, and it
+              is the one worth the room.
+            */}
+            <colgroup>
+              <col />
+              <col className="w-[150px]" />
+              <col className="w-[104px]" />
+              <col className="w-[124px]" />
+              <col className="w-[172px]" />
+              <col className="w-[184px]" />
+            </colgroup>
+
               <thead>
                 <tr className="border-b border-slate-100 bg-[#f8fafc]">
                   <th className="px-5 py-4 text-sm font-bold text-slate-900">Page</th>
                   <th className="px-3 py-4 text-sm font-bold text-slate-900">Type</th>
-                  <th className="px-3 py-4 text-sm font-bold text-slate-900">Sections</th>
+                  <th className="px-3 py-4 text-center text-sm font-bold text-slate-900">Sections</th>
                   <th className="px-3 py-4 text-sm font-bold text-slate-900">Status</th>
                   <th className="px-3 py-4 text-sm font-bold text-slate-900">Last edited</th>
                   <th className="px-5 py-4 text-sm font-bold text-slate-900">Actions</th>
@@ -431,7 +446,7 @@ function PagesScreen() {
                             <TypeCell page={page} />
                           </td>
 
-                          <td className="px-3 py-2.5 text-sm font-normal tabular-nums text-slate-800">
+                          <td className="px-3 py-2.5 text-center text-sm font-normal tabular-nums text-slate-800">
                             {page.sections?.length ?? 0}
                           </td>
 
@@ -543,11 +558,26 @@ function PagesScreen() {
           <TableFrame>
             <WideOnly>
               <table className="w-full min-w-[860px] border-collapse text-left">
+              {/*
+                Set widths, so the columns stand in the same place in both tables
+                and do not shift as a group's longest name changes. Only the
+                page's own column is elastic — it holds a name and a path, and it
+                is the one worth the room.
+              */}
+              <colgroup>
+                <col />
+                <col className="w-[150px]" />
+                <col className="w-[104px]" />
+                <col className="w-[124px]" />
+                <col className="w-[172px]" />
+                <col className="w-[184px]" />
+              </colgroup>
+
                 <thead>
                   <tr className="border-b border-slate-100 bg-[#f8fafc]">
                     <th className="px-5 py-4 text-sm font-bold text-slate-900">Page</th>
                     <th className="px-3 py-4 text-sm font-bold text-slate-900">Type</th>
-                    <th className="px-3 py-4 text-sm font-bold text-slate-900">Sections</th>
+                    <th className="px-3 py-4 text-center text-sm font-bold text-slate-900">Sections</th>
                     <th className="px-3 py-4 text-sm font-bold text-slate-900">Status</th>
                     <th className="px-3 py-4 text-sm font-bold text-slate-900">Last edited</th>
                     <th className="px-5 py-4 text-sm font-bold text-slate-900">Actions</th>
@@ -593,7 +623,7 @@ function PagesScreen() {
                           <TypeCell page={page} />
                         </td>
 
-                        <td className="px-3 py-2.5 text-sm font-normal tabular-nums text-slate-800">
+                        <td className="px-3 py-2.5 text-center text-sm font-normal tabular-nums text-slate-800">
                           {page.sections?.length ?? 0} blocks
                         </td>
 
@@ -852,15 +882,17 @@ function RowActions({
               href={page.path}
               target="_blank"
               rel="noopener noreferrer"
-              className="block rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+              className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
             >
-              View live page
+              <ExternalLink className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+              <span>View live page</span>
             </a>
             <Link
               href={`/dashboard/website-pages/${page._id}?tab=seo`}
-              className="block rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+              className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
             >
-              Edit SEO
+              <SlidersHorizontal className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+              <span>Edit SEO</span>
             </Link>
             </div>,
             document.body

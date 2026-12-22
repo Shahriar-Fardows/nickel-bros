@@ -21,6 +21,7 @@ import {
   Check,
   ChevronDown,
   Download,
+  LayoutGrid,
   MapPin as MapPinIcon,
   Ruler,
 } from "lucide-react";
@@ -267,6 +268,7 @@ function ListingRow({
   fresh,
   showPdf,
   viewLabel,
+  stacked = false,
 }: {
   house: House;
   href: string;
@@ -275,24 +277,39 @@ function ListingRow({
   fresh: boolean;
   showPdf: boolean;
   viewLabel: string;
+  /**
+   * Photograph above the words instead of beside them, and the whole
+   * photograph rather than a crop of it. Beside the map a card is 266
+   * wide and the picture has to be cut to fit; given a column of its
+   * own it does not, so it keeps its own shape.
+   */
+  stacked?: boolean;
 }) {
   const photo = fileUrl(house.thumbnail?.thumbnailUrl || house.thumbnail?.url);
   const place = where(house);
 
   return (
     <div
-      className={`border-b border-slate-200 p-4 last:border-b-0 @3xl/page:p-5 ${
-        picked ? "bg-[#fdf8ec]" : "bg-white"
-      }`}
+      className={`p-4 @3xl/page:p-5 ${
+        stacked
+          ? "h-full rounded-lg border border-slate-200"
+          : "border-b border-slate-200 last:border-b-0"
+      } ${picked ? "bg-[#fdf8ec]" : "bg-white"}`}
     >
-      <div className="@3xl/page:flex @3xl/page:gap-5">
-        <div className="relative h-[241px] overflow-hidden rounded-lg @3xl/page:h-[200px] @3xl/page:w-[266px] @3xl/page:shrink-0">
+      <div className={stacked ? "flex h-full flex-col" : "@3xl/page:flex @3xl/page:gap-5"}>
+        <div
+          className={`relative overflow-hidden rounded-lg ${
+            stacked
+              ? "aspect-[4/3] bg-[#f2efe9]"
+              : "h-[241px] @3xl/page:h-[200px] @3xl/page:w-[266px] @3xl/page:shrink-0"
+          }`}
+        >
           {photo ? (
             /* eslint-disable-next-line @next/next/no-img-element */
             <img
               src={photo}
               alt=""
-              className="h-full w-full object-cover"
+              className={`h-full w-full ${stacked ? "object-contain" : "object-cover"}`}
               loading="lazy"
             />
           ) : (
@@ -325,7 +342,7 @@ function ListingRow({
           )}
         </div>
 
-        <div className="mt-4 min-w-0 flex-1 @3xl/page:mt-0">
+        <div className={`mt-4 min-w-0 flex-1 ${stacked ? "flex flex-col" : "@3xl/page:mt-0"}`}>
           <h3
             title={localText(house.title)}
             className="line-clamp-2 text-[22px] font-semibold leading-tight text-slate-900"
@@ -351,7 +368,11 @@ function ListingRow({
 
           {/* The phone sets the two actions side by side; the measure stacks
               them, because there the card is only 266 wide beside its photo. */}
-          <div className="mt-5 flex items-center gap-3.5 @3xl/page:mt-4 @3xl/page:block">
+          <div
+            className={`mt-5 flex items-center gap-3.5 ${
+              stacked ? "mt-auto pt-5" : "@3xl/page:mt-4 @3xl/page:block"
+            }`}
+          >
             <a
               href={href}
               className="flex h-11 flex-1 items-center justify-center rounded-full text-base font-semibold text-slate-900 @3xl/page:inline-flex @3xl/page:h-[30px] @3xl/page:w-[123px] @3xl/page:flex-none"
@@ -405,7 +426,21 @@ export default function ListingsBoard({
    * setState, which would cost a second render of the whole board on every
    * keystroke-free search.
    */
-  const asked = JSON.stringify([applied, perPage, page]);
+  /**
+   * Beside the map, or on their own.
+   *
+   * Beside the map the column is narrow and holds three homes, which is
+   * what the map is sized to stand next to. Switched over, the map goes
+   * and the same homes spread across the full measure, three to a row.
+   */
+  const [view, setView] = React.useState<"map" | "list">("map");
+  const beside = showMap && view === "map";
+
+  /* Three beside the map, always: the map is built to match that column,
+     so a fourth card would leave it short. */
+  const pageSize = beside ? 3 : perPage;
+
+  const asked = JSON.stringify([applied, pageSize, page]);
   const [answer, setAnswer] = React.useState<{
     for: string;
     houses: House[];
@@ -425,6 +460,7 @@ export default function ListingsBoard({
   const [selectedPin, setSelectedPin] = React.useState<string | null>(null);
 
   const [picked, setPicked] = React.useState<Set<string>>(() => new Set());
+
 
   const set = (patch: Partial<Applied>) =>
     setDraft((was) => ({ ...was, ...patch }));
@@ -462,7 +498,7 @@ export default function ListingsBoard({
     const controller = new AbortController();
 
     api
-      .list<House>("/houses", toQuery(applied, perPage, page), controller.signal)
+      .list<House>("/houses", toQuery(applied, pageSize, page), controller.signal)
       .then((reply) => {
         const list = reply.data ?? [];
         setAnswer({
@@ -485,7 +521,7 @@ export default function ListingsBoard({
       });
 
     return () => controller.abort();
-  }, [applied, perPage, page, asked]);
+  }, [applied, pageSize, page, asked]);
 
   const search = () => {
     setPage(1);
@@ -659,6 +695,37 @@ export default function ListingsBoard({
     </div>
   );
 
+  /* The switch that stands over the map. */
+  const viewSwitch = showMap && (
+    <div className="inline-flex h-[42px] items-center rounded-full border border-slate-300 bg-white p-1">
+      {(["map", "list"] as const).map((which) => {
+        const on = view === which;
+        return (
+          <button
+            key={which}
+            type="button"
+            aria-pressed={on}
+            onClick={() => {
+              setPage(1);
+              setView(which);
+            }}
+            className={`inline-flex h-full cursor-pointer items-center gap-2 rounded-full px-4 text-[15px] font-semibold transition-colors ${
+              on ? "text-slate-900" : "text-slate-500 hover:text-slate-900"
+            }`}
+            style={on ? { background: AMBER } : undefined}
+          >
+            {which === "map" ? (
+              <MapPinIcon className="h-4 w-4" aria-hidden />
+            ) : (
+              <LayoutGrid className="h-4 w-4" aria-hidden />
+            )}
+            {which === "map" ? "Map" : "List"}
+          </button>
+        );
+      })}
+    </div>
+  );
+
   /* ------------------------------ results ------------------------------ */
   const results = (
     <div>
@@ -696,7 +763,13 @@ export default function ListingsBoard({
         </div>
       </div>
 
-      <div className="mt-6 overflow-hidden rounded-lg border border-slate-200">
+      <div
+        className={
+          beside
+            ? "mt-6 overflow-hidden rounded-lg border border-slate-200"
+            : "mt-6 grid gap-6 @3xl/page:grid-cols-2 @5xl/page:grid-cols-3"
+        }
+      >
         {failed ? (
           <p className="bg-white px-5 py-10 text-center text-base text-slate-500">
             The listings could not be loaded. Please try again.
@@ -731,6 +804,7 @@ export default function ListingsBoard({
               fresh={showNew && answer.fresh.has(house._id)}
               showPdf={showPdf}
               viewLabel={viewLabel}
+              stacked={!beside}
             />
           ))
         )}
@@ -840,8 +914,10 @@ export default function ListingsBoard({
   );
 
   const map = showMap && (
-    <div className="relative @5xl/page:sticky @5xl/page:top-[calc(var(--nb-head-h)+24px)] @5xl/page:h-[calc(100svh-var(--nb-head-h)-48px)] @5xl/page:min-h-[600px]">
-      <div className="nb-site-map h-[404px] overflow-hidden rounded-lg @5xl/page:h-full">
+    <div className="relative flex min-h-0 flex-1 flex-col">
+      {/* On a phone the map is a band of its own height; beside the
+          listings it takes whatever height they do. */}
+      <div className="nb-site-map h-[404px] overflow-hidden rounded-lg @5xl/page:h-auto @5xl/page:min-h-0 @5xl/page:flex-1">
         {pins.length === 0 ? (
           /* Not every listing has been put on the map yet, and a map of
              the whole world with nothing on it reads as broken rather
@@ -875,12 +951,24 @@ export default function ListingsBoard({
     <section data-nb="listings" className="bg-white">
       {bar}
 
-      <div className="nb-measure @5xl/page:grid @5xl/page:grid-cols-[minmax(0,530fr)_minmax(0,910fr)] @5xl/page:items-start @5xl/page:gap-x-10 @5xl/page:px-10">
+      {viewSwitch && (
+        <div className="nb-measure flex justify-end px-4 pt-6 @5xl/page:px-10">
+          {viewSwitch}
+        </div>
+      )}
+
+      <div
+        className={`nb-measure @5xl/page:px-10 ${
+          beside
+            ? "@5xl/page:grid @5xl/page:grid-cols-[minmax(0,530fr)_minmax(0,910fr)] @5xl/page:items-stretch @5xl/page:gap-x-10"
+            : ""
+        }`}
+      >
         <div className="px-4 pb-10 pt-6 @5xl/page:px-0 @5xl/page:pb-12">
           {results}
         </div>
-        {map && (
-          <div className="px-4 pb-10 @5xl/page:px-0 @5xl/page:pb-12 @5xl/page:pt-6">
+        {beside && map && (
+          <div className="flex flex-col px-4 pb-10 @5xl/page:px-0 @5xl/page:pb-12 @5xl/page:pt-6">
             {map}
           </div>
         )}

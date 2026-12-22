@@ -1128,7 +1128,16 @@ export default function ListingsBoard({
     <section data-nb="listings" className="overflow-x-clip bg-white">
       {bar}
 
-      <div className="nb-measure px-4 pb-6 pt-6 @5xl/page:px-10">{heading}</div>
+      {/*
+        Beside the map the count and the sort belong to the column of
+        listings they describe, and the map rises to meet them rather
+        than starting level with the first card. Read as a grid there
+        is no second column for them to belong to, so they take the
+        full measure.
+      */}
+      {!beside && (
+        <div className="nb-measure px-4 pb-6 pt-6 @5xl/page:px-10">{heading}</div>
+      )}
 
       <div
         className={`nb-measure @5xl/page:px-10 ${
@@ -1137,11 +1146,20 @@ export default function ListingsBoard({
             : ""
         }`}
       >
-        <div ref={column} className="px-4 pb-10 @5xl/page:px-0 @5xl/page:pb-12">
+        <div
+          ref={column}
+          className={`px-4 pb-10 @5xl/page:px-0 @5xl/page:pb-12 ${
+            beside ? "pt-6" : ""
+          }`}
+        >
+          {beside && <div className="pb-6">{heading}</div>}
           {results}
         </div>
         {beside && map && (
-          <div ref={mapColumn} className="flex flex-col px-4 pb-10 @5xl/page:px-0 @5xl/page:pb-12">
+          <div
+            ref={mapColumn}
+            className="flex flex-col px-4 pb-10 pt-6 @5xl/page:px-0 @5xl/page:pb-12"
+          >
             {map}
           </div>
         )}

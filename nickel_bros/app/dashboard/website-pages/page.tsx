@@ -1,6 +1,7 @@
 "use client";
 
 import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -778,6 +779,31 @@ function RowActions({
   menuRef: React.RefObject<HTMLDivElement | null>;
   secondary?: boolean;
 }) {
+  const button = useRef<HTMLButtonElement>(null);
+  const [at, setAt] = useState<{ top: number; left: number } | null>(null);
+
+  /* Measured when it is asked for, which is the one moment the button
+     is certainly where it looks. Under the button and tucked to its
+     right edge, with the menu's own 176px taken off so it never hangs
+     over the edge of the window. */
+  const place = () => {
+    const box = button.current?.getBoundingClientRect();
+    if (box) setAt({ top: box.bottom + 4, left: Math.max(8, box.right - 176) });
+  };
+
+  /* A fixed box does not follow the page, so it leaves rather than
+     lying about which row it belongs to. */
+  useEffect(() => {
+    if (!open) return;
+    const close = () => setAt(null);
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+    return () => {
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", close);
+    };
+  }, [open]);
+
   return (
     <div className="flex items-center justify-start gap-1.5">
       <Link
@@ -792,9 +818,13 @@ function RowActions({
         <span>Customize</span>
       </Link>
 
-      <div className="relative" ref={open ? menuRef : undefined}>
+      <div ref={open ? menuRef : undefined}>
         <button
-          onClick={onToggle}
+          ref={button}
+          onClick={() => {
+            place();
+            onToggle();
+          }}
           aria-label={`More actions for ${localText(page.title)}`}
           aria-expanded={open}
           className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
@@ -802,8 +832,22 @@ function RowActions({
           <MoreHorizontal className="h-4 w-4" />
         </button>
 
-        {open && (
-          <div className="absolute right-0 z-50 mt-1 w-44 space-y-0.5 rounded-xl border border-slate-100 bg-white p-1.5 shadow-xl animate-in fade-in zoom-in-95 duration-100">
+        {/*
+         * On the page rather than in the row.
+         *
+         * The table scrolls sideways on a narrow screen, and a box that
+         * scrolls on one axis scrolls on both — so a menu hung off the
+         * row was clipped by the table and left scrolling about inside
+         * it. Hung off the document instead, nothing can cut it off; it
+         * is placed under its own button and closes if the page moves
+         * beneath it.
+         */}
+        {open &&
+          at &&
+          createPortal(
+            <div
+              style={{ top: at.top, left: at.left }}
+              className="fixed z-[100] w-44 space-y-0.5 rounded-xl border border-slate-100 bg-white p-1.5 shadow-xl animate-in fade-in zoom-in-95 duration-100">
             <a
               href={page.path}
               target="_blank"
@@ -818,8 +862,9 @@ function RowActions({
             >
               Edit SEO
             </Link>
-          </div>
-        )}
+            </div>,
+            document.body
+          )}
       </div>
     </div>
   );

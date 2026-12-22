@@ -84,8 +84,11 @@ function SiteLink({
   const inEditor = useInEditor();
 
   if (inEditor || !href) {
+    const marks = Object.fromEntries(
+      Object.entries(rest).filter(([key]) => key.startsWith("data-"))
+    );
     return (
-      <span className={className} style={rest.style}>
+      <span className={className} style={rest.style} {...marks}>
         {children}
       </span>
     );
@@ -373,6 +376,96 @@ function Collapse({
   );
 }
 
+/**
+ * Where the mark sits on a two-sided switch.
+ *
+ * One block of colour that moves, rather than a colour that goes out on
+ * one half and comes on over the other. The halves are words of
+ * different lengths — Industrial and Residential are not the same width
+ * — so the mark's place and size are read from the half it covers
+ * instead of being half of the whole.
+ *
+ * Read through a ResizeObserver, which reports once as soon as it is
+ * given the element. That matters: a switch is not always on the page
+ * on the first pass, and anything measured before it arrives measures
+ * nothing.
+ */
+function useKnob(active: number) {
+  const track = React.useRef<HTMLElement | null>(null);
+  const [box, setBox] = React.useState<{
+    x: number;
+    w: number;
+    /* False on the very first reading. The mark has no place to be
+       until it has been measured, and a mark that travels from
+       nothing to its first home is a mark that grows out of the left
+       edge as the page opens. It arrives where it belongs, and only
+       moves once it has somewhere to move from. */
+    settled: boolean;
+  } | null>(null);
+
+  const place = React.useCallback(() => {
+    const el = track.current;
+    if (!el) return;
+    const half = el.querySelectorAll<HTMLElement>("[data-half]")[active];
+    if (!half || !half.offsetWidth) return;
+    setBox((was) => ({
+      x: half.offsetLeft,
+      w: half.offsetWidth,
+      settled: Boolean(was),
+    }));
+  }, [active]);
+
+  const hold = React.useCallback(
+    (node: HTMLElement | null) => {
+      track.current = node;
+      if (node) place();
+    },
+    [place]
+  );
+
+  React.useEffect(() => {
+    const el = track.current;
+    if (!el) return;
+    const watch = new ResizeObserver(place);
+    watch.observe(el);
+    for (const half of el.querySelectorAll<HTMLElement>("[data-half]")) {
+      watch.observe(half);
+    }
+    return () => watch.disconnect();
+  }, [place]);
+
+  return { hold, box };
+}
+
+/** The moving mark itself. Hidden until it knows where it belongs. */
+const KNOB_EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+
+function Knob({
+  box,
+  className,
+  style,
+}: {
+  box: { x: number; w: number; settled: boolean } | null;
+  className?: string;
+  style?: React.CSSProperties;
+}) {
+  return (
+    <span
+      aria-hidden
+      className={`pointer-events-none absolute bottom-0 left-0 top-0 motion-reduce:transition-none ${className ?? ""}`}
+      style={{
+        width: box?.w ?? 0,
+        transform: `translateX(${box?.x ?? 0}px)`,
+        opacity: box ? 1 : 0,
+        transition: box?.settled
+          ? `transform 260ms ${KNOB_EASE}, width 260ms ${KNOB_EASE}`
+          : "none",
+        ...style,
+      }}
+    />
+  );
+}
+
 function SideSwitch({
   value,
   onChange,
@@ -382,30 +475,44 @@ function SideSwitch({
   onChange: (side: string) => void;
   dark: boolean;
 }) {
+  const picked = Math.max(
+    0,
+    BUSINESS_SIDES.findIndex((side) => side.value === value)
+  );
+  const { hold, box } = useKnob(picked);
+
   return (
     <div
+      ref={hold}
       /* 56 tall at the measure, which is the drawing's: the control sits
          under a 68px heading and a smaller one reads as a filter rather
          than the choice the page is asking the reader to make. */
-      className={`inline-flex h-12 items-center rounded-full border p-1 @7xl/page:h-14 ${
+      className={`relative inline-flex h-12 items-center rounded-full border p-1 @7xl/page:h-14 ${
         dark ? "border-white/25" : "border-slate-900/20"
       }`}
     >
+      <Knob
+        box={box}
+        className="my-1 rounded-full"
+        style={{ background: dark ? "#ffffff" : "#0f172a" }}
+      />
+
       {BUSINESS_SIDES.map((side) => {
         const on = side.value === value;
         return (
           <button
             key={side.value}
+            data-half
             type="button"
             onClick={(e) => {
               e.stopPropagation();
               onChange(side.value);
             }}
-            className={`flex h-full cursor-pointer items-center rounded-full px-5 text-sm font-medium transition-colors @7xl/page:text-base ${
+            className={`relative flex h-full cursor-pointer items-center rounded-full px-5 text-sm font-medium transition-colors @7xl/page:text-base ${
               on
                 ? dark
-                  ? "bg-white text-slate-900"
-                  : "bg-slate-900 text-white"
+                  ? "text-slate-900"
+                  : "text-white"
                 : dark
                   ? "text-white/70"
                   : "text-slate-900/70"
@@ -1351,28 +1458,56 @@ function SiteHeader({ data, activeItem = null }: SectionProps) {
    */
   const onResidential = str(data.side) === "residential";
   const switchHalf =
-    "flex items-center px-[15px] text-[13px] font-medium capitalize @7xl/page:px-5 @7xl/page:text-base";
-  /* Dark either way: the unfilled half is white on the dark band, and
-     the band itself is white under the other one. */
-  const half = (on: boolean) => ({
-    background: on ? AMBER : "var(--nb-head-chip)",
-    color: "#171813",
-  });
+    "relative flex items-center px-[15px] text-[13px] font-medium capitalize @7xl/page:px-5 @7xl/page:text-base";
+
+  /*
+   * Amber is one block that slides, not a fill that is put out on one
+   * half and lit on the other. Both halves are links, so the slide
+   * happens while the next page is on its way: press Residential and
+   * the mark is already travelling before the page under it changes.
+   */
+  const side = onResidential ? 1 : 0;
+  /* The half just pressed wins until the page it asks for arrives.
+     Both halves are links to separate pages, so the header is built
+     again on the other side rather than carried across — left to
+     itself the mark could only appear already moved. Sent on its way
+     at the press, it travels over the page that is still on screen,
+     which is the moment the reader is actually looking at it.
+
+     The press remembers which side it was made from, so once that
+     side has changed the note is stale and the header simply tells
+     the truth again. */
+  const [pressed, setPressed] = React.useState<{
+    half: number;
+    from: number;
+  } | null>(null);
+  const press = (half: number) => setPressed({ half, from: side });
+  const marked = pressed && pressed.from === side ? pressed.half : side;
+  const { hold: holdSide, box: sideBox } = useKnob(marked);
 
   const sideSwitch = (str(data.switchIndustrial) ||
     str(data.switchResidential)) && (
-    <span className="inline-flex h-9 shrink-0 overflow-hidden rounded-full border border-[var(--nb-head-line)] @7xl/page:h-[44px]">
+    <span
+      ref={holdSide}
+      className="relative inline-flex h-9 shrink-0 overflow-hidden rounded-full border border-[var(--nb-head-line)] bg-[var(--nb-head-chip)] @7xl/page:h-[44px]"
+    >
+      <Knob box={sideBox} style={{ background: AMBER }} />
+
       <SiteLink
+        data-half
         href={str(data.switchIndustrialHref)}
         className={switchHalf}
-        style={half(!onResidential)}
+        style={{ color: "#171813" }}
+        onClick={() => press(0)}
       >
         {str(data.switchIndustrial) || "Industrial"}
       </SiteLink>
       <SiteLink
+        data-half
         href={str(data.switchResidentialHref)}
         className={switchHalf}
-        style={half(onResidential)}
+        style={{ color: "#171813" }}
+        onClick={() => press(1)}
       >
         {str(data.switchResidential) || "Residential"}
       </SiteLink>

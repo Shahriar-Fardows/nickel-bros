@@ -789,11 +789,17 @@ export default function ListingsBoard({
                   draft.newOnly ? "bg-[#ffe3a0]" : "bg-slate-200"
                 }`}
               >
+                {/* The knob travels rather than being redrawn 40 further
+                    along, and travels the way everything else on the page
+                    that moves does. */}
                 <span
-                  className={`absolute top-1 h-6 w-6 rounded-full transition-all ${
-                    draft.newOnly ? "left-[44px]" : "left-1 bg-white"
-                  }`}
-                  style={draft.newOnly ? amber : undefined}
+                  className="absolute left-1 top-1 h-6 w-6 rounded-full motion-reduce:transition-none"
+                  style={{
+                    background: draft.newOnly ? AMBER : "#ffffff",
+                    transform: draft.newOnly ? "translateX(40px)" : "none",
+                    transition:
+                      "transform 260ms cubic-bezier(0.22, 1, 0.36, 1), background-color 260ms ease",
+                  }}
                 />
               </button>
             </div>

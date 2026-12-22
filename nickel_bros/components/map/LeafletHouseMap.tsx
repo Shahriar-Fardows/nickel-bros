@@ -171,12 +171,38 @@ export default function LeafletHouseMap({
 
     // Frame the pins the first time we have any; after that the camera is
     // the admin's and must not jump on every save.
+    //
+    // Two things stop that from happening on its own. Leaflet frames
+    // against the box it last measured, and on a narrow screen this
+    // panel is still flat when the pins arrive — so it is only counted
+    // as framed once the box is really there. And an animated frame
+    // asks for a transition that never finishes this early in the
+    // page's life, which left the map sitting at its starting zoom
+    // showing a continent with every pin in one huddle; the first view
+    // is not a journey anyway, so it simply opens there.
     if (!fittedRef.current && pins.length) {
-      fittedRef.current = true;
-      map.fitBounds(L.latLngBounds(pins.map((pin) => [pin.lat, pin.lng])), {
-        padding: [48, 48],
-        maxZoom: 10,
-      });
+      const bounds = L.latLngBounds(pins.map((pin) => [pin.lat, pin.lng]));
+
+      const frame = () => {
+        const box = containerRef.current;
+        if (!box?.clientWidth || !box.clientHeight) return false;
+        fittedRef.current = true;
+        map.invalidateSize();
+        map.fitBounds(bounds, {
+          padding: [48, 48],
+          maxZoom: 10,
+          animate: false,
+        });
+        return true;
+      };
+
+      if (!frame() && containerRef.current) {
+        const watch = new ResizeObserver(() => {
+          if (frame()) watch.disconnect();
+        });
+        watch.observe(containerRef.current);
+        return () => watch.disconnect();
+      }
     }
   }, [pins, selectedId]);
 

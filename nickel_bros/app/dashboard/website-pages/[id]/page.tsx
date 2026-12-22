@@ -1134,7 +1134,7 @@ export default function PageEditor() {
              * so "it looks done" and "it is done" stop being the same
              * sentence. It goes as soon as the last one is edited.
              */
-            <div className="mx-auto mb-3 flex max-w-[1100px] items-start gap-2.5 rounded-xl border-l-2 border-l-[#fca311] border-y border-r border-amber-200/70 bg-[#fffaf1] px-3.5 py-2.5">
+            <div className="mb-3 flex items-start gap-2.5 rounded-xl border-l-2 border-l-[#fca311] border-y border-r border-amber-200/70 bg-[#fffaf1] px-3.5 py-2.5">
               <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[#fca311]" />
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-bold text-slate-900">
@@ -1176,7 +1176,7 @@ export default function PageEditor() {
           >
           <div
             className={`nb-editor @container/page mx-auto bg-[#0f1115] shadow-sm transition-[max-width] duration-200 ${
-              device === "mobile" ? "max-w-[390px]" : "max-w-[1100px]"
+              device === "mobile" ? "max-w-[390px]" : "max-w-none"
             }`}
           >
             {/*

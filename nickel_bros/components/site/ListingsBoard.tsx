@@ -300,12 +300,12 @@ function ListingRow({
 
   return (
     <div
-      className={`border-b border-slate-200 p-4 last:border-b-0 @3xl/page:p-5 ${
+      className={`border-b border-slate-200 p-4 last:border-b-0 @md/rows:p-5 ${
         picked ? "bg-[#fdf8ec]" : "bg-white"
       }`}
     >
-      <div className="@3xl/page:flex @3xl/page:gap-5">
-        <div className="relative h-[241px] overflow-hidden rounded-lg @3xl/page:h-[200px] @3xl/page:w-[266px] @3xl/page:shrink-0">
+      <div className="@md/rows:flex @md/rows:gap-5">
+        <div className="relative h-[241px] overflow-hidden rounded-lg @md/rows:h-[200px] @md/rows:w-[266px] @md/rows:shrink-0">
           {photo ? (
             /* eslint-disable-next-line @next/next/no-img-element */
             <img
@@ -324,7 +324,7 @@ function ListingRow({
             aria-checked={picked}
             aria-label={`Select ${localText(house.title)} to download`}
             onClick={onPick}
-            className={`absolute left-2.5 top-2.5 flex h-6 w-6 cursor-pointer items-center justify-center rounded-md border transition-colors @3xl/page:h-5 @3xl/page:w-5 ${
+            className={`absolute left-2.5 top-2.5 flex h-6 w-6 cursor-pointer items-center justify-center rounded-md border transition-colors @md/rows:h-5 @md/rows:w-5 ${
               picked
                 ? "border-transparent"
                 : "border-white/80 bg-white/70 backdrop-blur-sm"
@@ -336,7 +336,7 @@ function ListingRow({
 
           {fresh && (
             <span
-              className="absolute bottom-2.5 left-2.5 rounded-md px-3 py-1.5 text-[15px] font-semibold text-slate-900 @3xl/page:py-1"
+              className="absolute bottom-2.5 left-2.5 rounded-md px-3 py-1.5 text-[15px] font-semibold text-slate-900 @md/rows:py-1"
               style={{ background: AMBER }}
             >
               New
@@ -344,25 +344,25 @@ function ListingRow({
           )}
         </div>
 
-        <div className="mt-4 min-w-0 flex-1 @3xl/page:mt-0">
+        <div className="mt-4 min-w-0 flex-1 @md/rows:mt-0">
           <h3
             title={localText(house.title)}
             className="line-clamp-2 text-[22px] font-semibold leading-tight text-slate-900"
           >
             {localText(house.title)}
           </h3>
-          <p className="mt-2 text-[19px] text-slate-800 @3xl/page:text-[18px]">
+          <p className="mt-2 text-[19px] text-slate-800 @md/rows:text-[18px]">
             {formatMoney(house.price, house.currency)}
           </p>
 
           {place && (
-            <p className="mt-2.5 flex items-start gap-2 text-base text-slate-600 @3xl/page:text-[15px]">
+            <p className="mt-2.5 flex items-start gap-2 text-base text-slate-600 @md/rows:text-[15px]">
               <MapPinIcon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
               {place}
             </p>
           )}
           {house.squareFeet > 0 && (
-            <p className="mt-2 flex items-center gap-2 text-base text-slate-600 @3xl/page:text-[15px]">
+            <p className="mt-2 flex items-center gap-2 text-base text-slate-600 @md/rows:text-[15px]">
               <Ruler className="h-4 w-4 shrink-0" aria-hidden />
               {house.squareFeet.toLocaleString("en-CA")} sq. ft.
             </p>
@@ -370,10 +370,10 @@ function ListingRow({
 
           {/* The phone sets the two actions side by side; the measure stacks
               them, because there the card is only 266 wide beside its photo. */}
-          <div className="mt-5 flex items-center gap-3.5 @3xl/page:mt-4 @3xl/page:block">
+          <div className="mt-5 flex items-center gap-3.5 @md/rows:mt-4 @md/rows:block">
             <a
               href={href}
-              className="flex h-11 flex-1 items-center justify-center rounded-full text-base font-semibold text-slate-900 @3xl/page:inline-flex @3xl/page:h-[30px] @3xl/page:w-[123px] @3xl/page:flex-none"
+              className="flex h-11 flex-1 items-center justify-center rounded-full text-base font-semibold text-slate-900 @md/rows:inline-flex @md/rows:h-[30px] @md/rows:w-[123px] @md/rows:flex-none"
               style={{ background: AMBER }}
             >
               {viewLabel}
@@ -382,7 +382,7 @@ function ListingRow({
             {showPdf && (
               <a
                 href={`${href}?download=1`}
-                className="flex h-11 flex-1 items-center justify-center gap-2 rounded-full border border-slate-800 text-base font-medium text-slate-900 @3xl/page:mt-2.5 @3xl/page:inline-flex @3xl/page:h-auto @3xl/page:flex-none @3xl/page:justify-start @3xl/page:rounded-none @3xl/page:border-0 @3xl/page:text-[14px] @3xl/page:font-bold @3xl/page:uppercase @3xl/page:tracking-[0.08em]"
+                className="flex h-11 flex-1 items-center justify-center gap-2 rounded-full border border-slate-800 text-base font-medium text-slate-900 @md/rows:mt-2.5 @md/rows:inline-flex @md/rows:h-auto @md/rows:flex-none @md/rows:justify-start @md/rows:rounded-none @md/rows:border-0 @md/rows:text-[14px] @md/rows:font-bold @md/rows:uppercase @md/rows:tracking-[0.08em]"
               >
                 Download
                 <Download className="h-4 w-4" aria-hidden />
@@ -903,8 +903,15 @@ export default function ListingsBoard({
     </div>
   );
 
+  /*
+   * The listings read their own column, not the page. A row turns
+   * from a stack into a photograph beside its words once the column
+   * can hold both: 266 of picture, a gap, and enough left for an
+   * address. Below that it stays a stack, which is why asking the
+   * page was wrong — beside the map the column is a third of it.
+   */
   const results = (
-    <div>
+    <div className="@container/rows">
       <div
         className={
           beside
@@ -1032,8 +1039,8 @@ export default function ListingsBoard({
       )}
 
       {showBulkPrint && chosen.length > 0 && (
-        <div className="mt-7 flex flex-col items-center gap-5 @3xl/page:flex-row @3xl/page:justify-between">
-          <p className="text-center text-[18px] text-slate-900 @3xl/page:text-left">
+        <div className="mt-7 flex flex-col items-center gap-5 @md/rows:flex-row @md/rows:justify-between">
+          <p className="text-center text-[18px] text-slate-900 @md/rows:text-left">
             <span className="font-semibold">
               {chosen.length} {chosen.length === 1 ? "Listing" : "Listings"}
             </span>{" "}
@@ -1041,7 +1048,7 @@ export default function ListingsBoard({
           </p>
           <a
             href={`${listingPath}?download=${chosen.join(",")}`}
-            className="flex h-[52px] w-full items-center justify-center gap-3 rounded-lg text-[18px] font-semibold text-slate-900 @3xl/page:w-auto @3xl/page:px-10"
+            className="flex h-[52px] w-full items-center justify-center gap-3 rounded-lg text-[18px] font-semibold text-slate-900 @md/rows:w-auto @md/rows:px-10"
             style={amber}
           >
             <Download className="h-5 w-5" aria-hidden />

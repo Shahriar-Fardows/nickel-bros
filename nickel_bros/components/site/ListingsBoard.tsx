@@ -434,57 +434,121 @@ export default function ListingsBoard({
   const [view, setView] = React.useState<"map" | "list">("map");
 
   /*
-   * The switch lives on the map in one view and on the heading line in
-   * the other — two different places in the page, so React takes it
-   * down and puts it up again, and it appears to jump.
+   * Switching views.
    *
-   * Where it jumps from is measured rather than guessed, because the
-   * distance depends on the width of the page and on how tall the
-   * listings happen to be. The old place is noted on the way out, the
-   * new one read once the page has settled, and the switch is held at
-   * the old place for a moment and let go.
+   * The knob slides across the switch under the reader's own finger,
+   * which says which side was chosen before anything else moves. The
+   * listings then leave the way the knob went and the other view comes
+   * in behind them, so the change has a direction rather than being a
+   * cut.
+   *
+   * The switch itself does not fly between its two homes. It sits on
+   * the map in one view and on the heading line in the other, and the
+   * swap happens while both views are out of sight.
    */
+  const [going, setGoing] = React.useState<"map" | "list" | null>(null);
+
+  /** Which side the knob is on — where it is going, if it is going. */
+  const knobOn = going ?? view;
+
   const pill = React.useRef<HTMLDivElement | null>(null);
-  const cameFrom = React.useRef<DOMRect | null>(null);
   const column = React.useRef<HTMLDivElement | null>(null);
+  const mapColumn = React.useRef<HTMLDivElement | null>(null);
+  const arriving = React.useRef<"map" | "list" | null>(null);
+  /*
+   * The leaving animation holds its last frame, or the columns would
+   * flash back at full strength for the moment between it ending and
+   * the swap. Held means held, though: the columns keep the same nodes
+   * across the swap, so it has to be called off by hand once the new
+   * view is in, or the listings stay invisible.
+   */
+  const leaving = React.useRef<Animation[]>([]);
+  const timer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+  /*
+   * The knob has the thread to itself; the swap that follows does not.
+   * Tearing the map down and drawing the cards blocks painting for a
+   * few hundred milliseconds, so the knob is given its full travel
+   * before any of that starts — otherwise it slides behind a frozen
+   * screen and the reader sees it jump.
+   */
+  const LEAVE = 260;
+  const ARRIVE = 300;
+
+  const hushed = () =>
+    typeof window !== "undefined" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  React.useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    []
+  );
 
   const changeView = (which: "map" | "list") => {
-    if (which === view) return;
-    cameFrom.current = pill.current?.getBoundingClientRect() ?? null;
-    setPage(1);
-    setView(which);
+    if (which === view || going) return;
+
+    const land = () => {
+      timer.current = null;
+      setPage(1);
+      setGoing(null);
+      setView(which);
+    };
+
+    if (hushed()) {
+      land();
+      return;
+    }
+
+    /* List sits to the right of Map on the switch, so going to it sends
+       the page leftward and brings the new view in from the right. */
+    const away = which === "list" ? -24 : 24;
+    arriving.current = which;
+    setGoing(which);
+
+    leaving.current = [column.current, mapColumn.current]
+      .map((held) =>
+        held?.animate(
+          [
+            { opacity: 1, transform: "none" },
+            { opacity: 0, transform: `translateX(${away}px)` },
+          ],
+          { duration: LEAVE, easing: "ease-in", fill: "forwards" }
+        )
+      )
+      .filter((run): run is Animation => Boolean(run));
+
+    timer.current = setTimeout(land, LEAVE);
   };
 
   React.useLayoutEffect(() => {
-    const from = cameFrom.current;
-    cameFrom.current = null;
-    if (!from) return;
+    for (const run of leaving.current) run.cancel();
+    leaving.current = [];
 
-    const quiet = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (quiet.matches) return;
+    const came = arriving.current;
+    arriving.current = null;
+    if (!came || hushed()) return;
 
-    const now = pill.current?.getBoundingClientRect();
-    if (now) {
-      const dx = from.left - now.left;
-      const dy = from.top - now.top;
-      if (dx || dy) {
-        pill.current?.animate(
-          [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }],
-          { duration: 420, easing: EASE }
-        );
-      }
+    const from = came === "list" ? 24 : -24;
+
+    for (const held of [column.current, mapColumn.current]) {
+      held?.animate(
+        [
+          { opacity: 0, transform: `translateX(${from}px)` },
+          { opacity: 1, transform: "none" },
+        ],
+        { duration: ARRIVE, easing: EASE }
+      );
     }
 
-    /* The listings are the thing that actually changed shape. */
-    column.current?.animate(
-      [
-        { opacity: 0.3, transform: "translateY(8px)" },
-        { opacity: 1, transform: "none" },
-      ],
-      { duration: 360, easing: EASE }
-    );
+    /* The switch has just been rebuilt in its other home. Fading it up
+       covers the move without throwing it across the page. */
+    pill.current?.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration: LEAVE,
+      easing: "ease-out",
+    });
   }, [view]);
   const beside = showMap && view === "map";
 
@@ -753,20 +817,38 @@ export default function ListingsBoard({
   const viewSwitch = showMap && (
     <div
       ref={pill}
-      className="inline-flex h-[42px] items-center rounded-full border border-slate-300 bg-white p-1 shadow-[0_2px_10px_rgba(15,17,21,0.12)]"
+      className="relative inline-flex h-[42px] w-[180px] items-center rounded-full border border-slate-300 bg-white p-1 shadow-[0_2px_10px_rgba(15,17,21,0.12)]"
     >
+      {/*
+        The knob is one thing that moves, not a colour that jumps from
+        one label to the other.
+
+        The two sides share the width equally, so the knob is simply
+        half of it and travels its own width. That takes no measuring,
+        which matters: the switch is not on the page until the
+        section's settings say whether it carries a map at all, and
+        anything read before then reads nothing.
+      */}
+      <span
+        aria-hidden
+        className="absolute bottom-1 left-1 top-1 w-[calc(50%-4px)] rounded-full transition-transform duration-[260ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+        style={{
+          background: AMBER,
+          transform: knobOn === "list" ? "translateX(100%)" : "none",
+        }}
+      />
+
       {(["map", "list"] as const).map((which) => {
-        const on = view === which;
+        const on = knobOn === which;
         return (
           <button
             key={which}
             type="button"
-            aria-pressed={on}
+            aria-pressed={view === which}
             onClick={() => changeView(which)}
-            className={`inline-flex h-full cursor-pointer items-center gap-2 rounded-full px-4 text-[15px] font-semibold transition-colors ${
+            className={`relative inline-flex h-full flex-1 basis-0 cursor-pointer items-center justify-center gap-2 rounded-full text-[15px] font-semibold transition-colors ${
               on ? "text-slate-900" : "text-slate-500 hover:text-slate-900"
             }`}
-            style={on ? { background: AMBER } : undefined}
           >
             {which === "map" ? (
               <MapPinIcon className="h-4 w-4" aria-hidden />
@@ -1059,7 +1141,7 @@ export default function ListingsBoard({
           {results}
         </div>
         {beside && map && (
-          <div className="flex flex-col px-4 pb-10 @5xl/page:px-0 @5xl/page:pb-12">
+          <div ref={mapColumn} className="flex flex-col px-4 pb-10 @5xl/page:px-0 @5xl/page:pb-12">
             {map}
           </div>
         )}

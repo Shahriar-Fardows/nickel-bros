@@ -415,6 +415,60 @@ export default function ListingsBoard({
    * and the same homes spread across the full measure, three to a row.
    */
   const [view, setView] = React.useState<"map" | "list">("map");
+
+  /*
+   * The switch lives on the map in one view and on the heading line in
+   * the other — two different places in the page, so React takes it
+   * down and puts it up again, and it appears to jump.
+   *
+   * Where it jumps from is measured rather than guessed, because the
+   * distance depends on the width of the page and on how tall the
+   * listings happen to be. The old place is noted on the way out, the
+   * new one read once the page has settled, and the switch is held at
+   * the old place for a moment and let go.
+   */
+  const pill = React.useRef<HTMLDivElement | null>(null);
+  const cameFrom = React.useRef<DOMRect | null>(null);
+  const column = React.useRef<HTMLDivElement | null>(null);
+
+  const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+
+  const changeView = (which: "map" | "list") => {
+    if (which === view) return;
+    cameFrom.current = pill.current?.getBoundingClientRect() ?? null;
+    setPage(1);
+    setView(which);
+  };
+
+  React.useLayoutEffect(() => {
+    const from = cameFrom.current;
+    cameFrom.current = null;
+    if (!from) return;
+
+    const quiet = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (quiet.matches) return;
+
+    const now = pill.current?.getBoundingClientRect();
+    if (now) {
+      const dx = from.left - now.left;
+      const dy = from.top - now.top;
+      if (dx || dy) {
+        pill.current?.animate(
+          [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }],
+          { duration: 420, easing: EASE }
+        );
+      }
+    }
+
+    /* The listings are the thing that actually changed shape. */
+    column.current?.animate(
+      [
+        { opacity: 0.3, transform: "translateY(8px)" },
+        { opacity: 1, transform: "none" },
+      ],
+      { duration: 360, easing: EASE }
+    );
+  }, [view]);
   const beside = showMap && view === "map";
 
   /* Three beside the map, always: the map is built to match that column,
@@ -680,7 +734,10 @@ export default function ListingsBoard({
 
   /* The switch that stands on the map. */
   const viewSwitch = showMap && (
-    <div className="inline-flex h-[42px] items-center rounded-full border border-slate-300 bg-white p-1 shadow-[0_2px_10px_rgba(15,17,21,0.12)]">
+    <div
+      ref={pill}
+      className="inline-flex h-[42px] items-center rounded-full border border-slate-300 bg-white p-1 shadow-[0_2px_10px_rgba(15,17,21,0.12)]"
+    >
       {(["map", "list"] as const).map((which) => {
         const on = view === which;
         return (
@@ -688,10 +745,7 @@ export default function ListingsBoard({
             key={which}
             type="button"
             aria-pressed={on}
-            onClick={() => {
-              setPage(1);
-              setView(which);
-            }}
+            onClick={() => changeView(which)}
             className={`inline-flex h-full cursor-pointer items-center gap-2 rounded-full px-4 text-[15px] font-semibold transition-colors ${
               on ? "text-slate-900" : "text-slate-500 hover:text-slate-900"
             }`}
@@ -967,7 +1021,11 @@ export default function ListingsBoard({
   );
 
   return (
-    <section data-nb="listings" className="bg-white">
+    /* The switch travels across the section on its way between the
+       map and the heading line, and on a narrow page part of that
+       journey lies outside it. Clipped sideways only, so the More
+       Filters panel can still hang below the bar. */
+    <section data-nb="listings" className="overflow-x-clip bg-white">
       {bar}
 
       <div className="nb-measure px-4 pb-6 pt-6 @5xl/page:px-10">{heading}</div>
@@ -979,7 +1037,7 @@ export default function ListingsBoard({
             : ""
         }`}
       >
-        <div className="px-4 pb-10 @5xl/page:px-0 @5xl/page:pb-12">
+        <div ref={column} className="px-4 pb-10 @5xl/page:px-0 @5xl/page:pb-12">
           {results}
         </div>
         {beside && map && (

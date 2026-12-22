@@ -62,6 +62,55 @@ const TYPE_ICON: Record<PageType, React.ComponentType<{ className?: string }>> =
     global: Globe,
   };
 
+/**
+ * The picture a page shows of itself.
+ *
+ * Nothing sets a thumbnail on a page, so the column was a row of empty
+ * grey boxes. A page already holds its pictures, though — the hero it
+ * opens with, the photograph in its first panel — so the list borrows
+ * the first one rather than asking anybody to upload a second copy of
+ * it.
+ *
+ * Sections are read in the order they are drawn, and each section's own
+ * fields before anything nested inside it: a page that opens on a
+ * photograph is shown by that photograph rather than by the fourth logo
+ * in a row of partners further down.
+ */
+function pagePicture(page: SitePage): { url: string; thumbnailUrl?: string } | null {
+  const set = page.thumbnail ?? page.heroImage;
+  if (set?.url) return set;
+
+  const sections = page.sections ?? [];
+
+  const pick = (value: unknown, deep: boolean): { url: string; thumbnailUrl?: string } | null => {
+    if (!value || typeof value !== "object") return null;
+    const record = value as Record<string, unknown>;
+    if (typeof record.url === "string" && record.url) {
+      return record as { url: string; thumbnailUrl?: string };
+    }
+    if (!deep) return null;
+    for (const nested of Object.values(record)) {
+      const found = Array.isArray(nested)
+        ? nested.reduce<ReturnType<typeof pick>>((hit, item) => hit ?? pick(item, true), null)
+        : pick(nested, true);
+      if (found) return found;
+    }
+    return null;
+  };
+
+  for (const deep of [false, true]) {
+    for (const section of sections) {
+      const data = (section?.data ?? {}) as Record<string, unknown>;
+      for (const value of Object.values(data)) {
+        const found = pick(value, deep);
+        if (found) return found;
+      }
+    }
+  }
+
+  return null;
+}
+
 /*
  * `useSearchParams` needs a Suspense boundary above it, so the screen is
  * wrapped rather than reading the query string off `window` by hand.
@@ -446,7 +495,7 @@ function PagesScreen() {
                   <RecordRow
                     key={page._id}
                     href={`/dashboard/website-pages/${page._id}`}
-                    thumbnail={page.thumbnail ?? page.heroImage}
+                    thumbnail={pagePicture(page) ?? undefined}
                     title={localText(page.title)}
                     value={`${page.sections?.length ?? 0} sections`}
                     meta={[
@@ -641,7 +690,7 @@ function PageIdentity({
   /** Just published from the editor: worth a mark until the next load. */
   isNew?: boolean;
 }) {
-  const image = page.thumbnail ?? page.heroImage;
+  const image = pagePicture(page);
 
   return (
     <Link

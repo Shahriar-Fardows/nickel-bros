@@ -842,6 +842,20 @@ export default function ListingsBoard({
   const map = showMap && (
     <div className="relative @5xl/page:sticky @5xl/page:top-[calc(var(--nb-head-h)+24px)] @5xl/page:h-[calc(100svh-var(--nb-head-h)-48px)] @5xl/page:min-h-[600px]">
       <div className="nb-site-map h-[404px] overflow-hidden rounded-lg @5xl/page:h-full">
+        {pins.length === 0 ? (
+          /* Not every listing has been put on the map yet, and a map of
+             the whole world with nothing on it reads as broken rather
+             than as empty. It says which it is instead. */
+          <div className="flex h-full flex-col items-center justify-center gap-2 bg-[#f2efe9] px-8 text-center">
+            <p className="text-[17px] font-medium text-[#171813]">
+              No homes on the map yet
+            </p>
+            <p className="max-w-[34ch] text-sm text-[#4c4940]">
+              These homes are listed by region. Once an address is on a
+              listing it appears here.
+            </p>
+          </div>
+        ) : (
         <HouseMap
           pins={pins}
           selectedId={selectedPin}
@@ -851,8 +865,9 @@ export default function ListingsBoard({
           onMove={() => undefined}
           hrefFor={(house) => `${listingPath}/${house.slug}`}
         />
+        )}
       </div>
-      {legend}
+      {pins.length > 0 && legend}
     </div>
   );
 

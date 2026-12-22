@@ -1175,7 +1175,15 @@ export default function PageEditor() {
             refreshKey={device}
           >
           <div
-            className={`nb-editor @container/page mx-auto bg-[#0f1115] shadow-sm transition-[max-width] duration-200 ${
+            /*
+             * Isolated, so the page being edited cannot reach past the
+             * canvas. A website stacks its own parts — a header that
+             * sticks, a panel that hangs under a filter, a map that
+             * numbers its layers to 800 — and those numbers were
+             * landing in the editor's own, where they drew over the
+             * menus around the canvas.
+             */
+            className={`nb-editor @container/page isolate mx-auto bg-[#0f1115] shadow-sm transition-[max-width] duration-200 ${
               device === "mobile" ? "max-w-[390px]" : "max-w-none"
             }`}
           >

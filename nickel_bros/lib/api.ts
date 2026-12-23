@@ -203,3 +203,30 @@ export function fileUrl(path?: string | null): string {
   if (path.startsWith("/seed/")) return path;
   return `${API_ORIGIN}${path.startsWith("/") ? path : `/${path}`}`;
 }
+
+/**
+ * Tells the website a stored page has changed.
+ *
+ * The site keeps what it reads, so without this a published change
+ * would wait for the window to run out before anyone saw it. Best
+ * effort by design: if this does not get through, the site catches up
+ * on its own, and an admin who has just published should not be shown
+ * an error about a cache.
+ */
+export async function announceChange(paths: string[]): Promise<void> {
+  const token = getAccessToken();
+  if (!token) return;
+
+  try {
+    await fetch("/api/revalidate", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ paths }),
+    });
+  } catch {
+    /* The window is the fallback. */
+  }
+}

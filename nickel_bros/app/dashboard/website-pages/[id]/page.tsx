@@ -33,7 +33,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-import { api, ApiError } from "@/lib/api";
+import { announceChange, api, ApiError } from "@/lib/api";
 import { useEditorState } from "@/lib/useEditorState";
 import {
   PageSectionData,
@@ -353,6 +353,17 @@ export default function PageEditor() {
       setDraft({});
       editor.markSaved();
       setConfirmPublish(false);
+
+      /*
+       * The site keeps what it reads, so it has to be told. A changed
+       * header or footer frames every address, which is why those are
+       * named rather than the page: the handler reads that as "clear
+       * the lot", because it is.
+       */
+      await announceChange([
+        saved.path,
+        ...dirtyGlobals.map((id) => `/_globals/${id}`),
+      ]);
 
       /* The first time a page goes live, the news is not "saved" but "it is
          on the website now" — so the admin is put back on the list, where

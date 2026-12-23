@@ -13,7 +13,26 @@ import { fetchPages, loadGlobals, normalise, surfaceOf } from "@/lib/siteLoad";
  * its preview is literally the component this renders.
  */
 
+/*
+ * Drawn for each visitor, but read from the database only once.
+ *
+ * Those are two different things, and only the second one was slow.
+ * Four reads stand behind every page — the page itself, a header for
+ * each side of the business, and the footer — and they were being made
+ * again for every visitor, against an API that sleeps and takes most
+ * of a minute to wake. Drawing the page from what has already been
+ * read costs a few milliseconds; asking across the network costs
+ * whatever the network costs that day.
+ *
+ * The drawing cannot be kept as well as the reading: the proxy marks
+ * every address on this site with the path it was asked for, so that a
+ * page which turns out not to exist still knows which half of the
+ * business the visitor thought they were in, and a page whose request
+ * is read that way is a page that has to be drawn fresh. Keeping the
+ * reading is where the minute was.
+ */
 export const dynamic = "force-dynamic";
+export const fetchCache = "default-cache";
 
 const pathFrom = (slug?: string[]) =>
   slug?.length ? `/${slug.join("/")}` : "/";

@@ -22,6 +22,20 @@ export function openingLength(sections: PageSectionData[]): number {
   const visible = sections.filter((section) => !section.hidden);
   if (!visible.length || !HEROES.has(visible[0].type)) return 0;
   /* A banner is a page's own opening, not a screen to fill. */
-  if (visible[0].data?.size === "banner") return 0;
+  if (isBanner(visible[0])) return 0;
   return visible.length > 1 && COMPANIONS.has(visible[1].type) ? 2 : 1;
+}
+
+const isBanner = (section: PageSectionData) => section.data?.size === "banner";
+
+/**
+ * Whether the page opens on a photograph the header is written over.
+ *
+ * A banner hero does not fill the screen, so it is not an opening screen,
+ * but the drawing still lays the navigation on its photograph rather than
+ * standing it on a bar above.
+ */
+export function headerOverHero(sections: PageSectionData[]): boolean {
+  const first = sections.find((section) => !section.hidden);
+  return Boolean(first && HEROES.has(first.type));
 }

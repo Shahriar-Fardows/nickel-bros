@@ -3,7 +3,7 @@ import React from "react";
 import SectionRenderer from "@/components/site/SectionRenderer";
 import SiteMotion from "@/components/site/SiteMotion";
 import { PageSectionData } from "@/lib/sections";
-import { openingLength } from "@/lib/opening";
+import { headerOverHero, openingLength } from "@/lib/opening";
 
 /**
  * The shell every public page is drawn in.
@@ -63,7 +63,13 @@ export default function SitePage({
          * element only travels as far as its parent does.
          */}
         {header && (
-          <div className={opening ? "nb-header-over" : "nb-header-stick"}>
+          <div
+            className={
+              opening || headerOverHero(shown)
+                ? "nb-header-over"
+                : "nb-header-stick"
+            }
+          >
             <SectionRenderer section={header} activeItem={null} />
           </div>
         )}

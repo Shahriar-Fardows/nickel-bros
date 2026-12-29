@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { ArrowRight, Check, ChevronDown, Download } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, Download, Menu, X } from "lucide-react";
 import { api, fileUrl } from "@/lib/api";
 import HomeCard, { HOME_GRID } from "@/components/site/HomeCard";
 import { FileRef, House, Project, formatMoney } from "@/lib/types";
@@ -1339,30 +1339,70 @@ function ResidentialHeader({ data, activeItem = null }: SectionProps) {
   const logo = ref(data.logo);
   const menu = rows(data.menu);
   const topLinks = rows(data.topLinks);
+  /* Below the measure the two rows fold into one panel behind a button,
+     as the Industrial header does: a bar of 64 instead of 300. */
+  const [open, setOpen] = React.useState(false);
 
-  const text = "text-base capitalize text-white";
+  const text = "text-base font-normal capitalize text-white";
+  const chevron = <ChevronDown className="h-[18px] w-[18px]" aria-hidden />;
+
+  /* A row of either nav: a link, or a link with its pages under it. */
+  const navRow = (item: Record<string, unknown>, className: string) =>
+    rows(item.links).length > 0 ? (
+      <NavRow item={item} className={className} chevron={chevron} />
+    ) : (
+      <SiteLink href={str(item.href)} className={className}>
+        {str(item.label) || "Menu item"}
+        {str(item.kind) === "dropdown" && chevron}
+      </SiteLink>
+    );
 
   return (
     <header className="nb-res-header relative z-20 bg-[#0f1115]">
       <div className="nb-measure px-6 @2xl/page:px-10">
         <div className="relative">
+          <div className="flex items-center justify-between py-3 @5xl/page:contents">
+          <SiteLink
+            href="/residential"
+            className="contents"
+            aria-label="Nickel Bros home"
+          >
           {logo?.url ? (
             /* eslint-disable-next-line @next/next/no-img-element */
             <img
               src={fileUrl(logo.url)}
               alt="Nickel Bros"
-              className="z-10 mb-3 h-16 w-auto @5xl/page:absolute @5xl/page:left-0 @5xl/page:top-0 @5xl/page:mb-0 @5xl/page:h-auto @5xl/page:w-[239px]"
+              className="z-10 h-10 w-auto @5xl/page:absolute @5xl/page:left-0 @5xl/page:top-0 @5xl/page:mb-0 @5xl/page:h-auto @5xl/page:w-[239px]"
             />
           ) : (
-            <span className="mb-3 flex h-12 w-24 items-center bg-white px-3 text-[13px] font-extrabold leading-[1.1] text-slate-900 @5xl/page:absolute @5xl/page:left-0 @5xl/page:top-0 @5xl/page:h-[120px] @5xl/page:w-[239px]">
+            <span className="flex h-10 w-20 items-center bg-white px-3 text-[13px] font-extrabold leading-[1.1] text-slate-900 @5xl/page:absolute @5xl/page:left-0 @5xl/page:top-0 @5xl/page:h-[120px] @5xl/page:w-[239px]">
               NICKEL BROS
             </span>
           )}
+          </SiteLink>
 
-          <div className="flex flex-col gap-2 @5xl/page:pl-[112px]">
-            <div className="flex flex-wrap items-center justify-between gap-x-10 gap-y-3 border-b border-white/10 py-3 @5xl/page:h-[71px] @5xl/page:flex-nowrap @5xl/page:justify-start @5xl/page:gap-[63px] @5xl/page:py-0">
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-label={open ? "Close menu" : "Open menu"}
+            onClick={(e) => {
+              e.stopPropagation();
+              setOpen((was) => !was);
+            }}
+            className="inline-flex h-10 w-10 cursor-pointer items-center justify-center text-white @5xl/page:hidden"
+          >
+            {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+          </button>
+          </div>
+
+          <div
+            className={`${
+              open ? "flex" : "hidden"
+            } max-h-[calc(100svh-64px)] flex-col gap-2 overflow-y-auto pb-4 @5xl/page:flex @5xl/page:max-h-none @5xl/page:overflow-visible @5xl/page:pb-0 @5xl/page:pl-[112px]`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-x-10 gap-y-3 border-b border-white/10 py-3 @5xl/page:h-[71px] @5xl/page:flex-nowrap @5xl/page:justify-start @5xl/page:gap-[63px] @5xl/page:py-0 @5xl/page:pl-[171px]">
               {str(data.tagline) && (
-                <span className="t-tag font-bold text-white @5xl/page:flex @5xl/page:w-[528px] @5xl/page:shrink-0 @5xl/page:justify-end">
+                <span className="t-tag font-bold text-white @5xl/page:shrink-0">
                   {str(data.tagline)}
                 </span>
               )}
@@ -1370,26 +1410,26 @@ function ResidentialHeader({ data, activeItem = null }: SectionProps) {
               <div className="flex flex-wrap items-center gap-x-10 gap-y-3 @5xl/page:ml-auto">
                 <nav className="flex items-center gap-6">
                   {topLinks.map((item, index) => (
-                    <span
-                      key={index}
-                      className={`inline-flex items-center font-medium ${text}`}
-                    >
-                      {str(item.label) || "Link"}
-                      {str(item.kind) === "dropdown" && (
-                        <ChevronDown className="h-[18px] w-[18px]" aria-hidden />
-                      )}
-                    </span>
+                    <React.Fragment key={index}>
+                      {navRow(item, `inline-flex items-center ${text}`)}
+                    </React.Fragment>
                   ))}
                 </nav>
 
                 {(str(data.switchIndustrial) || str(data.switchResidential)) && (
                   <span className="inline-flex shrink-0 overflow-hidden rounded-full border border-black/40">
-                    <span className="flex h-[46px] items-center bg-[#ffaf00] px-5 text-base font-medium capitalize text-[#171813]">
+                    <SiteLink
+                      href={str(data.switchIndustrialHref)}
+                      className="flex h-[46px] items-center bg-[#ffaf00] px-5 text-base font-medium capitalize text-[#171813]"
+                    >
                       {str(data.switchIndustrial) || "Industrial"}
-                    </span>
-                    <span className="flex h-[46px] items-center bg-white px-5 text-base font-medium capitalize text-[#121212]">
+                    </SiteLink>
+                    <SiteLink
+                      href={str(data.switchResidentialHref)}
+                      className="flex h-[46px] items-center bg-white px-5 text-base font-medium capitalize text-[#121212]"
+                    >
                       {str(data.switchResidential) || "Residential"}
-                    </span>
+                    </SiteLink>
                   </span>
                 )}
               </div>
@@ -1398,25 +1438,25 @@ function ResidentialHeader({ data, activeItem = null }: SectionProps) {
             <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-white/10 pb-3 @5xl/page:h-[71px] @5xl/page:flex-nowrap @5xl/page:pb-0 @5xl/page:pl-[171px]">
               <nav className="flex flex-wrap items-center gap-x-6 gap-y-1">
                 {menu.map((item, index) => (
-                  <span
-                    key={index}
-                    className={`inline-flex items-center gap-[10px] ${text} ${itemOutline(
-                      index,
-                      activeItem,
-                    )}`}
-                  >
-                    {str(item.label) || "Menu item"}
-                    {str(item.kind) !== "link" && (
-                      <ChevronDown className="h-[18px] w-[18px]" aria-hidden />
+                  <React.Fragment key={index}>
+                    {navRow(
+                      item,
+                      `inline-flex items-center gap-[10px] ${text} ${itemOutline(
+                        index,
+                        activeItem,
+                      )}`,
                     )}
-                  </span>
+                  </React.Fragment>
                 ))}
               </nav>
 
-              <span className="inline-flex h-14 shrink-0 items-center gap-4 rounded-full bg-[#ffaf00] px-8 text-base font-medium capitalize text-[#121212]">
+              <SiteLink
+                href={hrefOf(link(data.ctaAction))}
+                className="inline-flex h-14 shrink-0 items-center gap-4 rounded-full bg-[#ffaf00] px-8 text-base font-medium capitalize text-[#121212]"
+              >
                 {str(data.ctaLabel)}
                 <span aria-hidden>→</span>
-              </span>
+              </SiteLink>
             </div>
           </div>
         </div>

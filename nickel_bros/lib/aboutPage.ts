@@ -82,7 +82,6 @@ export const ABOUT_SLOTS: TemplateSlot[] = [
     data: {
       heading: "",
       buttonLabel: "",
-      yearSize: "medium",
       background: "ink",
       milestones: [
         {

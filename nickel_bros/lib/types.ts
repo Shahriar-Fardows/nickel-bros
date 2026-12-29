@@ -470,13 +470,22 @@ export function formatEdited(value?: string): string {
 }
 
 /** `$120,000` from a number + currency code. */
-export function formatMoney(amount?: number, currency = "CAD"): string {
+export function formatMoney(
+  amount?: number,
+  currency = "CAD",
+  withCode = false
+): string {
   if (amount === undefined || amount === null) return "—";
-  return new Intl.NumberFormat("en-CA", {
+  const money = new Intl.NumberFormat("en-CA", {
     style: "currency",
     currency,
     maximumFractionDigits: 0,
   })
     .format(amount)
-    .replace(/^CA/, "");
+    /* en-CA writes CA$ and US$. The drawing writes a plain dollar
+       sign and names the currency after the number, so two homes
+       priced in two currencies read as two prices rather than as
+       one price and one typo. */
+    .replace(/^[A-Z]{2}\$/, "$");
+  return withCode ? money + " " + currency : money;
 }

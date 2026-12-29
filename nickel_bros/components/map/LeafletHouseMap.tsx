@@ -51,6 +51,7 @@ export default function LeafletHouseMap({
   onPlace,
   onMove,
   focus,
+  hrefFor,
 }: HouseMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -59,9 +60,9 @@ export default function LeafletHouseMap({
   const fittedRef = useRef(false);
 
   // Leaflet handlers are bound once; read the latest props through a ref.
-  const live = useRef({ placing, onSelect, onPlace, onMove });
+  const live = useRef({ placing, onSelect, onPlace, onMove, hrefFor });
   useEffect(() => {
-    live.current = { placing, onSelect, onPlace, onMove };
+    live.current = { placing, onSelect, onPlace, onMove, hrefFor };
   });
 
   /* ---------------------------- mount once ---------------------------- */
@@ -101,7 +102,7 @@ export default function LeafletHouseMap({
       clusterEvent.originalEvent?.preventDefault();
       const children: L.Marker[] = clusterEvent.layer.getAllChildMarkers();
       const group = children.map(pinOf).filter((pin): pin is MapPin => Boolean(pin));
-      L.popup(POPUP).setLatLng(clusterEvent.layer.getLatLng()).setContent(popupHtml(group)).openOn(map);
+      L.popup(POPUP).setLatLng(clusterEvent.layer.getLatLng()).setContent(popupHtml(group, live.current.hrefFor)).openOn(map);
     });
 
     cluster.addTo(map);
@@ -125,6 +126,12 @@ export default function LeafletHouseMap({
       mapRef.current = null;
       clusterRef.current = null;
       selectedLayerRef.current = null;
+      /* The framing belongs to the map, not to this component. React
+         builds the map twice in development — frames the first one,
+         throws it away, and the second then believed it had already
+         been framed, so it sat at its starting zoom showing a
+         continent while the pins huddled in one corner. */
+      fittedRef.current = false;
     };
   }, []);
 
@@ -150,7 +157,7 @@ export default function LeafletHouseMap({
         pin,
       } as L.MarkerOptions & { pin: MapPin });
 
-      marker.bindPopup(popupHtml([pin]), POPUP);
+      marker.bindPopup(popupHtml([pin], live.current.hrefFor), POPUP);
       marker.on("click", () => live.current.onSelect(pin.id));
       marker.on("dragend", () => {
         const point = marker.getLatLng();
@@ -164,12 +171,38 @@ export default function LeafletHouseMap({
 
     // Frame the pins the first time we have any; after that the camera is
     // the admin's and must not jump on every save.
+    //
+    // Two things stop that from happening on its own. Leaflet frames
+    // against the box it last measured, and on a narrow screen this
+    // panel is still flat when the pins arrive — so it is only counted
+    // as framed once the box is really there. And an animated frame
+    // asks for a transition that never finishes this early in the
+    // page's life, which left the map sitting at its starting zoom
+    // showing a continent with every pin in one huddle; the first view
+    // is not a journey anyway, so it simply opens there.
     if (!fittedRef.current && pins.length) {
-      fittedRef.current = true;
-      map.fitBounds(L.latLngBounds(pins.map((pin) => [pin.lat, pin.lng])), {
-        padding: [48, 48],
-        maxZoom: 10,
-      });
+      const bounds = L.latLngBounds(pins.map((pin) => [pin.lat, pin.lng]));
+
+      const frame = () => {
+        const box = containerRef.current;
+        if (!box?.clientWidth || !box.clientHeight) return false;
+        fittedRef.current = true;
+        map.invalidateSize();
+        map.fitBounds(bounds, {
+          padding: [48, 48],
+          maxZoom: 10,
+          animate: false,
+        });
+        return true;
+      };
+
+      if (!frame() && containerRef.current) {
+        const watch = new ResizeObserver(() => {
+          if (frame()) watch.disconnect();
+        });
+        watch.observe(containerRef.current);
+        return () => watch.disconnect();
+      }
     }
   }, [pins, selectedId]);
 

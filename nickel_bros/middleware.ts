@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 
-import { isAdminHost, isAdminPath, siblingHost } from "@/lib/hosts";
+import {
+  PATH_HEADER,
+  isAdminHost,
+  isAdminPath,
+  isFileRequest,
+  siblingHost,
+} from "@/lib/hosts";
 
 /**
  * Sends each request to the product that owns its host.
@@ -9,7 +15,7 @@ import { isAdminHost, isAdminPath, siblingHost } from "@/lib/hosts";
  * deployment answers both, so something has to decide which of the two a
  * given URL belongs to, and this is it:
  *
- *   admin host, admin path  → through
+ *   admin host, admin path or file → through
  *   admin host, anything else → the dashboard (so / lands on the editor,
  *                               not on the company's home page)
  *   site host,  admin path  → moved to the admin host, path intact
@@ -25,7 +31,7 @@ export function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
 
   if (isAdminHost(host)) {
-    if (isAdminPath(pathname)) {
+    if (isAdminPath(pathname) || isFileRequest(pathname)) {
       const through = NextResponse.next();
       /* A header rather than a robots.txt, because one build serves both
          hosts and a generated robots.txt cannot tell them apart. */
@@ -48,7 +54,15 @@ export function middleware(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  return NextResponse.next();
+  /*
+   * The path, carried on the request so the page that answers can read
+   * it. A page gets its own path from its parameters, but the not-found
+   * page gets no parameters at all, and it has to know which side of
+   * the business the address it is standing in for belongs to.
+   */
+  const headers = new Headers(request.headers);
+  headers.set(PATH_HEADER, pathname);
+  return NextResponse.next({ request: { headers } });
 }
 
 export const config = {

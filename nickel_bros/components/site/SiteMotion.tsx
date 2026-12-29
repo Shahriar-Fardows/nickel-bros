@@ -3,7 +3,6 @@
 import React from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import Lenis from "lenis";
 
 import { MotionScope } from "./SiteContext";
 
@@ -29,15 +28,12 @@ import {
 export default function SiteMotion({
   children,
   scroller = null,
-  smooth = true,
   enabled = true,
   refreshKey,
 }: {
   children: React.ReactNode;
   /** The element that scrolls, when it is not the window. */
   scroller?: HTMLElement | null;
-  /** Smooth scrolling. Only the window gets it; a panel does not need it. */
-  smooth?: boolean;
   /** Off leaves every section exactly as drawn. */
   enabled?: boolean;
   /** Changes when the content does, so the triggers remeasure. */
@@ -57,44 +53,19 @@ export default function SiteMotion({
 
     /* A panel that scrolls inside the editor is not the window, and
        ScrollTrigger has to be told which one to watch. */
-    const useSmooth = smooth && !scroller;
     const withScroller = <T extends object>(trigger: T) =>
       scroller ? { ...trigger, scroller } : trigger;
 
     /*
-     * Smooth scrolling.
+     * The page scrolls the way the browser scrolls it.
      *
-     * A wheel tick normally jumps the page a fixed number of pixels, and
-     * everything tied to scroll position jumps with it. Lenis turns that
-     * jump into a short glide, which is the difference between a timeline
-     * that slides past and one that stutters past.
-     *
-     * It must share GSAP's clock. Two independent loops reading and
-     * writing scroll position in the same frame is exactly the tug of war
-     * this file avoids elsewhere, so Lenis's own RAF is off, GSAP's ticker
-     * drives it, and lag smoothing is off because it would let GSAP
-     * silently skip the frames Lenis is interpolating across.
+     * A smooth-scroll library used to sit here, turning each wheel tick
+     * into a short glide. It reads well in a demo and badly under the
+     * hand: every scroll arrives a beat after it was asked for, and on a
+     * trackpad, which is already smooth, the two curves fight. What it
+     * buys is a steadier scrubbed parallax, which is not worth paying
+     * for the whole page's responsiveness.
      */
-    const lenis = useSmooth
-      ? new Lenis({
-          duration: 1.05,
-          /* Steep at first, flat at the end: it answers immediately and then
-         settles, rather than drifting on after the hand has stopped. */
-          easing: (t: number) => 1 - Math.pow(1 - t, 3),
-          wheelMultiplier: 1,
-          /* A phone's own scrolling is already smooth and already physical;
-         replacing it with ours only makes it feel laggy. */
-          syncTouch: false,
-        })
-      : null;
-
-    const drive = (time: number) => lenis?.raf(time * 1000);
-
-    if (lenis) {
-      lenis.on("scroll", ScrollTrigger.update);
-      gsap.ticker.add(drive);
-      gsap.ticker.lagSmoothing(0);
-    }
 
 
     const ctx = gsap.context(() => {
@@ -205,13 +176,8 @@ export default function SiteMotion({
       window.clearTimeout(settle);
       resized.disconnect();
       ctx.revert();
-      if (lenis) {
-        gsap.ticker.remove(drive);
-        gsap.ticker.lagSmoothing(500, 33); // GSAP's own default, restored
-        lenis.destroy();
-      }
     };
-  }, [enabled, scroller, smooth, refreshKey]);
+  }, [enabled, scroller, refreshKey]);
 
   /* The class is the site saying "motion lives here". CSS-only motion —
      the drifting logo row — hangs off it, so the editor, which draws the

@@ -1,6 +1,8 @@
+import React from "react";
+
 import SectionRenderer from "@/components/site/SectionRenderer";
 import SiteMotion from "@/components/site/SiteMotion";
-import { isResidentialHeader, PageSectionData } from "@/lib/sections";
+import { PageSectionData } from "@/lib/sections";
 import { openingLength } from "@/lib/opening";
 
 /**
@@ -15,10 +17,16 @@ export default function SitePage({
   sections,
   header,
   footer,
+  children,
 }: {
   sections: PageSectionData[];
   header?: PageSectionData | null;
   footer?: PageSectionData | null;
+  /* For the one page that is not built out of stored sections: the
+     address the site does not hold. It is framed like every other page
+     so that a visitor who mistyped a letter is still standing in the
+     website, with the way out where they expect it. */
+  children?: React.ReactNode;
 }) {
   /* The eye icon in the editor was only ever hiding things from the
      editor: nothing took it off the page itself. */
@@ -40,23 +48,27 @@ export default function SitePage({
   return (
     <div className="@container/page min-h-screen bg-[#0f1115]">
       <SiteMotion>
-        <div
-          className={
-            opening ? "nb-screen relative flex flex-col" : undefined
-          }
-        >
-          {/* The Residential header is drawn on the hero, not above it. With
-              nothing to lay it over it keeps its own dark ground and its
-              place in the flow. */}
-          {header &&
-            (opening && isResidentialHeader(header.data) ? (
-              <div className="absolute inset-x-0 top-0 z-20 [&>header]:bg-transparent">
-                <SectionRenderer section={header} activeItem={null} />
-              </div>
-            ) : (
-              <SectionRenderer section={header} activeItem={null} />
-            ))}
+        {/*
+         * The header stays at the top of the window for the whole page,
+         * and on a page that opens with a hero it is laid over the
+         * photograph rather than standing on a bar of its own — which is
+         * how the drawing has it: the first thing on the screen is the
+         * picture, edge to edge, with the navigation written on it.
+         *
+         * Both of those are classes rather than utilities, and the
+         * placing is here rather than in the header itself, because the
+         * header is also drawn on its own in the editor: pinning it
+         * there would leave it floating over whatever is being edited.
+         * It also has to sit outside the opening screen, since a sticky
+         * element only travels as far as its parent does.
+         */}
+        {header && (
+          <div className={opening ? "nb-header-over" : "nb-header-stick"}>
+            <SectionRenderer section={header} activeItem={null} />
+          </div>
+        )}
 
+        <div className={opening ? "nb-screen flex flex-col" : undefined}>
           {shown.slice(0, opening).map((section, index) => (
             <SectionRenderer
               key={section.key}
@@ -77,6 +89,7 @@ export default function SitePage({
               activeItem={null}
             />
           ))}
+          {children}
         </main>
 
         {footer && <SectionRenderer section={footer} activeItem={null} />}

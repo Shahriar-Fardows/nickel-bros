@@ -1,5 +1,6 @@
 import { PageSectionData, sampleSection } from "./sections";
 import { RESIDENTIAL_HOME } from "./residentialHome";
+import { ABOUT_SLOTS } from "./aboutPage";
 import { PageType } from "./types";
 
 /**
@@ -30,6 +31,12 @@ export interface TemplateSlot {
    * ("Trusted By"), which is what the admin is looking for in the tree.
    */
   name: string;
+  /**
+   * This slot's own content, laid over the sample. It wins over the
+   * template's per-type `content`, so a page that uses one section type
+   * several times — headings, split panels — can say what each one holds.
+   */
+  data?: Record<string, unknown>;
 }
 
 export interface PageTemplateDef {
@@ -54,6 +61,16 @@ export interface PageTemplateDef {
 }
 
 export const PAGE_TEMPLATES: PageTemplateDef[] = [
+  {
+    id: "about",
+    label: "About us",
+    description:
+      "Who the company is: its story, timeline, two divisions, impact and values.",
+    pageType: "content",
+    surfaces: ["main"],
+    stored: "landing",
+    slots: ABOUT_SLOTS,
+  },
   {
     id: "residential_home",
     label: "Residential home",
@@ -176,7 +193,7 @@ export function templateSections(
         : raw;
     const section = sampleSection(slot.type, index);
     section.name = slot.name;
-    const stock = template.content?.[slot.type];
+    const stock = slot.data ?? template.content?.[slot.type];
     if (stock) section.data = { ...section.data, ...structuredClone(stock) };
     /* A page that arrives finished is not a sample to be filled in. */
     section.sample = !stock;

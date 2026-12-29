@@ -386,6 +386,30 @@ const SPLIT_CTA: SectionDef = {
     },
     { name: "image", label: "Image", kind: "image", group: "Image" },
     IMAGE_POSITION,
+    {
+      name: "tone",
+      label: "Panel colour",
+      kind: "select",
+      group: "Style",
+      display: "segmented",
+      options: [
+        { value: "amber", label: "Yellow", swatch: "#ffaf00" },
+        { value: "bone", label: "Cream", swatch: "#f4f1e9" },
+      ],
+      help: "Cream sets the button in yellow and the text larger, as on a division panel.",
+    },
+    {
+      name: "arrangement",
+      label: "Arrangement",
+      kind: "select",
+      group: "Style",
+      display: "segmented",
+      options: [
+        { value: "stacked", label: "Together" },
+        { value: "spread", label: "Heading top, text low" },
+      ],
+      help: "Spread puts the heading at the top of the panel and the text and button at the foot.",
+    },
   ],
 };
 
@@ -408,6 +432,17 @@ const TEXT_IMAGE: SectionDef = {
     { name: "body", label: "Body", kind: "richtext", group: "Content" },
     { name: "image", label: "Image", kind: "image", group: "Image" },
     IMAGE_POSITION,
+    {
+      name: "tone",
+      label: "Panel colour",
+      kind: "select",
+      group: "Style",
+      display: "segmented",
+      options: [
+        { value: "ink", label: "Dark", swatch: "#0f1115" },
+        { value: "sage", label: "Sage", swatch: "#d9ddd2" },
+      ],
+    },
   ],
 };
 
@@ -593,6 +628,18 @@ const LOGO_STRIP: SectionDef = {
       help: "Beside the logos, or centred above them.",
     },
     {
+      name: "labelSize",
+      label: "Label size",
+      kind: "select",
+      group: "Style",
+      display: "segmented",
+      options: [
+        { value: "small", label: "Small" },
+        { value: "large", label: "Large" },
+      ],
+      help: "Large is the Residential drawing: a wider label with a rule after it, and more room between the logos.",
+    },
+    {
       name: "logoHeight",
       label: "Logo height",
       kind: "slider",
@@ -615,18 +662,6 @@ const LOGO_STRIP: SectionDef = {
       kind: "toggle",
       group: "Style",
       help: "The row drifts sideways and loops. It pauses when someone points at it, and holds still for anyone who has asked for less motion.",
-    },
-    {
-      name: "labelSize",
-      label: "Label size",
-      kind: "select",
-      group: "Style",
-      display: "segmented",
-      options: [
-        { value: "small", label: "Small" },
-        { value: "large", label: "Large" },
-      ],
-      help: "Large is the Residential drawing: a wider label with a rule after it, and more room between the logos.",
     },
     {
       name: "background",
@@ -1137,6 +1172,18 @@ const STATS_BAND: SectionDef = {
         { name: "label", label: "Label", kind: "text", maxLength: 60 },
       ],
     },
+    {
+      name: "layout",
+      label: "Layout",
+      kind: "select",
+      group: "Style",
+      display: "segmented",
+      options: [
+        { value: "band", label: "Dark band" },
+        { value: "cells", label: "Light cells" },
+      ],
+      help: "Cells are a row of bordered boxes on white, the number over its label.",
+    },
   ],
 };
 
@@ -1227,6 +1274,17 @@ const CTA_BANNER: SectionDef = {
       label: "Link to",
       kind: "page",
       group: "Second button",
+    },
+    {
+      name: "secondButtonTone",
+      label: "Second button style",
+      kind: "select",
+      group: "Second button",
+      display: "segmented",
+      options: [
+        { value: "outline", label: "Outline" },
+        { value: "white", label: "White" },
+      ],
     },
     {
       name: "background",
@@ -1363,11 +1421,59 @@ const MAP_COVERAGE: SectionDef = {
       group: "Button",
     },
     { name: "buttonLink", label: "Link to", kind: "page", group: "Button" },
+    {
+      name: "layout",
+      label: "Layout",
+      kind: "select",
+      group: "Style",
+      display: "segmented",
+      options: [
+        { value: "split", label: "Notes beside map" },
+        { value: "framed", label: "Framed map and panel" },
+      ],
+      help: "Framed draws the map with place counts on it, and a yellow panel beside it.",
+    },
+    {
+      name: "mapCaption",
+      label: "Caption on the map",
+      kind: "text",
+      group: "Framed layout",
+      maxLength: 60,
+    },
+    {
+      name: "clusters",
+      label: "Place counts",
+      kind: "repeater",
+      group: "Framed layout",
+      maxItems: 12,
+      expand: "inline",
+      itemNoun: "count",
+      itemTitleField: "count",
+      itemFields: [
+        { name: "count", label: "Count", kind: "text", maxLength: 4 },
+        { name: "x", label: "Across", kind: "slider", min: 0, max: 100, step: 1, unit: "%" },
+        { name: "y", label: "Down", kind: "slider", min: 0, max: 100, step: 1, unit: "%" },
+      ],
+    },
+    {
+      name: "lead",
+      label: "Lead sentence",
+      kind: "textarea",
+      group: "Framed layout",
+      maxLength: 200,
+    },
+    {
+      name: "leadNote",
+      label: "Note under it",
+      kind: "textarea",
+      group: "Framed layout",
+      maxLength: 200,
+    },
   ],
 };
 
 /* ------------------------------------------------------------------ */
-/* Collection sections                                                 */
+/* Collection sections                                               */
 /* ------------------------------------------------------------------ */
 
 /*
@@ -2340,6 +2446,18 @@ const HERO_GATEWAY: SectionDef = {
       help: "A new line in the box is a new line on the page.",
     },
     {
+      name: "size",
+      label: "Height",
+      kind: "select",
+      group: "Background",
+      display: "segmented",
+      options: [
+        { value: "full", label: "Full screen" },
+        { value: "banner", label: "Banner" },
+      ],
+      help: "A banner is a page's own opening, about two-thirds of a screen, with the sentence under the heading.",
+    },
+    {
       name: "headingSize",
       label: "Heading size",
       kind: "select",
@@ -2424,6 +2542,7 @@ const STORY_TIMELINE: SectionDef = {
       kind: "text",
       group: "Content",
       maxLength: 40,
+      help: "Leave empty, with no button, to run the row straight on from a heading above it.",
     },
     {
       name: "buttonLabel",
@@ -2437,6 +2556,17 @@ const STORY_TIMELINE: SectionDef = {
       label: "Button action",
       kind: "link",
       group: "Content",
+    },
+    {
+      name: "yearSize",
+      label: "Year size",
+      kind: "select",
+      group: "Style",
+      display: "segmented",
+      options: [
+        { value: "large", label: "Large" },
+        { value: "medium", label: "Medium" },
+      ],
     },
     {
       name: "milestones",
@@ -3078,6 +3208,18 @@ const SERVICE_CARDS: SectionDef = {
   thumb: "grid",
   fields: [
     {
+      name: "style",
+      label: "Card style",
+      kind: "select",
+      group: "Style",
+      display: "segmented",
+      options: [
+        { value: "service", label: "Service" },
+        { value: "story", label: "Story" },
+      ],
+      help: "Story cards are taller, with a bigger title, and carry no link.",
+    },
+    {
       name: "eyebrow",
       label: "Eyebrow",
       kind: "text",
@@ -3220,6 +3362,184 @@ const LEGACY_CAROUSEL: SectionDef = {
   ],
 };
 
+const SECTION_HEADING: SectionDef = {
+  type: "section_heading",
+  label: "Section heading",
+  description: "An eyebrow, a big heading and a line under it, on a plain band.",
+  scope: "template",
+  category: "Text & image",
+  thumb: "richtext",
+  fields: [
+    {
+      name: "eyebrow",
+      label: "Eyebrow",
+      kind: "text",
+      group: "Content",
+      maxLength: 40,
+    },
+    {
+      name: "heading",
+      label: "Heading",
+      kind: "textarea",
+      group: "Content",
+      maxLength: 90,
+      help: "A new line in the box is a new line on the page.",
+    },
+    {
+      name: "subheading",
+      label: "Line under it",
+      kind: "textarea",
+      group: "Content",
+      maxLength: 160,
+    },
+    {
+      name: "background",
+      label: "Background",
+      kind: "select",
+      group: "Style",
+      display: "segmented",
+      options: [
+        { value: "bone", label: "Cream", swatch: "#f4f1e9" },
+        { value: "white", label: "White", swatch: "#ffffff" },
+        { value: "ink", label: "Dark", swatch: "#1c1e1a" },
+      ],
+    },
+    {
+      name: "bottomSpace",
+      label: "Space below",
+      kind: "select",
+      group: "Style",
+      display: "segmented",
+      options: [
+        { value: "normal", label: "Normal" },
+        { value: "tight", label: "Tight" },
+      ],
+      help: "Tight is for a heading that leads straight into the section after it.",
+    },
+  ],
+};
+
+const IMPACT_PANEL: SectionDef = {
+  type: "impact_panel",
+  label: "Impact panel",
+  description: "Heading and button over a photo beside three bordered figures.",
+  scope: "template",
+  category: "Logos & proof",
+  thumb: "split",
+  fields: [
+    { name: "eyebrow", label: "Eyebrow", kind: "text", group: "Content", maxLength: 40 },
+    {
+      name: "heading",
+      label: "Heading",
+      kind: "textarea",
+      group: "Content",
+      maxLength: 90,
+    },
+    { name: "body", label: "Body", kind: "textarea", group: "Content", maxLength: 220 },
+    { name: "buttonLabel", label: "Button label", kind: "text", group: "Button", maxLength: 24 },
+    { name: "buttonAction", label: "Button action", kind: "link", group: "Button" },
+    {
+      name: "figures",
+      label: "Figures",
+      kind: "repeater",
+      group: "Figures",
+      maxItems: 5,
+      itemNoun: "figure",
+      itemTitleField: "title",
+      itemFields: [
+        { name: "title", label: "Figure", kind: "text", maxLength: 40, placeholder: "60 trees" },
+        { name: "body", label: "What it means", kind: "textarea", maxLength: 160 },
+      ],
+    },
+    { name: "image", label: "Photo", kind: "image", group: "Photo" },
+  ],
+};
+
+const IMAGE_CARDS: SectionDef = {
+  type: "image_cards",
+  label: "Image cards",
+  description: "Tall photo cards with a title and a line over the foot.",
+  scope: "template",
+  category: "Cards & lists",
+  thumb: "grid",
+  fields: [
+    { name: "eyebrow", label: "Eyebrow", kind: "text", group: "Content", maxLength: 40 },
+    {
+      name: "heading",
+      label: "Heading",
+      kind: "textarea",
+      group: "Content",
+      maxLength: 90,
+    },
+    {
+      name: "subheading",
+      label: "Line under it",
+      kind: "textarea",
+      group: "Content",
+      maxLength: 200,
+    },
+    {
+      name: "cards",
+      label: "Cards",
+      kind: "repeater",
+      group: "Cards",
+      maxItems: 6,
+      itemNoun: "card",
+      itemTitleField: "title",
+      itemFields: [
+        { name: "image", label: "Photo", kind: "image", group: "Card" },
+        { name: "title", label: "Title", kind: "text", group: "Card", maxLength: 40 },
+        { name: "body", label: "Description", kind: "textarea", group: "Card", maxLength: 160 },
+      ],
+    },
+  ],
+};
+
+const CREDENTIALS_PANEL: SectionDef = {
+  type: "credentials_panel",
+  label: "Credentials panel",
+  description: "Dark panels of ticked-off commitments beside a photo.",
+  scope: "template",
+  category: "Logos & proof",
+  thumb: "checklist",
+  fields: [
+    { name: "eyebrow", label: "Eyebrow", kind: "text", group: "Content", maxLength: 40 },
+    {
+      name: "heading",
+      label: "Heading",
+      kind: "textarea",
+      group: "Content",
+      maxLength: 90,
+    },
+    {
+      name: "panels",
+      label: "Panels",
+      kind: "repeater",
+      group: "Panels",
+      maxItems: 4,
+      itemNoun: "panel",
+      itemTitleField: "title",
+      itemFields: [
+        { name: "title", label: "Title", kind: "text", group: "Panel", maxLength: 60 },
+        {
+          name: "points",
+          label: "Points",
+          kind: "repeater",
+          group: "Panel",
+          maxItems: 8,
+          itemNoun: "point",
+          itemTitleField: "text",
+          expand: "inline",
+          itemFields: [
+            { name: "text", label: "Point", kind: "textarea", maxLength: 260 },
+          ],
+        },
+      ],
+    },
+    { name: "image", label: "Photo", kind: "image", group: "Photo" },
+  ],
+};
+
 export const SECTION_LIBRARY: SectionDef[] = [
   HERO,
   HERO_GATEWAY,
@@ -3249,6 +3569,10 @@ export const SECTION_LIBRARY: SectionDef[] = [
   HOMES_FINDER,
   SERVICE_CARDS,
   LEGACY_CAROUSEL,
+  SECTION_HEADING,
+  IMPACT_PANEL,
+  IMAGE_CARDS,
+  CREDENTIALS_PANEL,
 
   /* Placed by the kind of page, not offered in the Add section library. */
   LISTINGS_SEARCH,
@@ -3467,6 +3791,42 @@ const SAMPLES: Record<string, Record<string, unknown>> = {
       { title: "Second service", body: "A sentence on what this one is.", linkLabel: "Learn more", action: { mode: "page" } },
       { title: "Third service", body: "A sentence on what this one is.", linkLabel: "Learn more", action: { mode: "page" } },
       { title: "Fourth service", body: "A sentence on what this one is.", linkLabel: "Learn more", action: { mode: "page" } },
+    ],
+  },
+  section_heading: {
+    eyebrow: "EYEBROW",
+    heading: "Replace this with the heading",
+    subheading: "One line on what follows.",
+    background: "bone",
+  },
+  impact_panel: {
+    eyebrow: "Our Impact",
+    heading: "Replace this with the heading for this section",
+    body: "A sentence on why it matters.",
+    buttonLabel: "See Our Impact",
+    buttonAction: { mode: "page" },
+    figures: [
+      { title: "A figure", body: "What the figure means." },
+      { title: "Another figure", body: "What the figure means." },
+      { title: "A third figure", body: "What the figure means." },
+    ],
+  },
+  image_cards: {
+    eyebrow: "OUR VALUES",
+    heading: "Replace this with the heading",
+    subheading: "One line on what the cards are.",
+    cards: [
+      { title: "First", body: "A sentence on this one." },
+      { title: "Second", body: "A sentence on this one." },
+      { title: "Third", body: "A sentence on this one." },
+    ],
+  },
+  credentials_panel: {
+    eyebrow: "Backed By",
+    heading: "Replace this with the heading",
+    panels: [
+      { title: "First panel", points: [{ text: "A point." }, { text: "Another point." }] },
+      { title: "Second panel", points: [{ text: "A point." }] },
     ],
   },
   legacy_carousel: {

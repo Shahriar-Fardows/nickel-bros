@@ -21,5 +21,7 @@ const COMPANIONS = new Set(["logo_strip"]);
 export function openingLength(sections: PageSectionData[]): number {
   const visible = sections.filter((section) => !section.hidden);
   if (!visible.length || !HEROES.has(visible[0].type)) return 0;
+  /* A banner is a page's own opening, not a screen to fill. */
+  if (visible[0].data?.size === "banner") return 0;
   return visible.length > 1 && COMPANIONS.has(visible[1].type) ? 2 : 1;
 }

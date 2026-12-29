@@ -130,7 +130,7 @@ function Pill({
 }: {
   label: string;
   action?: LinkValue;
-  tone?: "amber" | "ink" | "outline" | "outlineSoft" | "outlineDark";
+  tone?: "amber" | "ink" | "white" | "outline" | "outlineSoft" | "outlineDark";
   padX?: keyof typeof PILL_PAD;
   gap?: keyof typeof PILL_GAP;
 }) {
@@ -139,7 +139,9 @@ function Pill({
   const skin =
     tone === "amber"
       ? "bg-[#ffaf00] text-slate-900"
-      : tone === "ink"
+      : tone === "white"
+        ? "bg-white text-slate-900"
+        : tone === "ink"
         ? "bg-slate-900 text-white"
         : tone === "outline"
           ? "border border-white/40 text-white"
@@ -498,21 +500,37 @@ function FeatureGrid({ data, activeItem = null }: SectionProps) {
 function TextImage({ data }: SectionProps) {
   const image = ref(data.image);
   const first = imageFirst(data);
+  const sage = str(data.tone) === "sage";
 
   return (
-    <section className="nb-measure-split grid @2xl/page:grid-cols-2" style={{ background: INK }}>
+    <section
+      className={`nb-measure-split grid @2xl/page:grid-cols-2 ${
+        sage ? "@7xl/page:min-h-[373px]" : ""
+      }`}
+      style={{ background: sage ? "#d9ddd2" : INK }}
+    >
       <div
         className={`flex flex-col justify-center gap-4 px-6 py-12 nb-measure @2xl/page:px-10 @2xl/page:py-[66px] ${
-          first ? "@2xl/page:order-2" : ""
-        }`}
+          sage ? "@7xl/page:p-[60px]" : ""
+        } ${first ? "@2xl/page:order-2" : ""}`}
       >
-        <Eyebrow>{str(data.eyebrow)}</Eyebrow>
-        <Display className="t-h2 font-medium text-white">
+        {sage ? (
+          <span className="t-tag font-bold text-[#171813]">
+            {str(data.eyebrow)}
+          </span>
+        ) : (
+          <Eyebrow>{str(data.eyebrow)}</Eyebrow>
+        )}
+        <Display
+          className={`t-h2 font-medium ${sage ? "text-[#171813]" : "text-white"}`}
+        >
           {str(data.heading) || "Untitled heading"}
         </Display>
         {str(data.body) && (
           <div
-            className="max-w-[634px] t-body text-white/65 [&_a]:text-[#ffaf00]"
+            className={`max-w-[634px] t-body [&_a]:text-[#ffaf00] ${
+              sage ? "text-black/60" : "text-white/65"
+            }`}
             dangerouslySetInnerHTML={{ __html: str(data.body) }}
           />
         )}
@@ -979,13 +997,20 @@ function SplitCta({ data }: SectionProps) {
 
   const first = imageFirst(data);
 
+  /* A division panel on a division-intro page: cream, the name at the top
+     and the sentence and button at the foot, with the button in yellow. */
+  const cream = str(data.tone) === "bone";
+  const spread = str(data.arrangement) === "spread";
+
   return (
     <section className="nb-measure-split grid @2xl/page:grid-cols-2">
       <div
-        className={`flex flex-col justify-center gap-8 px-6 py-12 nb-measure @2xl/page:px-10 @2xl/page:py-14 @7xl/page:gap-[87px] @7xl/page:p-[60px] ${
-          first ? "@2xl/page:order-2" : ""
-        }`}
-        style={{ background: AMBER }}
+        className={`flex flex-col gap-8 px-6 py-12 nb-measure @2xl/page:px-10 @2xl/page:py-14 @7xl/page:p-[60px] ${
+          spread
+            ? "justify-between @7xl/page:min-h-[531px] @7xl/page:gap-[60px]"
+            : "justify-center @7xl/page:gap-[87px]"
+        } ${first ? "@2xl/page:order-2" : ""}`}
+        style={{ background: cream ? "#f4f1e9" : AMBER }}
       >
         {/* The text block and the button are two things 87px apart in the
             drawing, so the gap is between them and not inside either. */}
@@ -993,20 +1018,33 @@ function SplitCta({ data }: SectionProps) {
           <span className="t-tag font-bold text-[#171813]">
             {str(data.eyebrow)}
           </span>
-          <Display className="t-h2 max-w-[564px] font-medium text-[#171813]">
+          <Display
+            className={`font-medium text-[#171813] ${
+              spread
+                ? "text-[40px] leading-[1.15] @7xl/page:text-[52px] @7xl/page:leading-[70.56px]"
+                : "t-h2 max-w-[564px]"
+            }`}
+          >
             {str(data.heading) || "Untitled heading"}
           </Display>
-          {str(data.body) && (
+          {!spread && str(data.body) && (
             <p className="t-h3 font-medium text-black">{str(data.body)}</p>
           )}
         </div>
-        <div>
-          <Pill
-            label={str(data.buttonLabel)}
-            action={link(data.buttonAction)}
-            tone="ink"
-            padX={7}
-          />
+        <div className="flex flex-col gap-8 @7xl/page:gap-10">
+          {spread && str(data.body) && (
+            <p className="text-2xl font-medium leading-9 tracking-[-1px] text-[#171813] @7xl/page:text-[28px] @7xl/page:leading-[40px]">
+              {str(data.body)}
+            </p>
+          )}
+          <div>
+            <Pill
+              label={str(data.buttonLabel)}
+              action={link(data.buttonAction)}
+              tone={cream ? "amber" : "ink"}
+              padX={7}
+            />
+          </div>
         </div>
       </div>
 
@@ -1451,6 +1489,31 @@ function ImageBullets({ data, activeItem = null }: SectionProps) {
 function StatsBand({ data, activeItem = null }: SectionProps) {
   const stats = rows(data.stats);
 
+  /* White cells in a row, as the About page draws them: the figure over
+     its label, a hairline between each, and no heading at all. */
+  if (str(data.layout) === "cells") {
+    return (
+      <section className="grid bg-white nb-measure @2xl/page:grid-cols-3">
+        {stats.map((stat, index) => (
+          <div
+            key={index}
+            className={`flex flex-col justify-center gap-2 border border-[#92918c]/30 px-6 py-8 @7xl/page:min-h-[205px] @7xl/page:px-20 @7xl/page:py-12 ${itemOutline(
+              index,
+              activeItem,
+            )}`}
+          >
+            <Display className="text-[40px] font-bold leading-none tracking-[-1px] text-[#121212] @7xl/page:text-[48px]">
+              {str(stat.value) || "0"}
+            </Display>
+            <span className="text-base leading-[22px] tracking-[0.04em] text-black uppercase">
+              {str(stat.label)}
+            </span>
+          </div>
+        ))}
+      </section>
+    );
+  }
+
   return (
     <section
       className="px-6 py-12 nb-measure @2xl/page:px-10 @2xl/page:py-14"
@@ -1657,6 +1720,46 @@ function CtaBanner({ data }: SectionProps) {
     );
   }
 
+  /* The yellow band as a division's page draws it: a 68px heading, and a
+     solid ink button beside a white one. Chosen by the second button's
+     white style, which is the one thing only that drawing has. */
+  if (str(data.secondButtonTone) === "white") {
+    return (
+      <section
+        className="flex flex-wrap items-end justify-between gap-x-10 gap-y-8 px-6 py-12 nb-measure @2xl/page:px-10 @2xl/page:py-16"
+        style={{ background: AMBER }}
+      >
+        <div className="flex flex-col gap-5">
+          <span className="t-tag font-bold text-[#171813]">
+            {str(data.eyebrow)}
+          </span>
+          <Display className="t-h2 font-medium text-[#171813]">
+            {str(data.heading) || "Untitled heading"}
+          </Display>
+          {str(data.subtext) && (
+            <p className="t-body text-black/60">{str(data.subtext)}</p>
+          )}
+        </div>
+        <div className="flex flex-wrap gap-4">
+          <Pill
+            label={str(data.buttonLabel)}
+            action={{ mode: "page", href: str(data.buttonLink) }}
+            tone="ink"
+            padX={6}
+            gap={5}
+          />
+          <Pill
+            label={secondLabel}
+            action={secondAction}
+            tone="white"
+            padX={6}
+            gap={5}
+          />
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section
       className="flex flex-wrap items-center justify-between gap-6 px-6 py-10 nb-measure @2xl/page:px-10 @2xl/page:py-12"
@@ -1700,6 +1803,87 @@ function CtaBanner({ data }: SectionProps) {
 function MapCoverage({ data, activeItem = null }: SectionProps) {
   const blocks = rows(data.blocks);
   const map = ref(data.map);
+
+  if (str(data.layout) === "framed") {
+    const clusters = rows(data.clusters);
+    const caption = str(data.mapCaption);
+    const foot = blocks[0];
+
+    return (
+      <section
+        className="flex flex-col gap-8 px-6 py-12 nb-measure @2xl/page:px-10 @7xl/page:gap-[33px] @7xl/page:py-[60px]"
+        style={{ background: "#f4f1e9" }}
+      >
+        <div className="flex flex-col gap-4">
+          <span className="t-tag font-bold text-[#121212]">
+            {str(data.eyebrow)}
+          </span>
+          <Display className="t-h2 font-medium text-[#121212]">
+            {str(data.heading) || "Untitled heading"}
+          </Display>
+        </div>
+
+        <div className="grid gap-6 @5xl/page:grid-cols-[minmax(0,824fr)_minmax(0,536fr)] @7xl/page:gap-10">
+          <div className="relative h-[280px] overflow-hidden bg-[#dfe5ea] @2xl/page:h-[400px] @7xl/page:h-[520px]">
+            {map?.url ? (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={fileUrl(map.url)}
+                alt={str(data.mapAlt) || map.alt || ""}
+                className="absolute inset-0 h-full w-full object-cover"
+              />
+            ) : null}
+
+            {clusters.map((row, index) => (
+              <span
+                key={index}
+                className={`absolute flex h-8 w-12 items-center justify-center rounded-full border-[5px] border-[#ffaf00]/35 bg-[#ffaf00] text-[10px] font-extrabold text-[#171813] drop-shadow-[0_8px_11px_rgba(23,24,19,0.18)] @7xl/page:h-[42px] @7xl/page:w-[67px] ${itemOutline(
+                  index,
+                  activeItem,
+                )}`}
+                style={{
+                  left: `${Number(row.x) || 0}%`,
+                  top: `${Number(row.y) || 0}%`,
+                }}
+              >
+                {str(row.count)}
+              </span>
+            ))}
+
+            {caption && (
+              <span className="t-tag absolute bottom-4 left-4 rounded-full bg-white/80 px-4 py-2 font-bold text-[#171813] backdrop-blur-[4px] @7xl/page:bottom-7 @7xl/page:left-7">
+                {caption}
+              </span>
+            )}
+          </div>
+
+          <div
+            className="flex flex-col justify-between gap-8 p-6 @7xl/page:p-10"
+            style={{ background: AMBER }}
+          >
+            <div className="flex flex-col gap-5">
+              <p className="t-h3 font-medium text-[#1c1e1a]">
+                {str(data.lead)}
+              </p>
+              {str(data.leadNote) && (
+                <p className="t-body text-black/60">{str(data.leadNote)}</p>
+              )}
+            </div>
+            {foot && (
+              <div className="flex flex-col gap-3">
+                <span className="t-tag font-bold text-[#171813]">
+                  {str(foot.label)}
+                </span>
+                <p className="t-h3 whitespace-pre-line font-medium text-[#1c1e1a]">
+                  {str(foot.text)}
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="nb-measure-split grid @2xl/page:grid-cols-2">
@@ -2510,6 +2694,55 @@ function HeroGateway({ data, activeItem = null }: SectionProps) {
     </span>
   ));
 
+  /* A banner is a page's own opening rather than the front door: about
+     two-thirds of a screen, the heading and one sentence at the foot of
+     the photo on a gradient, nothing else. */
+  if (str(data.size) === "banner") {
+    return (
+      <section
+        className="relative isolate flex min-h-[380px] flex-col justify-end overflow-hidden @2xl/page:min-h-[460px] @7xl/page:min-h-[622px]"
+        style={{ background: "#171813" }}
+        data-nb="hero"
+      >
+        {image?.url ? (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            src={fileUrl(image.url)}
+            alt={image.alt ?? ""}
+            data-nb="hero-photo"
+            className="absolute inset-0 -z-10 h-full w-full object-cover"
+          />
+        ) : null}
+        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#1c1e1a]/80 to-transparent" />
+
+        <div className="px-6 pb-12 pt-28 nb-measure @2xl/page:px-10 @7xl/page:pb-20">
+          {eyebrow && (
+            <span
+              className="t-tag mb-4 block font-bold"
+              style={{ color: AMBER }}
+            >
+              {eyebrow}
+            </span>
+          )}
+          <Display
+            data-nb="hero-heading"
+            className="t-h2 block whitespace-pre-line font-medium text-white"
+          >
+            {str(data.heading) || "Untitled heading"}
+          </Display>
+          {lead && (
+            <p className="mt-5 max-w-[611px] whitespace-pre-line text-xl leading-[27.5px] text-white @7xl/page:mt-7">
+              {lead}
+            </p>
+          )}
+          {links.length > 0 && (
+            <div className="mt-6 flex flex-wrap gap-3">{buttons}</div>
+          )}
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section
       className="relative isolate flex min-h-[380px] flex-col justify-end overflow-hidden @2xl/page:min-h-[560px]"
@@ -2600,23 +2833,29 @@ function StoryTimeline({ data, activeItem = null }: SectionProps) {
 
   return (
     <section
-      className="overflow-hidden py-12 @2xl/page:py-[50px]"
+      className={`overflow-hidden pb-12 @2xl/page:pb-[50px] ${
+        str(data.heading) || str(data.buttonLabel)
+          ? "pt-12 @2xl/page:pt-[50px]"
+          : "pt-0"
+      }`}
       style={{ background: light ? lightGround(data.background) : INK }}
       data-nb="timeline"
     >
-      <div className="flex flex-wrap items-center justify-between gap-5 px-6 nb-measure @2xl/page:px-10">
-        <Display
-          className={`t-h2 font-medium ${ink}`}
-          data-nb="reveal"
-        >
-          {str(data.heading) || "Untitled heading"}
-        </Display>
-        <Pill
-          label={str(data.buttonLabel)}
-          action={link(data.buttonAction)}
-          tone="amber"
-        />
-      </div>
+      {(str(data.heading) || str(data.buttonLabel)) && (
+        <div className="flex flex-wrap items-center justify-between gap-5 px-6 nb-measure @2xl/page:px-10">
+          <Display
+            className={`t-h2 font-medium ${ink}`}
+            data-nb="reveal"
+          >
+            {str(data.heading) || "Untitled heading"}
+          </Display>
+          <Pill
+            label={str(data.buttonLabel)}
+            action={link(data.buttonAction)}
+            tone="amber"
+          />
+        </div>
+      )}
 
       {milestones.length > 0 && (
         <>
@@ -2626,7 +2865,11 @@ function StoryTimeline({ data, activeItem = null }: SectionProps) {
             ref={railRef}
             onScroll={rail.onScroll}
             data-nb="rail"
-            className="nb-rail mt-9 flex gap-6 overflow-x-auto px-6 nb-measure @2xl/page:px-10 @7xl/page:mt-[50px]"
+            className={`nb-rail flex gap-6 overflow-x-auto px-6 nb-measure @2xl/page:px-10 ${
+              str(data.heading) || str(data.buttonLabel)
+                ? "mt-9 @7xl/page:mt-[50px]"
+                : "mt-0"
+            }`}
           >
             {milestones.map((row, index) => {
               const photo = ref(row.image);
@@ -2672,7 +2915,11 @@ function StoryTimeline({ data, activeItem = null }: SectionProps) {
 
                   <div className="mt-5 flex items-baseline justify-between gap-3">
                     <Display
-                      className={`text-3xl font-medium @7xl/page:text-5xl ${ink}`}
+                      className={`text-3xl font-medium ${
+                        str(data.yearSize) === "medium"
+                          ? "@7xl/page:text-[32px] @7xl/page:leading-[48px] @7xl/page:tracking-[-1px]"
+                          : "@7xl/page:text-5xl"
+                      } ${ink}`}
                     >
                       {str(row.year) || "Year"}
                     </Display>
@@ -3571,11 +3818,21 @@ function HomesFinder({ data, activeItem = null }: SectionProps) {
 /** Photo cards in two columns, each one a way into a service. */
 function ServiceCards({ data, activeItem = null }: SectionProps) {
   const cards = rows(data.cards);
+  /* Story cards: the About page's two, taller photo and a bigger title,
+     with nothing to click through to. */
+  const story = str(data.style) === "story";
+  const headed = Boolean(
+    str(data.eyebrow) || str(data.heading) || str(data.subheading),
+  );
 
   return (
-    <section className="bg-white px-6 py-12 nb-measure @2xl/page:px-10 @7xl/page:py-[60px]">
+    <section
+      className={`bg-white px-6 pb-12 nb-measure @2xl/page:px-10 ${
+        headed ? "pt-12 @7xl/page:py-[60px]" : "pt-0 @7xl/page:pb-16"
+      }`}
+    >
       <div className="flex flex-col gap-10">
-        <div className="flex flex-col gap-4">
+        <div className={`flex-col gap-4 ${headed ? "flex" : "hidden"}`}>
           <span className="t-tag font-bold text-[#171813]">
             {str(data.eyebrow)}
           </span>
@@ -3603,7 +3860,11 @@ function ServiceCards({ data, activeItem = null }: SectionProps) {
                   activeItem,
                 )}`}
               >
-                <div className="relative h-[240px] shrink-0 bg-slate-900/10 @2xl/page:h-[280px] @7xl/page:h-[350px]">
+                <div
+                  className={`relative h-[240px] shrink-0 bg-slate-900/10 @2xl/page:h-[280px] ${
+                    story ? "@7xl/page:h-[393px]" : "@7xl/page:h-[350px]"
+                  }`}
+                >
                   {photo?.url ? (
                     /* eslint-disable-next-line @next/next/no-img-element */
                     <img
@@ -3616,19 +3877,259 @@ function ServiceCards({ data, activeItem = null }: SectionProps) {
 
                 <div className="flex flex-col gap-6 p-6">
                   <div className="flex flex-col gap-4">
-                    <h3 className="t-h3 border-b border-black/10 pb-6 font-medium text-[#171813]">
+                    <h3
+                      className={`border-b border-black/10 pb-6 font-medium text-[#171813] ${
+                        story
+                          ? "text-2xl font-semibold leading-10 tracking-[-1px] @7xl/page:pb-4"
+                          : "t-h3"
+                      }`}
+                    >
                       {str(row.title) || "Title"}
                     </h3>
-                    <p className="t-body text-[#171813]">{str(row.body)}</p>
+                    <p className={`t-body ${story ? "text-[#171813]/90" : "text-[#171813]"}`}>
+                      {str(row.body)}
+                    </p>
                   </div>
-                  <span className="t-tag inline-flex items-center gap-2 font-bold text-[#171813]">
-                    {str(row.linkLabel) || "Learn more"}
-                    <ArrowRight className="h-4 w-4" />
-                  </span>
+                  {!story && (
+                    <span className="t-tag inline-flex items-center gap-2 font-bold text-[#171813]">
+                      {str(row.linkLabel) || "Learn more"}
+                      <ArrowRight className="h-4 w-4" />
+                    </span>
+                  )}
                 </div>
               </article>
             );
           })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** A photo that fills its box. */
+function Cover({
+  image,
+  className = "",
+}: {
+  image: FileRef | null;
+  className?: string;
+}) {
+  if (!image?.url) return null;
+  return (
+    /* eslint-disable-next-line @next/next/no-img-element */
+    <img
+      src={fileUrl(image.url)}
+      alt={image.alt ?? ""}
+      className={`absolute inset-0 h-full w-full object-cover ${className}`}
+    />
+  );
+}
+
+/** An eyebrow, a big heading and a line under it, on a plain band. */
+function SectionHeading({ data }: SectionProps) {
+  const bg = str(data.background);
+  const dark = bg === "ink";
+  const tight = str(data.bottomSpace) === "tight";
+
+  return (
+    <section
+      className={`px-6 pt-12 nb-measure @2xl/page:px-10 ${
+        dark
+          ? "pb-6 @7xl/page:pb-6 @7xl/page:pt-[100px]"
+          : tight
+            ? "pb-8 @7xl/page:pb-12 @7xl/page:pt-16"
+            : "pb-8 @7xl/page:pb-10 @7xl/page:pt-[80px]"
+      }`}
+      style={{
+        background: dark ? "#1c1e1a" : bg === "white" ? "#ffffff" : "#f4f1e9",
+      }}
+    >
+      <div className="flex flex-col gap-4">
+        {dark ? (
+          <span className="t-tag font-bold" style={{ color: AMBER }}>
+            {str(data.eyebrow)}
+          </span>
+        ) : (
+          <span className="t-tag font-bold text-[#1c1e1a]">
+            {str(data.eyebrow)}
+          </span>
+        )}
+        <Display
+          className={`t-h2 whitespace-pre-line font-medium ${
+            dark ? "text-white" : "text-[#121212]"
+          }`}
+        >
+          {str(data.heading) || "Untitled heading"}
+        </Display>
+        {str(data.subheading) && (
+          <p
+            className={`max-w-[821px] text-xl leading-[30px] ${
+              dark ? "text-white/70" : "text-black/70"
+            }`}
+          >
+            {str(data.subheading)}
+          </p>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/** Heading and button over a crew photo beside three bordered figures. */
+function ImpactPanel({ data, activeItem = null }: SectionProps) {
+  const figures = rows(data.figures);
+  const photo = ref(data.image);
+
+  return (
+    <section
+      className="flex flex-col gap-10 px-6 py-12 nb-measure @2xl/page:px-10 @7xl/page:py-[100px]"
+      style={{ background: "#1c1e1a" }}
+    >
+      <div className="flex flex-col gap-5">
+        <span className="t-tag font-bold" style={{ color: AMBER }}>
+          {str(data.eyebrow)}
+        </span>
+        <Display className="t-h2 max-w-[1166px] font-medium text-white">
+          {str(data.heading) || "Untitled heading"}
+        </Display>
+        <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
+          <p className="max-w-[697px] text-xl leading-[30px] text-white/70">
+            {str(data.body)}
+          </p>
+          <Pill
+            label={str(data.buttonLabel)}
+            action={link(data.buttonAction)}
+            tone="amber"
+          />
+        </div>
+      </div>
+
+      <div className="grid gap-6 bg-white/[0.08] @5xl/page:grid-cols-[minmax(0,653fr)_minmax(0,707fr)] @7xl/page:min-h-[499px] @7xl/page:gap-0">
+        <div className="flex flex-col gap-4 p-4 @7xl/page:gap-5 @7xl/page:p-0">
+          {figures.map((row, index) => (
+            <div
+              key={index}
+              className={`flex flex-1 flex-col justify-center gap-2 border border-[#92918c] p-6 ${itemOutline(
+                index,
+                activeItem,
+              )}`}
+            >
+              <Display className="text-2xl font-bold leading-10 tracking-[-1px] @7xl/page:text-[32px]" >
+                <span style={{ color: AMBER }}>{str(row.title)}</span>
+              </Display>
+              <p className="t-body text-white">{str(row.body)}</p>
+            </div>
+          ))}
+        </div>
+        <div className="relative min-h-[260px] bg-white/[0.06]">
+          <Cover image={photo} />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** Tall photo cards with a title and a line over the foot. */
+function ImageCards({ data, activeItem = null }: SectionProps) {
+  const cards = rows(data.cards);
+
+  return (
+    <section
+      className="flex flex-col gap-10 px-6 py-12 nb-measure @2xl/page:px-10 @7xl/page:py-[100px]"
+      style={{ background: "#f4f1e9" }}
+    >
+      <div className="flex flex-col gap-4">
+        <span className="t-tag font-bold text-[#121212]">
+          {str(data.eyebrow)}
+        </span>
+        <Display className="t-h2 whitespace-pre-line font-medium text-[#121212]">
+          {str(data.heading) || "Untitled heading"}
+        </Display>
+        {str(data.subheading) && (
+          <p className="max-w-[821px] text-xl leading-[30px] text-black/70">
+            {str(data.subheading)}
+          </p>
+        )}
+      </div>
+
+      <div className="grid gap-5 @2xl/page:grid-cols-3">
+        {cards.map((row, index) => (
+          <article
+            key={index}
+            className={`relative h-[320px] overflow-hidden @7xl/page:h-[433px] ${itemOutline(
+              index,
+              activeItem,
+            )}`}
+            style={{ background: "#1c1e1a" }}
+          >
+            <Cover image={ref(row.image)} className="opacity-80" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 via-30% to-transparent to-60%" />
+            <div className="absolute inset-x-0 bottom-0 flex flex-col gap-2 p-6">
+              <p className="text-2xl font-semibold leading-7 text-white">
+                {str(row.title) || "Title"}
+              </p>
+              <p className="t-body text-white">{str(row.body)}</p>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** Dark panels of ticked-off commitments beside a photo. */
+function CredentialsPanel({ data, activeItem = null }: SectionProps) {
+  const panels = rows(data.panels);
+  const photo = ref(data.image);
+
+  return (
+    <section
+      className="flex flex-col gap-10 px-6 py-12 nb-measure @2xl/page:px-10 @7xl/page:py-[100px]"
+      style={{ background: "#121212" }}
+    >
+      <div className="flex flex-col gap-4">
+        <span className="t-tag font-bold" style={{ color: AMBER }}>
+          {str(data.eyebrow)}
+        </span>
+        <Display className="t-h2 whitespace-pre-line font-medium text-white">
+          {str(data.heading) || "Untitled heading"}
+        </Display>
+      </div>
+
+      <div className="flex flex-col gap-4 @5xl/page:flex-row @7xl/page:gap-4">
+        <div className="flex flex-1 flex-col gap-4">
+          {panels.map((panel, index) => (
+            <div
+              key={index}
+              className={`flex flex-col gap-4 border border-[#1e1e1e] bg-white/[0.04] p-6 ${itemOutline(
+                index,
+                activeItem,
+              )}`}
+            >
+              <Display className="text-3xl font-medium text-white @7xl/page:text-[40px] @7xl/page:leading-[1.1]">
+                {str(panel.title) || "Panel"}
+              </Display>
+              <ul>
+                {rows(panel.points).map((point, i) => (
+                  <li
+                    key={i}
+                    className="flex items-start gap-4 border-t border-white/10 py-3 first:border-t-0 first:pt-0"
+                  >
+                    <span
+                      className="mt-[7px] h-2 w-2 shrink-0 rounded-full"
+                      style={{ background: AMBER }}
+                    />
+                    <span className="t-body text-white/80">
+                      {str(point.text)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+        <div className="relative min-h-[260px] bg-white/[0.06] @5xl/page:w-[44%] @7xl/page:h-[440px] @7xl/page:w-[672px] @7xl/page:shrink-0">
+          <Cover image={photo} />
         </div>
       </div>
     </section>
@@ -3837,6 +4338,10 @@ const RENDERERS: Record<string, React.ComponentType<SectionProps>> = {
   homes_finder: HomesFinder,
   service_cards: ServiceCards,
   legacy_carousel: LegacyCarousel,
+  section_heading: SectionHeading,
+  impact_panel: ImpactPanel,
+  image_cards: ImageCards,
+  credentials_panel: CredentialsPanel,
 
   listings_search: ListingsSearch,
   project_grid: ProjectGrid,

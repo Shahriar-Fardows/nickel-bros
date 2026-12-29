@@ -214,7 +214,14 @@ export function defaultGlobal(kind: GlobalKind): PageSectionData {
           { label: "News", kind: "link", href: "/news" },
           { label: "Contact Us", kind: "link", href: "/contact-us" },
         ],
-    topLinks: [],
+    /* The Residential drawing keeps these in the header's top row. */
+    topLinks: residential
+      ? [
+          { label: "About Us", href: "/about-us", kind: "link" },
+          { label: "Impact", href: "/impact", kind: "dropdown" },
+          { label: "Contact Us", href: "/contact-us", kind: "link" },
+        ]
+      : [],
     switchIndustrial: "Industrial",
     switchIndustrialHref: "/industrial",
     switchResidential: "Residential",

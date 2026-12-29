@@ -552,7 +552,7 @@ const LOGO_STRIP: SectionDef = {
       label: "Logos",
       kind: "repeater",
       group: "Logos",
-      maxItems: 12,
+      maxItems: 30,
       itemNoun: "logo",
       itemTitleField: "name",
       itemFields: [
@@ -615,6 +615,18 @@ const LOGO_STRIP: SectionDef = {
       kind: "toggle",
       group: "Style",
       help: "The row drifts sideways and loops. It pauses when someone points at it, and holds still for anyone who has asked for less motion.",
+    },
+    {
+      name: "labelSize",
+      label: "Label size",
+      kind: "select",
+      group: "Style",
+      display: "segmented",
+      options: [
+        { value: "small", label: "Small" },
+        { value: "large", label: "Large" },
+      ],
+      help: "Large is the Residential drawing: a wider label with a rule after it, and more room between the logos.",
     },
     {
       name: "background",
@@ -830,6 +842,17 @@ const HEADER: SectionDef = {
       itemFields: [
         { name: "label", label: "Label", kind: "text", maxLength: 24 },
         { name: "href", label: "Links to", kind: "text" },
+        {
+          name: "kind",
+          label: "Shows",
+          kind: "select",
+          display: "segmented",
+          options: [
+            { value: "link", label: "A link" },
+            { value: "dropdown", label: "A dropdown arrow" },
+          ],
+          help: "The Residential header draws an arrow for a dropdown.",
+        },
       ],
     },
     {
@@ -3676,6 +3699,17 @@ const SAMPLES: Record<string, Record<string, unknown>> = {
 };
 
 /** A new section pre-filled with sample content for the admin to replace. */
+/**
+ * Whether a header's data is the Residential header. It is the only header
+ * with a button, and the only one whose switch points at a Residential page,
+ * so the data says which it is without a flag of its own to keep in step.
+ */
+export const isResidentialHeader = (data: Record<string, unknown>): boolean =>
+  typeof data.switchResidentialHref === "string" &&
+  data.switchResidentialHref.length > 0 &&
+  typeof data.ctaLabel === "string" &&
+  data.ctaLabel.length > 0;
+
 export function sampleSection(type: string, order: number): PageSectionData {
   const section = blankSection(type, order);
   const sample = SAMPLES[type];

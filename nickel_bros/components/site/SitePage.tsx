@@ -1,6 +1,6 @@
 import SectionRenderer from "@/components/site/SectionRenderer";
 import SiteMotion from "@/components/site/SiteMotion";
-import { PageSectionData } from "@/lib/sections";
+import { isResidentialHeader, PageSectionData } from "@/lib/sections";
 import { openingLength } from "@/lib/opening";
 
 /**
@@ -40,8 +40,22 @@ export default function SitePage({
   return (
     <div className="@container/page min-h-screen bg-[#0f1115]">
       <SiteMotion>
-        <div className={opening ? "nb-screen flex flex-col" : undefined}>
-          {header && <SectionRenderer section={header} activeItem={null} />}
+        <div
+          className={
+            opening ? "nb-screen relative flex flex-col" : undefined
+          }
+        >
+          {/* The Residential header is drawn on the hero, not above it. With
+              nothing to lay it over it keeps its own dark ground and its
+              place in the flow. */}
+          {header &&
+            (opening && isResidentialHeader(header.data) ? (
+              <div className="absolute inset-x-0 top-0 z-20 [&>header]:bg-transparent">
+                <SectionRenderer section={header} activeItem={null} />
+              </div>
+            ) : (
+              <SectionRenderer section={header} activeItem={null} />
+            ))}
 
           {shown.slice(0, opening).map((section, index) => (
             <SectionRenderer

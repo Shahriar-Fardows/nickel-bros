@@ -5,7 +5,12 @@ import { ArrowRight, Check, ChevronDown, Download } from "lucide-react";
 import { fileUrl } from "@/lib/api";
 import { FileRef, House, Project } from "@/lib/types";
 import { ItemRecord } from "@/lib/itemPreview";
-import { BUSINESS_SIDES, LinkValue, PageSectionData } from "@/lib/sections";
+import {
+  BUSINESS_SIDES,
+  isResidentialHeader,
+  LinkValue,
+  PageSectionData,
+} from "@/lib/sections";
 import { ICONS, IconValue, isUploadedIcon } from "@/lib/icons";
 import { projectsByIds, useProjects } from "@/lib/portfolio";
 import { stepRailBy } from "@/lib/motion";
@@ -698,13 +703,17 @@ function LogoStrip({ data, activeItem = null }: SectionProps) {
     motionRunning && data.scroll !== false && !above && logos.length > 2;
   const hairline = dark ? "#ffffff2e" : "#0f111526";
 
+  /* The Residential drawing's label: 320 wide with a rule after it, a 16px
+     tag over a 20px line, and 64 between the logos instead of 50. */
+  const large = !above && str(data.labelSize) === "large";
+
   return (
     <section
       data-nb="logo-strip"
       className={`px-6 nb-measure @2xl/page:px-10 ${
         above
           ? "py-8 text-center @2xl/page:py-10"
-          : "flex flex-wrap items-center gap-x-10 gap-y-5 py-4 @2xl/page:gap-x-[69px] @2xl/page:py-[3px]"
+          : "flex flex-wrap items-center gap-x-10 gap-y-5 py-4 @2xl/page:gap-x-[69px] @2xl/page:py-[3.5px]"
       }`}
       /* The band goes out as a variable so the narrow page can hold it
          down: a 120px logo on a phone is a logo per screenful. */
@@ -716,27 +725,35 @@ function LogoStrip({ data, activeItem = null }: SectionProps) {
         className={
           above
             ? "mb-4"
-            : dividers
-              ? "shrink-0 border-r pr-10 @2xl/page:w-[184px] @2xl/page:pr-0"
-              : "shrink-0 @2xl/page:w-[184px]"
+            : large
+              ? "flex shrink-0 flex-col gap-2 border-r pr-10 @2xl/page:h-[88px] @2xl/page:w-[320px] @2xl/page:justify-center @2xl/page:pr-0"
+              : dividers
+                ? "shrink-0 border-r pr-10 @2xl/page:w-[184px] @2xl/page:pr-0"
+                : "shrink-0 @2xl/page:w-[184px]"
         }
-        style={!above && dividers ? { borderColor: hairline } : undefined}
+        style={
+          !above && (dividers || large)
+            ? { borderColor: large ? "#1212123d" : hairline }
+            : undefined
+        }
       >
         <span
           className={`t-tag block font-bold ${
-            dark && !above
-              ? "text-[#ffaf00]"
-              : dark
-                ? "text-white/70"
-                : "text-slate-900/55"
+            large
+              ? "text-[#121212]"
+              : dark && !above
+                ? "text-[#ffaf00]"
+                : dark
+                  ? "text-white/70"
+                  : "text-slate-900/55"
           }`}
         >
           {str(data.eyebrow)}
         </span>
         <span
-          className={`block text-sm font-bold ${
-            dark ? "text-white" : "text-slate-900"
-          }`}
+          className={`block font-bold ${
+            large ? "text-xl font-semibold leading-7" : "text-sm"
+          } ${dark ? "text-white" : large ? "text-[#121212]" : "text-slate-900"}`}
         >
           {str(data.heading)}
         </span>
@@ -748,7 +765,9 @@ function LogoStrip({ data, activeItem = null }: SectionProps) {
            the row. */
         <div className={above ? "" : "min-w-0 flex-1 overflow-hidden"}>
           <div
-            className={`flex items-center gap-x-7 gap-y-4 @2xl/page:gap-x-[50px] ${
+            className={`flex items-center gap-x-7 gap-y-4 ${
+              large ? "@2xl/page:gap-x-16" : "@2xl/page:gap-x-[50px]"
+            } ${
               above
                 ? "flex-wrap justify-center @2xl/page:gap-x-20"
                 : "justify-start"
@@ -1009,12 +1028,115 @@ function SplitCta({ data }: SectionProps) {
  * beside it. It only breaks into two rows when the row genuinely runs out
  * of width.
  */
-function SiteHeader({ data, activeItem = null }: SectionProps) {
+/**
+ * The Residential header, as the drawing has it: two rows of 70, a rule
+ * between and under them, and the logo plate hanging from the top edge
+ * over both. It is drawn on the hero rather than above it — `SitePage`
+ * lays it over the opening screen — so its own ground is only a fallback
+ * for a page that opens on something else.
+ */
+function ResidentialHeader({ data, activeItem = null }: SectionProps) {
   const logo = ref(data.logo);
   const menu = rows(data.menu);
   const topLinks = rows(data.topLinks);
-  const residential =
-    str(data.switchResidentialHref).length > 0 && str(data.ctaLabel).length > 0;
+
+  const text = "text-base capitalize text-white";
+
+  return (
+    <header className="relative z-20 bg-[#0f1115]">
+      <div className="nb-measure px-6 @2xl/page:px-10">
+        <div className="relative">
+          {logo?.url ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={fileUrl(logo.url)}
+              alt="Nickel Bros"
+              className="z-10 mb-3 h-16 w-auto @5xl/page:absolute @5xl/page:left-0 @5xl/page:top-0 @5xl/page:mb-0 @5xl/page:h-auto @5xl/page:w-[239px]"
+            />
+          ) : (
+            <span className="mb-3 flex h-12 w-24 items-center bg-white px-3 text-[13px] font-extrabold leading-[1.1] text-slate-900 @5xl/page:absolute @5xl/page:left-0 @5xl/page:top-0 @5xl/page:h-[120px] @5xl/page:w-[239px]">
+              NICKEL BROS
+            </span>
+          )}
+
+          <div className="flex flex-col gap-2 @5xl/page:pl-[112px]">
+            <div className="flex flex-wrap items-center justify-between gap-x-10 gap-y-3 border-b border-white/10 py-3 @5xl/page:h-[71px] @5xl/page:flex-nowrap @5xl/page:justify-start @5xl/page:gap-[63px] @5xl/page:py-0">
+              {str(data.tagline) && (
+                <span className="t-tag font-bold text-white @5xl/page:flex @5xl/page:w-[528px] @5xl/page:shrink-0 @5xl/page:justify-end">
+                  {str(data.tagline)}
+                </span>
+              )}
+
+              <div className="flex flex-wrap items-center gap-x-10 gap-y-3 @5xl/page:ml-auto">
+                <nav className="flex items-center gap-6">
+                  {topLinks.map((item, index) => (
+                    <span
+                      key={index}
+                      className={`inline-flex items-center font-medium ${text}`}
+                    >
+                      {str(item.label) || "Link"}
+                      {str(item.kind) === "dropdown" && (
+                        <ChevronDown className="h-[18px] w-[18px]" aria-hidden />
+                      )}
+                    </span>
+                  ))}
+                </nav>
+
+                {(str(data.switchIndustrial) || str(data.switchResidential)) && (
+                  <span className="inline-flex shrink-0 overflow-hidden rounded-full border border-black/40">
+                    <span className="flex h-[46px] items-center bg-[#ffaf00] px-5 text-base font-medium capitalize text-[#171813]">
+                      {str(data.switchIndustrial) || "Industrial"}
+                    </span>
+                    <span className="flex h-[46px] items-center bg-white px-5 text-base font-medium capitalize text-[#121212]">
+                      {str(data.switchResidential) || "Residential"}
+                    </span>
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-white/10 pb-3 @5xl/page:h-[71px] @5xl/page:flex-nowrap @5xl/page:pb-0 @5xl/page:pl-[171px]">
+              <nav className="flex flex-wrap items-center gap-x-6 gap-y-1">
+                {menu.map((item, index) => (
+                  <span
+                    key={index}
+                    className={`inline-flex items-center gap-[10px] ${text} ${itemOutline(
+                      index,
+                      activeItem,
+                    )}`}
+                  >
+                    {str(item.label) || "Menu item"}
+                    {str(item.kind) !== "link" && (
+                      <ChevronDown className="h-[18px] w-[18px]" aria-hidden />
+                    )}
+                  </span>
+                ))}
+              </nav>
+
+              <span className="inline-flex h-14 shrink-0 items-center gap-4 rounded-full bg-[#ffaf00] px-8 text-base font-medium capitalize text-[#121212]">
+                {str(data.ctaLabel)}
+                <span aria-hidden>→</span>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function SiteHeader(props: SectionProps) {
+  return isResidentialHeader(props.data) ? (
+    <ResidentialHeader {...props} />
+  ) : (
+    <OneRowHeader {...props} />
+  );
+}
+
+function OneRowHeader({ data, activeItem = null }: SectionProps) {
+  const logo = ref(data.logo);
+  const menu = rows(data.menu);
+  const topLinks = rows(data.topLinks);
 
   return (
     <header className="relative z-20" style={{ background: INK }}>
@@ -1086,19 +1208,13 @@ function SiteHeader({ data, activeItem = null }: SectionProps) {
           <span className="inline-flex shrink-0 overflow-hidden rounded-full border border-white/40">
             <span
               className="px-5 py-2 text-[15px] font-medium capitalize"
-              style={{
-                background: residential ? "transparent" : AMBER,
-                color: residential ? "#ffffff" : "#171813",
-              }}
+              style={{ background: AMBER, color: "#171813" }}
             >
               {str(data.switchIndustrial) || "Industrial"}
             </span>
             <span
               className="px-5 py-2 text-[15px] font-medium capitalize"
-              style={{
-                background: residential ? AMBER : "#ffffff",
-                color: residential ? "#171813" : "#121212",
-              }}
+              style={{ background: "#ffffff", color: "#121212" }}
             >
               {str(data.switchResidential) || "Residential"}
             </span>

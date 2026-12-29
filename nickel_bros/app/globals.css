@@ -479,7 +479,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 /* A logo band. Its height is the section's own --nb-band, which the drawing
    sets per band: the tallest logo fills it and the rest keep their own shape
    inside it. The narrow page holds it to 64, where the full height would be
-   one logo per screenful. 1.4 is the widest logo in the drawing measured
+   one logo per screenful. 1.9 is the widest logo in the drawings measured
    against its band. */
 .nb-logo {
   height: min(var(--nb-band, 80px), 64px);
@@ -487,7 +487,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 
 .nb-logo-img {
   max-height: min(var(--nb-band, 80px), 64px);
-  max-width: calc(min(var(--nb-band, 80px), 64px) * 1.4);
+  max-width: calc(min(var(--nb-band, 80px), 64px) * 1.9);
 }
 
 @container page (min-width: 672px) {
@@ -497,7 +497,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 
   .nb-logo-img {
     max-height: var(--nb-band, 80px);
-    max-width: calc(var(--nb-band, 80px) * 1.4);
+    max-width: calc(var(--nb-band, 80px) * 1.9);
   }
 }
 

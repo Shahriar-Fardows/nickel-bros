@@ -161,9 +161,7 @@ export function defaultGlobal(kind: GlobalKind): PageSectionData {
     /* The two sides say different things about themselves in the band:
        the drawing writes one over the industrial home page and the
        other above the listings. */
-    tagline: residential
-      ? "Heavy lifting & transportation since 1956"
-      : "Structural moving since 1956",
+    tagline: "Structural moving since 1956",
     /*
      * The two sides carry different menus because they are selling to
      * different people: one is choosing a contractor for a port, the
@@ -172,7 +170,7 @@ export function defaultGlobal(kind: GlobalKind): PageSectionData {
     menu: residential
       ? [
           {
-            label: "Find Your Home",
+            label: "Homes For Sale",
             kind: "dropdown",
             links: [
               { label: "Home Listing", href: "/residential/home-listing" },
@@ -206,6 +204,7 @@ export function defaultGlobal(kind: GlobalKind): PageSectionData {
               { label: "Developer Resources", href: "/residential/developer-resources" },
             ],
           },
+          { label: "News", kind: "link", href: "/news" },
         ]
       : [
           {

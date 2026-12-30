@@ -145,11 +145,23 @@ export default function NewPageDialog({
   const root = surface === "main" ? "" : `/${surface}`;
   const parent = parents.find((page) => page._id === parentId);
   const prefix = parent ? `${parent.path}/` : `${root}/`;
-  const path = `${prefix}${handle}`;
-
-  const clash = handle ? pages.find((page) => page.path === path) : undefined;
 
   const template = pageTemplate(start);
+
+  /*
+   * A side's front page is the side itself.
+   *
+   * /industrial, not /industrial/something — the one address on that
+   * half of the site the handle cannot spell, because the handle is
+   * always a segment under the prefix. The template says whether this
+   * is that page, so the dialog never has to guess it from a name
+   * somebody typed.
+   */
+  const landing = Boolean(template?.landing) && surface !== "main" && !parent;
+  const slug = landing ? surface : handle;
+  const path = landing ? root : `${prefix}${handle}`;
+
+  const clash = slug ? pages.find((page) => page.path === path) : undefined;
   const source = content.find((page) => page._id === copyFrom);
 
   /* What the page will be built from, whichever starting point was picked. */
@@ -166,7 +178,7 @@ export default function NewPageDialog({
 
   const ready =
     Boolean(title.trim()) &&
-    Boolean(handle) &&
+    Boolean(slug) &&
     !clash &&
     (start !== DUPLICATE || Boolean(source));
 
@@ -201,11 +213,11 @@ export default function NewPageDialog({
            flattened — is held back for the day a name is already taken,
            which is how /industrial/news and /residential/news can both
            exist without either being called something it is not. */
-        slug: pages.some((other) => other.slug === handle)
+        slug: pages.some((other) => other.slug === slug)
           ? slugify(path.replace(/^\//, "").replace(/\//g, "-"))
-          : handle,
+          : slug,
         path,
-        handle,
+        handle: slug,
         parent: parent?._id ?? null,
         surface: surfaceOf(path),
         group: parent?.group ?? "",
@@ -303,25 +315,38 @@ export default function NewPageDialog({
 
                 <label className="block">
                   <span className={LABEL}>URL</span>
-                  <span className="flex items-stretch overflow-hidden rounded-xl border border-slate-200 focus-within:border-slate-400">
-                    <span className="flex shrink-0 items-center bg-slate-50 px-2.5 text-xs text-slate-500">
-                      nickelbros.com{prefix}
+                  {landing ? (
+                    /* The front page of a side has one address and it is
+                       not a choice, so it is shown rather than asked for. */
+                    <span className="flex items-center rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2.5 text-sm text-slate-500">
+                      nickelbros.com{path}
                     </span>
-                    <input
-                      type="text"
-                      value={handle}
-                      placeholder="project-cargo"
-                      onChange={(e) => {
-                        setHandleEdited(true);
-                        setHandle(slugify(e.target.value));
-                      }}
-                      className="min-w-0 flex-1 px-2.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none"
-                    />
-                  </span>
+                  ) : (
+                    <span className="flex items-stretch overflow-hidden rounded-xl border border-slate-200 focus-within:border-slate-400">
+                      <span className="flex shrink-0 items-center bg-slate-50 px-2.5 text-xs text-slate-500">
+                        nickelbros.com{prefix}
+                      </span>
+                      <input
+                        type="text"
+                        value={handle}
+                        placeholder="project-cargo"
+                        onChange={(e) => {
+                          setHandleEdited(true);
+                          setHandle(slugify(e.target.value));
+                        }}
+                        className="min-w-0 flex-1 px-2.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none"
+                      />
+                    </span>
+                  )}
                   {clash ? (
                     <span className="mt-1.5 block text-[11px] font-semibold leading-snug text-rose-600">
                       {localText(clash.title)} already uses that address. Pick
                       another.
+                    </span>
+                  ) : landing ? (
+                    <span className={HINT}>
+                      The front page of {SURFACE_LABEL[surface]}, which the
+                      header&rsquo;s switch points at.
                     </span>
                   ) : (
                     <span className={HINT}>

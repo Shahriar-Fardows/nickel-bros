@@ -1,5 +1,6 @@
 import { PageSectionData, sampleSection } from "./sections";
 import { RESIDENTIAL_HOME } from "./residentialHome";
+import { INDUSTRIAL_HOME } from "./industrialHome";
 import { ABOUT_SLOTS } from "./aboutPage";
 import { PageType } from "./types";
 
@@ -58,6 +59,13 @@ export interface PageTemplateDef {
   pageType: PageType;
   /** Which part of the site this template suits; `null` means all three. */
   surfaces: ("main" | "industrial" | "residential")[] | null;
+  /**
+   * This template is a side's front page, so it takes the side's own
+   * address — /industrial rather than /industrial/something. Only one
+   * page per side can be it, and the new-page dialog says so when the
+   * side already has one.
+   */
+  landing?: boolean;
 }
 
 export const PAGE_TEMPLATES: PageTemplateDef[] = [
@@ -79,6 +87,7 @@ export const PAGE_TEMPLATES: PageTemplateDef[] = [
     pageType: "content",
     surfaces: ["residential"],
     stored: "landing",
+    landing: true,
     content: RESIDENTIAL_HOME,
     slots: [
       { type: "hero_gateway", name: "Hero" },
@@ -91,6 +100,30 @@ export const PAGE_TEMPLATES: PageTemplateDef[] = [
       { type: "testimonials", name: "Client Voice" },
       { type: "photo_row", name: "Photographs" },
       { type: "cta_banner", name: "Get Started CTA" },
+    ],
+  },
+  {
+    id: "industrial_home",
+    label: "Industrial home",
+    description:
+      "The industrial front page: what the crews lift and move, what covers it, and how far it travels.",
+    pageType: "content",
+    surfaces: ["industrial"],
+    stored: "landing",
+    landing: true,
+    content: INDUSTRIAL_HOME,
+    slots: [
+      { type: "hero_gateway", name: "Hero" },
+      { type: "logo_strip", name: "Trusted By" },
+      { type: "split_cta", name: "Portfolio" },
+      { type: "service_cards", name: "What We Do" },
+      { type: "text_image", name: "Insurance" },
+      { type: "tag_list", name: "Coverage Types" },
+      { type: "map_coverage", name: "Where We Work" },
+      { type: "case_studies", name: "Featured Projects" },
+      { type: "testimonials", name: "Client Voice" },
+      { type: "photo_row", name: "Photographs" },
+      { type: "contact_form", name: "Talk To Our Team" },
     ],
   },
   {

@@ -102,6 +102,11 @@ export default async function Page({
       sections={normalise(page)}
       header={header}
       footer={globals.footer}
+      /* The stored surface, not the side worked out above: that one
+         falls back to the industrial header for an address with no
+         half of its own, which is right for the header and wrong for
+         this — the universal home page is not an industrial page. */
+      side={page.surface}
     />
   );
 }

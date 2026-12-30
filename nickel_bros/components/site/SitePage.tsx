@@ -17,11 +17,19 @@ export default function SitePage({
   sections,
   header,
   footer,
+  side,
   children,
 }: {
   sections: PageSectionData[];
   header?: PageSectionData | null;
   footer?: PageSectionData | null;
+  /* Which half of the site this page belongs to, as it is stored:
+     "industrial", "residential", or "main" for the one page that is
+     neither. The stylesheet reads it, because the two halves do not
+     draw their header the same way over an opening photograph — the
+     industrial drawing stands its menu in a second row, the universal
+     home page keeps the single mixed row it has always had. */
+  side?: string;
   /* For the one page that is not built out of stored sections: the
      address the site does not hold. It is framed like every other page
      so that a visitor who mistyped a letter is still standing in the
@@ -46,7 +54,10 @@ export default function SitePage({
   const opening = openingLength(shown);
 
   return (
-    <div className="@container/page min-h-screen bg-[#0f1115]">
+    <div
+      className="@container/page min-h-screen bg-[#0f1115]"
+      data-side={side || "main"}
+    >
       <SiteMotion>
         {/*
          * The header stays at the top of the window for the whole page,
@@ -69,8 +80,15 @@ export default function SitePage({
                 ? "nb-header-over"
                 : "nb-header-stick"
             }
+            data-side={side || "main"}
           >
-            <SectionRenderer section={header} activeItem={null} />
+            {/* The header is a stored section, the same one on every
+                page of a half, so which half the reader is actually
+                on is for the page to say rather than the header. */}
+            <SectionRenderer
+              section={{ ...header, data: { ...header.data, side } }}
+              activeItem={null}
+            />
           </div>
         )}
 

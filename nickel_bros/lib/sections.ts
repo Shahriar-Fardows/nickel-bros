@@ -371,7 +371,22 @@ const SPLIT_CTA: SectionDef = {
       group: "Content",
       maxLength: 80,
     },
+    {
+      name: "headingHighlight",
+      label: "Picked out in yellow",
+      kind: "text",
+      group: "Content",
+      maxLength: 24,
+      help: "The opening words of the heading to set in yellow, such as a figure. Must match how they are spelt above.",
+    },
     { name: "body", label: "Body", kind: "textarea", group: "Content" },
+    {
+      name: "note",
+      label: "Note under the body",
+      kind: "textarea",
+      group: "Content",
+      help: "A smaller paragraph after the body.",
+    },
     {
       name: "buttonLabel",
       label: "Button label",
@@ -395,8 +410,9 @@ const SPLIT_CTA: SectionDef = {
       options: [
         { value: "amber", label: "Yellow", swatch: "#ffaf00" },
         { value: "bone", label: "Cream", swatch: "#f4f1e9" },
+        { value: "ink", label: "Dark", swatch: "#252723" },
       ],
-      help: "Cream sets the button in yellow and the text larger, as on a division panel.",
+      help: "Cream sets the button in yellow and the text larger, as on a division panel. Dark is the portfolio panel: white text on charcoal with an outlined button.",
     },
     {
       name: "arrangement",
@@ -442,6 +458,19 @@ const TEXT_IMAGE: SectionDef = {
         { value: "ink", label: "Dark", swatch: "#0f1115" },
         { value: "sage", label: "Sage", swatch: "#d9ddd2" },
       ],
+    },
+    {
+      name: "buttonLabel",
+      label: "Button label",
+      kind: "text",
+      group: "Button",
+      help: "Leave empty for a panel with no button.",
+    },
+    {
+      name: "buttonAction",
+      label: "Button action",
+      kind: "link",
+      group: "Button",
     },
   ],
 };
@@ -556,6 +585,25 @@ const TAG_LIST: SectionDef = {
       itemFields: [
         { name: "label", label: "Label", kind: "text", maxLength: 32 },
       ],
+    },
+    {
+      name: "note",
+      label: "Note below",
+      kind: "text",
+      group: "Content",
+      help: "One line under the labels, for a caveat such as how limits are set.",
+    },
+    {
+      name: "layout",
+      label: "Shape",
+      kind: "select",
+      group: "Style",
+      display: "segmented",
+      options: [
+        { value: "chips", label: "Chips" },
+        { value: "grid", label: "Ticked grid" },
+      ],
+      help: "Chips run the labels together in a line. The grid gives each one a tile of its own with a tick.",
     },
   ],
 };
@@ -695,6 +743,18 @@ const CASE_STUDIES: SectionDef = {
       maxLength: 80,
     },
     {
+      name: "layout",
+      label: "Layout",
+      kind: "select",
+      group: "Layout",
+      display: "segmented",
+      options: [
+        { value: "grid", label: "Two columns" },
+        { value: "feature", label: "One at a time" },
+      ],
+      help: "One at a time gives the project the full width of the page, with its name over the foot of the photograph and arrows to step through the rest.",
+    },
+    {
       name: "cardSource",
       label: "Card source",
       kind: "select",
@@ -726,12 +786,19 @@ const CASE_STUDIES: SectionDef = {
       label: "Cards",
       kind: "repeater",
       group: "Case studies",
-      maxItems: 3,
+      maxItems: 8,
       itemNoun: "card",
       itemTitleField: "title",
       showWhen: { field: "cardSource", equals: "manual" },
       itemFields: [
         { name: "image", label: "Image", kind: "image", group: "Card" },
+        {
+          name: "label",
+          label: "Line above the title",
+          kind: "text",
+          group: "Card",
+          maxLength: 60,
+        },
         {
           name: "title",
           label: "Title",
@@ -1442,6 +1509,17 @@ const MAP_COVERAGE: SectionDef = {
       help: "Framed draws the map with place counts on it, and a yellow panel beside it.",
     },
     {
+      name: "tone",
+      label: "Background",
+      kind: "select",
+      group: "Framed layout",
+      display: "segmented",
+      options: [
+        { value: "bone", label: "Cream", swatch: "#f4f1e9" },
+        { value: "ink", label: "Dark", swatch: "#252723" },
+      ],
+    },
+    {
       name: "mapCaption",
       label: "Caption on the map",
       kind: "text",
@@ -1933,6 +2011,14 @@ const CONTACT_FORM: SectionDef = {
         },
         { name: "label", label: "Label", kind: "text", group: "Field", maxLength: 40 },
         {
+          name: "placeholder",
+          label: "Grey text in the field",
+          kind: "text",
+          group: "Field",
+          maxLength: 80,
+          help: "What the field shows before anyone types in it. Worth setting where the label alone leaves a question, such as whether to include the country code.",
+        },
+        {
           name: "options",
           label: "Options",
           kind: "repeater",
@@ -2092,6 +2178,7 @@ const CONTACT_FORM: SectionDef = {
       options: [
         { value: "light", label: "Light", swatch: "#e9edf1" },
         { value: "ink", label: "Dark", swatch: "#141b2d" },
+        { value: "amber", label: "Yellow", swatch: "#ffaf00" },
       ],
     },
     {
@@ -3320,6 +3407,29 @@ const SERVICE_CARDS: SectionDef = {
       help: "Story cards are taller, with a bigger title, and carry no link.",
     },
     {
+      name: "tone",
+      label: "Background",
+      kind: "select",
+      group: "Style",
+      display: "segmented",
+      options: [
+        { value: "white", label: "White", swatch: "#ffffff" },
+        { value: "ink", label: "Dark", swatch: "#181a16" },
+      ],
+    },
+    {
+      name: "columns",
+      label: "Cards across",
+      kind: "select",
+      group: "Style",
+      display: "segmented",
+      options: [
+        { value: "two", label: "Two" },
+        { value: "four", label: "Four" },
+      ],
+      help: "Four across suits cards that carry a title and a link but no description.",
+    },
+    {
       name: "eyebrow",
       label: "Eyebrow",
       kind: "text",
@@ -3339,6 +3449,19 @@ const SERVICE_CARDS: SectionDef = {
       kind: "textarea",
       group: "Content",
       maxLength: 140,
+    },
+    {
+      name: "buttonLabel",
+      label: "Button label",
+      kind: "text",
+      group: "Button",
+      help: "Sits on the heading line, at the right-hand end.",
+    },
+    {
+      name: "buttonAction",
+      label: "Button action",
+      kind: "link",
+      group: "Button",
     },
     {
       name: "cards",

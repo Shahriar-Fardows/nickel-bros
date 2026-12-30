@@ -3,7 +3,8 @@
 import React from "react";
 import Link from "next/link";
 import { ArrowRight, Check, ChevronDown, Download, Menu, X } from "lucide-react";
-import { api, fileUrl } from "@/lib/api";
+import { api, ApiError, fileUrl } from "@/lib/api";
+import { crossing } from "./SideVeil";
 import HomeCard, { HOME_GRID } from "@/components/site/HomeCard";
 import { FileRef, House, Project, formatMoney } from "@/lib/types";
 import { ItemRecord } from "@/lib/itemPreview";
@@ -196,6 +197,13 @@ function Pill({
 }) {
   if (!label) return null;
 
+  /* It was reading the action only to choose between the arrow and the
+     download mark, and then not going anywhere: every button drawn
+     with this was a picture of a button. It now travels, the same way
+     ActionButton always has, and still draws as plain text where no
+     destination has been set and inside the editor. */
+  const downloads = action?.mode === "file";
+
   const skin =
     tone === "amber"
       ? "bg-[#ffaf00] text-slate-900"
@@ -210,19 +218,21 @@ function Pill({
             : "border border-slate-900/25 text-slate-900";
 
   return (
-    <span
+    <SiteLink
+      href={action ? hrefOf(action) : ""}
+      download={downloads || undefined}
       /* 56 tall, 24 of side padding, 16 between label and mark, 16px
          label — the drawing's numbers, once the page is wide enough to
          hold them. */
-      className={`inline-flex items-center gap-2.5 rounded-full px-5 py-3 text-sm font-medium @2xl/page:h-14 @2xl/page:py-0 @2xl/page:text-base ${PILL_GAP[gap]} ${PILL_PAD[padX]} ${skin} ${className}`}
+      className={`nb-pill inline-flex items-center gap-2.5 rounded-full px-5 py-3 text-sm font-medium @2xl/page:h-14 @2xl/page:py-0 @2xl/page:text-base ${PILL_GAP[gap]} ${PILL_PAD[padX]} ${skin} ${className}`}
     >
       <span>{label}</span>
-      {action?.mode === "file" ? (
+      {downloads ? (
         <Download className="h-3.5 w-3.5 @2xl/page:h-4 @2xl/page:w-4" />
       ) : (
         <ArrowRight className="h-3.5 w-3.5 @2xl/page:h-4 @2xl/page:w-4" />
       )}
-    </span>
+    </SiteLink>
   );
 }
 
@@ -465,10 +475,15 @@ const KNOB_EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 
 function Knob({
   box,
+  on = true,
   className,
   style,
 }: {
   box: { x: number; w: number; settled: boolean } | null;
+  /* False where neither choice is the one being read. The universal
+     home page belongs to no half, so the switch offers two places to
+     go and claims neither; the mark fades in on the half pressed. */
+  on?: boolean;
   className?: string;
   style?: React.CSSProperties;
 }) {
@@ -479,10 +494,10 @@ function Knob({
       style={{
         width: box?.w ?? 0,
         transform: `translateX(${box?.x ?? 0}px)`,
-        opacity: box ? 1 : 0,
+        opacity: box && on ? 1 : 0,
         transition: box?.settled
-          ? `transform 260ms ${KNOB_EASE}, width 260ms ${KNOB_EASE}`
-          : "none",
+          ? `transform 260ms ${KNOB_EASE}, width 260ms ${KNOB_EASE}, opacity 200ms ease`
+          : "opacity 200ms ease",
         ...style,
       }}
     />
@@ -732,29 +747,46 @@ function TextImage({ data }: SectionProps) {
       style={{ background: sage ? "#d9ddd2" : INK }}
     >
       <div
-        className={`flex flex-col justify-center gap-4 px-4 py-12 nb-measure @2xl/page:px-10 @2xl/page:py-[66px] ${
-          sage ? "@7xl/page:p-[60px]" : ""
+        /* The drawing's panel is 40 in from the page edge and 60 from the
+           top, which is the section margin everywhere else on the site —
+           so the horizontal padding is the shared one and only the
+           vertical is the panel's own. */
+        className={`flex flex-col justify-center px-4 py-12 nb-measure @2xl/page:px-10 @2xl/page:py-[66px] ${
+          sage ? "gap-10 @7xl/page:py-[60px]" : "gap-4"
         } ${first ? "@2xl/page:order-2" : ""}`}
       >
-        {sage ? (
-          <span className="t-tag font-bold text-[#171813]">
-            {str(data.eyebrow)}
-          </span>
-        ) : (
-          <Eyebrow>{str(data.eyebrow)}</Eyebrow>
-        )}
-        <Display
-          className={`t-h2 font-medium ${sage ? "text-[#171813]" : "text-white"}`}
-        >
-          {str(data.heading) || "Untitled heading"}
-        </Display>
-        {str(data.body) && (
-          <div
-            className={`max-w-[634px] t-body [&_a]:text-[#ffaf00] ${
-              sage ? "text-black/60" : "text-white/65"
-            }`}
-            dangerouslySetInnerHTML={{ __html: str(data.body) }}
-          />
+        <div className={`flex flex-col ${sage ? "gap-5" : "gap-4"}`}>
+          {sage ? (
+            <span className="t-tag font-bold text-[#171813]">
+              {str(data.eyebrow)}
+            </span>
+          ) : (
+            <Eyebrow>{str(data.eyebrow)}</Eyebrow>
+          )}
+          <Display
+            className={`t-h2 font-medium ${sage ? "text-[#171813]" : "text-white"}`}
+          >
+            {str(data.heading) || "Untitled heading"}
+          </Display>
+          {str(data.body) && (
+            <div
+              className={`max-w-[634px] t-body [&_a]:text-[#ffaf00] ${
+                sage ? "text-black/70" : "text-white/65"
+              }`}
+              dangerouslySetInnerHTML={{ __html: str(data.body) }}
+            />
+          )}
+        </div>
+
+        {str(data.buttonLabel) && (
+          <div>
+            <Pill
+              label={str(data.buttonLabel)}
+              action={link(data.buttonAction)}
+              tone={sage ? "ink" : "amber"}
+              padX={6}
+            />
+          </div>
         )}
       </div>
 
@@ -881,6 +913,45 @@ function ChecklistColumns({ data, activeItem = null }: SectionProps) {
 
 function TagList({ data, activeItem = null }: SectionProps) {
   const tags = rows(data.tags);
+  const note = str(data.note);
+
+  /* The coverage band: each cover gets a tile of its own with a tick, so
+     the list reads as a set of things that are in place rather than as a
+     sentence of comma-separated terms. */
+  if (str(data.layout) === "grid") {
+    return (
+      <section
+        className="flex flex-col gap-5 px-4 py-10 nb-measure @2xl/page:px-10 @2xl/page:py-[50px]"
+        style={{ background: "#1e1e1e" }}
+      >
+        <Display className="text-lg font-bold uppercase leading-[17.6px] text-white">
+          {str(data.heading) || "Untitled heading"}
+        </Display>
+
+        <div className="grid gap-2 @2xl/page:grid-cols-2 @5xl/page:grid-cols-3">
+          {tags.map((tag, index) => (
+            <span
+              key={index}
+              className={`flex items-center gap-2.5 bg-[#fffdf8]/[0.08] p-4 text-base font-medium capitalize text-white ${itemOutline(
+                index,
+                activeItem,
+              )}`}
+            >
+              <Check
+                className="h-[18px] w-[18px] shrink-0"
+                strokeWidth={1.8}
+                style={{ color: AMBER }}
+                aria-hidden
+              />
+              {str(tag.label) || "Tag"}
+            </span>
+          ))}
+        </div>
+
+        {note && <p className="t-body text-white/75">{note}</p>}
+      </section>
+    );
+  }
 
   return (
     <section
@@ -904,6 +975,8 @@ function TagList({ data, activeItem = null }: SectionProps) {
           </span>
         ))}
       </div>
+
+      {note && <p className="mt-5 t-body text-white/75">{note}</p>}
     </section>
   );
 }
@@ -954,7 +1027,11 @@ function LogoStrip({ data, activeItem = null }: SectionProps) {
         above
           ? "py-8 text-center @2xl/page:py-10"
           : `flex flex-wrap items-center gap-x-10 gap-y-5 py-8 @2xl/page:gap-x-[69px] ${
-              large ? "@2xl/page:py-[3.5px]" : "@2xl/page:py-[3px]"
+              /* How tall this band stands is in the stylesheet, under
+                 .nb-logo-roomy: the industrial drawing gives it 126,
+                 and the other halves of the site have bands of their
+                 own that nothing here should reach into. */
+              large ? "@2xl/page:py-[3.5px]" : "nb-logo-roomy @2xl/page:py-[3px]"
             }`
       }`}
       /* The band goes out as a variable so the narrow page can hold it
@@ -972,7 +1049,7 @@ function LogoStrip({ data, activeItem = null }: SectionProps) {
             ? "mb-5"
             : large
               ? "mb-5 w-full shrink-0 flex-col gap-2 border-r-0 pr-0 @2xl/page:mb-0 @2xl/page:flex @2xl/page:h-[88px] @2xl/page:w-[320px] @2xl/page:justify-center @2xl/page:border-r"
-              : "mb-5 w-full shrink-0 border-r-0 pr-0 @2xl/page:mb-0 @2xl/page:w-[184px] @2xl/page:border-r @2xl/page:pr-0"
+              : "nb-logo-label mb-5 w-full shrink-0 border-r-0 pr-0 @2xl/page:mb-0 @2xl/page:w-[184px] @2xl/page:border-r @2xl/page:pr-0"
         }
         style={
           above ? undefined : { borderColor: large ? "#1212123d" : hairline }
@@ -1083,6 +1160,140 @@ function LogoStrip({ data, activeItem = null }: SectionProps) {
  * Linked is the default and the point: the image, title and summary are read
  * live from the project, so renaming it there renames it here.
  */
+type StudyCard = {
+  eyebrow: string;
+  title: string;
+  challenge: string;
+  solution: string;
+  image: FileRef | null;
+};
+
+/**
+ * Featured projects, one at a time.
+ *
+ * The grid treats projects as a list to scan. This treats them as one
+ * photograph at a time, the way the Industrial page does: the picture has
+ * the whole width, the project's name sits on the dark foot of it, and the
+ * arrows are the only way through — so the page shows a job rather than a
+ * catalogue of them.
+ */
+function FeatureStudies({
+  data,
+  activeItem,
+  cards,
+}: {
+  data: Record<string, unknown>;
+  activeItem: number | null;
+  cards: StudyCard[];
+}) {
+  const [picked, setPicked] = React.useState(0);
+  const current = Math.min(activeItem ?? picked, Math.max(cards.length - 1, 0));
+  const card = cards[current];
+  const step = (by: number) =>
+    setPicked((cards.length + current + by) % cards.length);
+
+  return (
+    <section
+      className="flex flex-col gap-10 pt-12 @7xl/page:gap-14 @7xl/page:pt-[50px]"
+      style={{ background: "#1c1e1a" }}
+    >
+      {(str(data.eyebrow) || str(data.heading) || str(data.buttonLabel)) && (
+        <div className="flex flex-col gap-6 px-6 nb-measure @2xl/page:px-10 @5xl/page:flex-row @5xl/page:items-end @5xl/page:justify-between">
+          <div className="flex flex-col gap-5 @5xl/page:max-w-[802px]">
+            <span className="t-tag font-bold" style={{ color: AMBER }}>
+              {str(data.eyebrow)}
+            </span>
+            <Display className="t-h2 font-medium text-white">
+              {str(data.heading) || "Untitled heading"}
+            </Display>
+          </div>
+          {str(data.buttonLabel) && (
+            <div className="shrink-0">
+              <Pill
+                label={str(data.buttonLabel)}
+                action={link(data.buttonAction)}
+                tone="outlineSoft"
+                padX={6}
+              />
+            </div>
+          )}
+        </div>
+      )}
+
+      {!card ? (
+        <p className="mx-6 mb-10 border border-dashed border-white/15 px-6 py-8 text-center text-xs font-medium text-white/40 @2xl/page:mx-10">
+          No projects linked yet.
+        </p>
+      ) : (
+        <div className="relative aspect-[1440/663] w-full bg-white/[0.06]">
+          {card.image?.url ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={fileUrl(card.image.url)}
+              alt={card.image.alt ?? card.title}
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+          ) : null}
+          {/* The name is set on the photograph, so the photograph has to
+              darken towards its foot for the name to be readable on any
+              of them. */}
+          <div className="absolute inset-0 bg-gradient-to-b from-transparent to-black/[0.56]" />
+
+          <div
+            className={`absolute inset-x-0 bottom-0 flex items-end justify-between gap-6 px-6 pb-6 nb-measure @2xl/page:px-10 @7xl/page:pb-16 ${itemOutline(
+              current,
+              activeItem,
+            )}`}
+          >
+            <div className="flex max-w-[630px] flex-col">
+              {card.eyebrow && (
+                <span className="t-tag font-bold" style={{ color: AMBER }}>
+                  {card.eyebrow}
+                </span>
+              )}
+              <h3 className="t-h3 mt-2 font-medium text-white">
+                {card.title || "Untitled project"}
+              </h3>
+              {card.challenge && (
+                <p className="mt-2 max-w-[512px] t-body text-white">
+                  {card.challenge}
+                </p>
+              )}
+            </div>
+
+            {cards.length > 1 && (
+              <div className="flex shrink-0 gap-2">
+                <button
+                  type="button"
+                  aria-label="Previous project"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    step(-1);
+                  }}
+                  className="inline-flex h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-[#ffaf00] text-[#171813] hover:opacity-85 @2xl/page:h-14 @2xl/page:w-14"
+                >
+                  <ArrowRight className="h-5 w-5 rotate-180 @2xl/page:h-6 @2xl/page:w-6" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Next project"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    step(1);
+                  }}
+                  className="inline-flex h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-[#ffaf00] text-[#171813] hover:opacity-85 @2xl/page:h-14 @2xl/page:w-14"
+                >
+                  <ArrowRight className="h-5 w-5 @2xl/page:h-6 @2xl/page:w-6" />
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
 function CaseStudies({ data, activeItem = null }: SectionProps) {
   const { projects } = useProjects();
   const manual = str(data.cardSource) === "manual";
@@ -1092,7 +1303,7 @@ function CaseStudies({ data, activeItem = null }: SectionProps) {
 
   const cards = manual
     ? rows(data.cards).map((card) => ({
-        eyebrow: "",
+        eyebrow: str(card.label),
         title: str(card.title),
         challenge: str(card.summary),
         solution: "",
@@ -1105,6 +1316,10 @@ function CaseStudies({ data, activeItem = null }: SectionProps) {
         solution: localText(project.solution),
         image: project.thumbnail ?? null,
       }));
+
+  if (str(data.layout) === "feature") {
+    return <FeatureStudies data={data} activeItem={activeItem} cards={cards} />;
+  }
 
   return (
     <section style={{ background: INK }}>
@@ -1227,41 +1442,76 @@ function SplitCta({ data }: SectionProps) {
   const first = imageFirst(data);
 
   /* A division panel on a division-intro page: cream, the name at the top
-     and the sentence and button at the foot, with the button in yellow. */
+     and the sentence and button at the foot, with the button in yellow.
+     Dark is the portfolio panel on the Industrial page: charcoal, white
+     text, a figure picked out in yellow and an outlined button. */
   const cream = str(data.tone) === "bone";
-  const spread = str(data.arrangement) === "spread";
+  const dark = str(data.tone) === "ink";
+  const spread = str(data.arrangement) === "spread" || dark;
+
+  /* The heading opens with a figure the drawing sets in yellow. It is
+     stored as part of the heading rather than beside it, so the line
+     still reads as one sentence wherever it is listed or searched. */
+  const heading = str(data.heading) || "Untitled heading";
+  const lit = str(data.headingHighlight);
+  const marked = lit && heading.startsWith(lit);
 
   return (
-    <section className="nb-measure-split grid @2xl/page:grid-cols-2">
+    <section
+      className="nb-measure-split grid @2xl/page:grid-cols-2"
+      style={dark ? { background: "#1c1e1a" } : undefined}
+    >
       <div
         className={`flex flex-col gap-8 px-4 py-12 nb-measure @2xl/page:px-10 @2xl/page:py-14 @7xl/page:p-[60px] ${
           spread
-            ? "justify-between @7xl/page:min-h-[531px] @7xl/page:gap-[60px]"
+            ? `justify-between @7xl/page:gap-[60px] ${
+                dark ? "@7xl/page:py-[50px]" : "@7xl/page:min-h-[531px]"
+              }`
             : "justify-center @7xl/page:gap-[87px]"
         } ${first ? "@2xl/page:order-2" : ""}`}
-        style={{ background: cream ? "#f4f1e9" : AMBER }}
+        style={{ background: dark ? "#252723" : cream ? "#f4f1e9" : AMBER }}
       >
         {/* The text block and the button are two things 87px apart in the
             drawing, so the gap is between them and not inside either. */}
         <div className="flex flex-col gap-5">
-          <span className="t-tag font-bold text-[#171813]">
+          <span
+            className="t-tag font-bold"
+            style={{ color: dark ? AMBER : "#171813" }}
+          >
             {str(data.eyebrow)}
           </span>
           <Display
-            className={`font-medium text-[#171813] ${
-              spread
-                ? "text-[40px] leading-[1.15] @7xl/page:text-[52px] @7xl/page:leading-[70.56px]"
-                : "t-h2 max-w-[564px]"
+            className={`font-medium ${dark ? "text-white" : "text-[#171813]"} ${
+              dark
+                ? "t-h2"
+                : spread
+                  ? "text-[40px] leading-[1.15] @7xl/page:text-[52px] @7xl/page:leading-[70.56px]"
+                  : "t-h2 max-w-[564px]"
             }`}
           >
-            {str(data.heading) || "Untitled heading"}
+            {marked ? (
+              <>
+                <span style={{ color: AMBER }}>{lit}</span>
+                {heading.slice(lit.length)}
+              </>
+            ) : (
+              heading
+            )}
           </Display>
           {!spread && str(data.body) && (
             <p className="t-h3 font-medium text-black">{str(data.body)}</p>
           )}
+          {dark && str(data.body) && (
+            <p className="t-h3 font-medium text-[#f4f1e9]">
+              {str(data.body)}
+            </p>
+          )}
+          {dark && str(data.note) && (
+            <p className="t-body text-white/75">{str(data.note)}</p>
+          )}
         </div>
         <div className="flex flex-col gap-8 @7xl/page:gap-10">
-          {spread && str(data.body) && (
+          {spread && !dark && str(data.body) && (
             <p className="text-2xl font-medium leading-9 tracking-[-1px] text-[#171813] @7xl/page:text-[28px] @7xl/page:leading-[40px]">
               {str(data.body)}
             </p>
@@ -1270,8 +1520,8 @@ function SplitCta({ data }: SectionProps) {
             <Pill
               label={str(data.buttonLabel)}
               action={link(data.buttonAction)}
-              tone={cream ? "amber" : "ink"}
-              padX={7}
+              tone={dark ? "outlineSoft" : cream ? "amber" : "ink"}
+              padX={6}
             />
           </div>
         </div>
@@ -1342,6 +1592,23 @@ function ResidentialHeader({ data, activeItem = null }: SectionProps) {
   /* Below the measure the two rows fold into one panel behind a button,
      as the Industrial header does: a bar of 64 instead of 300. */
   const [open, setOpen] = React.useState(false);
+
+  /*
+   * The side switch, worked out the same way as the other header's.
+   * This one had Industrial painted amber in the markup, so every
+   * residential page said you were on the industrial side — and the
+   * universal home page, which is on neither, said it too.
+   */
+  const onSide = str(data.side);
+  const here = onSide === "residential" ? 1 : 0;
+  const lit = onSide === "residential" || onSide === "industrial";
+  const [pressed, setPressed] = React.useState<{
+    half: number;
+    from: number;
+  } | null>(null);
+  const took = Boolean(pressed && pressed.from === here);
+  const marked = took && pressed ? pressed.half : here;
+  const { hold: holdSide, box: sideBox } = useKnob(marked);
 
   const text = "text-base font-normal capitalize text-white";
   const chevron = <ChevronDown className="h-[18px] w-[18px]" aria-hidden />;
@@ -1417,16 +1684,34 @@ function ResidentialHeader({ data, activeItem = null }: SectionProps) {
                 </nav>
 
                 {(str(data.switchIndustrial) || str(data.switchResidential)) && (
-                  <span className="inline-flex shrink-0 overflow-hidden rounded-full border border-black/40">
+                  <span
+                    ref={holdSide}
+                    className="relative inline-flex h-[46px] shrink-0 overflow-hidden rounded-full border border-black/40 bg-white"
+                  >
+                    <Knob
+                      box={sideBox}
+                      on={lit || took}
+                      style={{ background: AMBER }}
+                    />
                     <SiteLink
+                      data-half
                       href={str(data.switchIndustrialHref)}
-                      className="flex h-[46px] items-center bg-[#ffaf00] px-5 text-base font-medium capitalize text-[#171813]"
+                      className="relative flex items-center px-5 text-base font-medium capitalize text-[#171813]"
+                      onClick={() => {
+                        setPressed({ half: 0, from: here });
+                        crossing(str(data.switchIndustrialHref), window.location.pathname);
+                      }}
                     >
                       {str(data.switchIndustrial) || "Industrial"}
                     </SiteLink>
                     <SiteLink
+                      data-half
                       href={str(data.switchResidentialHref)}
-                      className="flex h-[46px] items-center bg-white px-5 text-base font-medium capitalize text-[#121212]"
+                      className="relative flex items-center px-5 text-base font-medium capitalize text-[#171813]"
+                      onClick={() => {
+                        setPressed({ half: 1, from: here });
+                        crossing(str(data.switchResidentialHref), window.location.pathname);
+                      }}
                     >
                       {str(data.switchResidential) || "Residential"}
                     </SiteLink>
@@ -1680,7 +1965,15 @@ function OneRowHeader({ data, activeItem = null }: SectionProps) {
    * you pressed still says you are somewhere else. Industrial where
    * the header does not say, which is what it was before.
    */
-  const onResidential = str(data.side) === "residential";
+  /*
+   * Which half the page belongs to, and "main" for the universal home
+   * page, which belongs to neither. Lighting Industrial there said
+   * the reader was already on that side, so the link that takes them
+   * to it looked like the place they were standing.
+   */
+  const onSide = str(data.side);
+  const onResidential = onSide === "residential";
+  const lit = onResidential || onSide === "industrial";
   const switchHalf =
     "relative flex items-center px-[15px] text-[13px] font-medium capitalize @7xl/page:px-5 @7xl/page:text-base";
 
@@ -1706,23 +1999,27 @@ function OneRowHeader({ data, activeItem = null }: SectionProps) {
     from: number;
   } | null>(null);
   const press = (half: number) => setPressed({ half, from: side });
-  const marked = pressed && pressed.from === side ? pressed.half : side;
+  const took = Boolean(pressed && pressed.from === side);
+  const marked = took && pressed ? pressed.half : side;
   const { hold: holdSide, box: sideBox } = useKnob(marked);
 
   const sideSwitch = (str(data.switchIndustrial) ||
     str(data.switchResidential)) && (
     <span
       ref={holdSide}
-      className="relative inline-flex h-9 shrink-0 overflow-hidden rounded-full border border-[var(--nb-head-line)] bg-[var(--nb-head-chip)] @7xl/page:h-[44px]"
+      className="nb-head-switch relative inline-flex h-9 shrink-0 overflow-hidden rounded-full border border-[var(--nb-head-line)] bg-[var(--nb-head-chip)] @7xl/page:h-[44px]"
     >
-      <Knob box={sideBox} style={{ background: AMBER }} />
+      <Knob box={sideBox} on={lit || took} style={{ background: AMBER }} />
 
       <SiteLink
         data-half
         href={str(data.switchIndustrialHref)}
         className={switchHalf}
         style={{ color: "#171813" }}
-        onClick={() => press(0)}
+        onClick={() => {
+          press(0);
+          crossing(str(data.switchIndustrialHref), window.location.pathname);
+        }}
       >
         {str(data.switchIndustrial) || "Industrial"}
       </SiteLink>
@@ -1731,7 +2028,10 @@ function OneRowHeader({ data, activeItem = null }: SectionProps) {
         href={str(data.switchResidentialHref)}
         className={switchHalf}
         style={{ color: "#171813" }}
-        onClick={() => press(1)}
+        onClick={() => {
+          press(1);
+          crossing(str(data.switchResidentialHref), window.location.pathname);
+        }}
       >
         {str(data.switchResidential) || "Residential"}
       </SiteLink>
@@ -2588,23 +2888,45 @@ function MapCoverage({ data, activeItem = null }: SectionProps) {
     const clusters = rows(data.clusters);
     const caption = str(data.mapCaption);
     const foot = blocks[0];
+    /* The Industrial page's reach: the same frame on charcoal, with the
+       heading at statement size rather than page size, because the panel
+       beside the map is where the claim is made. */
+    const dark = str(data.tone) === "ink";
 
     return (
       <section
-        className="flex flex-col gap-8 px-6 py-12 nb-measure @2xl/page:px-10 @7xl/page:gap-[33px] @7xl/page:py-[60px]"
-        style={{ background: "#f4f1e9" }}
+        className={`flex flex-col gap-8 px-6 nb-measure @2xl/page:px-10 @7xl/page:gap-[33px] ${
+          dark ? "py-12 @7xl/page:py-[50px]" : "py-12 @7xl/page:py-[60px]"
+        }`}
+        style={{ background: dark ? "#252723" : "#f4f1e9" }}
       >
         <div className="flex flex-col gap-4">
-          <span className="t-tag font-bold text-[#121212]">
+          <span
+            className="t-tag font-bold"
+            style={{ color: dark ? AMBER : "#121212" }}
+          >
             {str(data.eyebrow)}
           </span>
-          <Display className="t-h2 font-medium text-[#121212]">
+          <Display
+            className={`font-medium ${
+              dark ? "t-h3 text-[#f4f1e9]" : "t-h2 text-[#121212]"
+            }`}
+          >
             {str(data.heading) || "Untitled heading"}
           </Display>
         </div>
 
-        <div className="grid gap-6 @5xl/page:grid-cols-[minmax(0,824fr)_minmax(0,536fr)] @7xl/page:gap-10">
-          <div className="relative h-[280px] overflow-hidden bg-[#dfe5ea] @2xl/page:h-[400px] @7xl/page:h-[520px]">
+        <div
+          className={`grid gap-6 ${
+            dark
+              ? "@5xl/page:grid-cols-[minmax(0,840fr)_minmax(0,521fr)] @5xl/page:gap-0"
+              : "@5xl/page:grid-cols-[minmax(0,824fr)_minmax(0,536fr)] @7xl/page:gap-10"
+          }`}
+        >
+          <div
+            className="relative h-[280px] overflow-hidden @2xl/page:h-[400px] @7xl/page:h-[520px]"
+            style={{ background: dark ? "#d9dbd2" : "#dfe5ea" }}
+          >
             {map?.url ? (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img
@@ -2638,15 +2960,27 @@ function MapCoverage({ data, activeItem = null }: SectionProps) {
           </div>
 
           <div
-            className="flex flex-col justify-between gap-8 p-6 @7xl/page:p-10"
+            className={`flex flex-col gap-8 p-6 ${
+              dark
+                ? "justify-center @7xl/page:p-[60px]"
+                : "justify-between @7xl/page:p-10"
+            }`}
             style={{ background: AMBER }}
           >
-            <div className="flex flex-col gap-5">
-              <p className="t-h3 font-medium text-[#1c1e1a]">
+            <div className={`flex flex-col ${dark ? "gap-3" : "gap-5"}`}>
+              <p
+                className={`font-medium ${
+                  dark
+                    ? "text-[32px] leading-[1.06] text-[#252723] @7xl/page:text-[56px] @7xl/page:leading-[59px]"
+                    : "t-h3 text-[#1c1e1a]"
+                }`}
+              >
                 {str(data.lead)}
               </p>
               {str(data.leadNote) && (
-                <p className="t-body text-black/60">{str(data.leadNote)}</p>
+                <p className={`t-body ${dark ? "text-black" : "text-black/60"}`}>
+                  {str(data.leadNote)}
+                </p>
               )}
             </div>
             {foot && (
@@ -2943,91 +3277,399 @@ function ProjectGrid({ data }: SectionProps) {
 /* Form                                                                */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Which part of an enquiry a field answers.
+ *
+ * The inbox keeps a name, an email, a phone number and a company, and
+ * everything else as the message. An admin builds the form out of
+ * labels rather than out of those four, so the field says which it is
+ * by its type where the type is specific enough, and by its label
+ * where it is not. A field that matches none of them is not lost: it
+ * goes into the message under its own label, which is also what
+ * happens to a second field claiming a part already taken.
+ */
+const leadSlot = (field: Record<string, unknown>) => {
+  const type = str(field.type);
+  if (type === "email") return "email";
+  if (type === "phone") return "phone";
+
+  const label = str(field.label).toLowerCase();
+  if (/compan|organi[sz]ation|business/.test(label)) return "company";
+  if (/e-?mail/.test(label)) return "email";
+  if (/phone|mobile|telephone/.test(label)) return "phone";
+  if (/name/.test(label)) return "name";
+  return "";
+};
+
+/** Which half of the business the enquiry came from. */
+const divisionOf = (path: string) =>
+  path.startsWith("/residential")
+    ? "residential"
+    : path.startsWith("/industrial")
+      ? "industrial"
+      : "both";
+
 function ContactForm({ data, activeItem = null }: SectionProps) {
+  /* In the editor the form is a drawing of a form: the fields are
+     there to be pointed at and have their labels changed, not filled
+     in, and a click on one has to reach the canvas behind it. */
+  const inEditor = useInEditor();
   const fields = rows(data.formFields);
   const dark = str(data.background) === "ink";
+  /* The enquiry panel on the Industrial page: the whole band in yellow,
+     the heading at page size beside it, and the fields drawn as ruled
+     lines rather than boxes. */
+  const amber = str(data.background) === "amber";
   const split = str(data.columns) !== "stacked";
+
+  const [answers, setAnswers] = React.useState<Record<number, string>>({});
+  const [sending, setSending] = React.useState(false);
+  const [sent, setSent] = React.useState(false);
+  const [error, setError] = React.useState("");
+
+  const answer = (index: number) => answers[index] ?? "";
+  const write = (index: number, value: string) =>
+    setAnswers((all) => ({ ...all, [index]: value }));
+
+  const send = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (inEditor || sending) return;
+
+    /* The four the inbox keeps, and the rest written out under their
+       own labels so nothing anybody typed is dropped on the way. */
+    const slots: Record<string, string> = {};
+    const lines: string[] = [];
+
+    fields.forEach((field, index) => {
+      const value = answer(index).trim();
+      const slot = leadSlot(field);
+      if (slot && !slots[slot]) {
+        slots[slot] = value;
+        return;
+      }
+      if (value) lines.push(`${str(field.label) || "Answer"}: ${value}`);
+    });
+
+    setSending(true);
+    setError("");
+    try {
+      await api.post("/leads", {
+        name: slots.name || "",
+        email: slots.email || "",
+        phone: slots.phone || "",
+        company: slots.company || "",
+        message: lines.join("\n"),
+        division: divisionOf(window.location.pathname),
+        pageUrl: window.location.href,
+      });
+      setSent(true);
+    } catch (err) {
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : "That did not send. Please try again, or email us directly."
+      );
+    } finally {
+      setSending(false);
+    }
+  };
+
+  /* The ruled line under every answer, which is the drawing's field:
+     no box, no fill, just the rule and what is written above it. */
+  const lineClass = (long: boolean) =>
+    amber
+      ? `mt-1.5 flex items-center justify-between gap-2 border-b border-black/25 py-3.5 pl-1 pr-4 t-body ${
+          long ? "pb-10" : ""
+        }`
+      : `mt-1.5 flex items-center justify-between gap-2 border-b pb-1.5 text-[11px] ${
+          dark ? "border-white/20" : "border-slate-200"
+        } ${long ? "pb-8" : ""}`;
+
+  const inputClass = `w-full min-w-0 appearance-none bg-transparent outline-none ${
+    amber
+      ? "text-[#171813] placeholder:text-black/40"
+      : dark
+        ? "text-white placeholder:text-white/35"
+        : "text-slate-900 placeholder:text-slate-400"
+  } ${inEditor ? "pointer-events-none" : ""}`;
 
   return (
     <section
-      className={`px-4 py-10 nb-measure @2xl/page:px-10 @2xl/page:py-14 ${
-        dark ? "" : "bg-white"
-      }`}
-      style={dark ? { background: "#141b2d" } : undefined}
+      className={`px-4 py-10 nb-measure @2xl/page:px-10 ${
+        dark || amber ? "" : "bg-white"
+      } ${amber ? "@2xl/page:py-[50px]" : "@2xl/page:py-14"}`}
+      style={
+        dark
+          ? { background: "#141b2d" }
+          : amber
+            ? { background: AMBER }
+            : undefined
+      }
     >
-      <div className={`grid gap-8 ${split ? "@2xl/page:grid-cols-2" : ""}`}>
-        <div>
+      <div
+        className={`grid gap-8 ${
+          amber
+            ? "@5xl/page:grid-cols-[minmax(0,434fr)_minmax(0,866fr)] @7xl/page:gap-[60px]"
+            : split
+              ? "@2xl/page:grid-cols-2"
+              : ""
+        }`}
+      >
+        <div className={amber ? "flex flex-col gap-5" : ""}>
           <span
-            className={`block text-[10px] font-bold uppercase tracking-[0.18em] ${
-              dark ? "text-white/45" : "text-slate-400"
-            }`}
+            className={
+              amber
+                ? "t-tag font-bold text-[#171813]"
+                : `block text-[10px] font-bold uppercase tracking-[0.18em] ${
+                    dark ? "text-white/45" : "text-slate-400"
+                  }`
+            }
           >
             {str(data.eyebrow)}
           </span>
           <Display
-            className={`mt-2 text-3xl font-extrabold @2xl/page:text-4xl ${
-              dark ? "text-white" : "text-slate-900"
-            }`}
+            className={
+              amber
+                ? "t-h2 font-medium text-[#171813]"
+                : `mt-2 text-3xl font-extrabold @2xl/page:text-4xl ${
+                    dark ? "text-white" : "text-slate-900"
+                  }`
+            }
           >
             {str(data.heading) || "Untitled heading"}
           </Display>
           <p
-            className={`mt-3 max-w-[46ch] t-body ${
-              dark ? "text-white/60" : "text-slate-600"
-            }`}
+            className={
+              amber
+                ? "max-w-[384px] t-body text-black/60 @7xl/page:pt-3"
+                : `mt-3 max-w-[46ch] t-body ${
+                    dark ? "text-white/60" : "text-slate-600"
+                  }`
+            }
           >
             {str(data.intro)}
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-x-4 gap-y-5">
-          {fields.map((field, index) => (
-            <label
-              key={index}
-              className={`block ${
-                str(field.width) === "full" ? "col-span-2" : "col-span-1"
-              } ${itemOutline(index, activeItem)}`}
-            >
-              <span
-                className={`block text-[10px] font-bold uppercase tracking-wide ${
-                  dark ? "text-white/50" : "text-slate-500"
+        {sent ? (
+          /* What is left standing once it has gone: the one line the
+             page was given to say so, where the fields were. */
+          <p
+            className={`self-start t-h3 font-medium ${
+              amber
+                ? "text-[#171813]"
+                : dark
+                  ? "text-white"
+                  : "text-slate-900"
+            }`}
+            role="status"
+          >
+            {str(data.successMessage) ||
+              "Thank you — your message is with us, and somebody will come back to you."}
+          </p>
+        ) : (
+          <form
+            onSubmit={send}
+            noValidate={inEditor}
+            className={`grid grid-cols-2 ${
+              amber ? "gap-x-5 gap-y-6 self-start" : "gap-x-4 gap-y-5"
+            }`}
+          >
+            {fields.map((field, index) => {
+              const type = str(field.type);
+              const long = type === "long";
+              const label = str(field.label) || "Untitled field";
+              const hint = fieldHint(type, field);
+              const required = field.required === true;
+
+              return (
+                <label
+                  key={index}
+                  className={`block ${
+                    str(field.width) === "full" ? "col-span-2" : "col-span-1"
+                  } ${itemOutline(index, activeItem)}`}
+                >
+                  <span
+                    className={
+                      amber
+                        ? "t-tag block font-bold text-black"
+                        : `block text-[10px] font-bold uppercase tracking-wide ${
+                            dark ? "text-white/50" : "text-slate-500"
+                          }`
+                    }
+                  >
+                    {label}
+                    {required ? " *" : ""}
+                  </span>
+
+                  <span className={lineClass(long)}>
+                    {type === "dropdown" ? (
+                      <>
+                        <select
+                          value={answer(index)}
+                          onChange={(e) => write(index, e.target.value)}
+                          required={required}
+                          tabIndex={inEditor ? -1 : undefined}
+                          aria-label={label}
+                          className={`${inputClass} ${
+                            answer(index)
+                              ? ""
+                              : amber
+                                ? "text-black/40"
+                                : dark
+                                  ? "text-white/35"
+                                  : "text-slate-400"
+                          }`}
+                        >
+                          <option value="">{hint}</option>
+                          {rows(field.options).map((option, i) => (
+                            <option key={i} value={str(option.label)}>
+                              {str(option.label)}
+                            </option>
+                          ))}
+                        </select>
+                        <ChevronDown
+                          className={`shrink-0 ${
+                            amber ? "h-[18px] w-[18px]" : "h-3 w-3"
+                          }`}
+                        />
+                      </>
+                    ) : type === "checkboxes" ? (
+                      <span className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                        {rows(field.options).map((option, i) => {
+                          const name = str(option.label);
+                          const picked = answer(index)
+                            .split(", ")
+                            .filter(Boolean);
+                          return (
+                            <span key={i} className="inline-flex items-center gap-2">
+                              <input
+                                type="checkbox"
+                                checked={picked.includes(name)}
+                                onChange={(e) =>
+                                  write(
+                                    index,
+                                    (e.target.checked
+                                      ? [...picked, name]
+                                      : picked.filter((p) => p !== name)
+                                    ).join(", ")
+                                  )
+                                }
+                                tabIndex={inEditor ? -1 : undefined}
+                                className={inEditor ? "pointer-events-none" : ""}
+                              />
+                              {name}
+                            </span>
+                          );
+                        })}
+                      </span>
+                    ) : type === "file" ? (
+                      /* An attachment has to be uploaded somewhere, and
+                         nothing here uploads one yet, so the field says
+                         what it is for rather than pretending to take a
+                         file and dropping it. */
+                      <span className={amber ? "text-black/40" : "text-inherit"}>
+                        {hint}
+                      </span>
+                    ) : long ? (
+                      <textarea
+                        value={answer(index)}
+                        onChange={(e) => {
+                          write(index, e.target.value);
+                          /* Grows with what is written rather than
+                             scrolling inside one line, which is the
+                             drawing's field and not a box. */
+                          e.target.style.height = "auto";
+                          e.target.style.height = `${e.target.scrollHeight}px`;
+                        }}
+                        rows={1}
+                        required={required}
+                        placeholder={hint}
+                        tabIndex={inEditor ? -1 : undefined}
+                        aria-label={label}
+                        className={`${inputClass} resize-none`}
+                      />
+                    ) : (
+                      <input
+                        type={
+                          type === "email"
+                            ? "email"
+                            : type === "phone"
+                              ? "tel"
+                              : "text"
+                        }
+                        value={answer(index)}
+                        onChange={(e) => write(index, e.target.value)}
+                        required={required}
+                        placeholder={hint}
+                        tabIndex={inEditor ? -1 : undefined}
+                        aria-label={label}
+                        className={inputClass}
+                      />
+                    )}
+                  </span>
+                </label>
+              );
+            })}
+
+            {error && (
+              <p
+                className={`col-span-2 t-body ${
+                  amber ? "text-[#8c1d18]" : "text-rose-500"
+                }`}
+                role="alert"
+              >
+                {error}
+              </p>
+            )}
+
+            <span className={`col-span-2 ${amber ? "pt-2" : ""}`}>
+              <button
+                type="submit"
+                disabled={sending || inEditor}
+                className={`rounded-full disabled:opacity-70 ${
+                  inEditor ? "pointer-events-none" : ""
                 }`}
               >
-                {str(field.label) || "Untitled field"}
-                {field.required ? " *" : ""}
-              </span>
-              <span
-                className={`mt-1.5 flex items-center justify-between border-b pb-1.5 text-[11px] ${
-                  dark
-                    ? "border-white/20 text-white/35"
-                    : "border-slate-200 text-slate-400"
-                } ${str(field.type) === "long" ? "pb-8" : ""}`}
-              >
-                <span>{fieldHint(str(field.type), field)}</span>
-                {str(field.type) === "dropdown" && (
-                  <ChevronDown className="h-3 w-3" />
+                {amber ? (
+                  <Pill
+                    label={
+                      sending
+                        ? "Sending…"
+                        : str(data.submitLabel) || "Send Message"
+                    }
+                    tone="ink"
+                    padX={8}
+                  />
+                ) : (
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-full px-5 py-2 text-[11px] font-bold ${
+                      dark
+                        ? "bg-[#ffaf00] text-slate-900"
+                        : "bg-[#141b2d] text-white"
+                    }`}
+                  >
+                    {sending
+                      ? "Sending…"
+                      : str(data.submitLabel) || "Send Message"}
+                    <ArrowRight className="h-3 w-3" />
+                  </span>
                 )}
-              </span>
-            </label>
-          ))}
-
-          <span className="col-span-2">
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-5 py-2 text-[11px] font-bold ${
-                dark ? "bg-[#ffaf00] text-slate-900" : "bg-[#141b2d] text-white"
-              }`}
-            >
-              {str(data.submitLabel) || "Send Message"}
-              <ArrowRight className="h-3 w-3" />
+              </button>
             </span>
-          </span>
-        </div>
+          </form>
+        )}
       </div>
     </section>
   );
 }
 
 const fieldHint = (type: string, field: Record<string, unknown>) => {
+  /* What the field says before anyone types in it. Set per field where it
+     is worth saying — "Include country code" asks for something the label
+     alone does not — and otherwise left to the type's own wording. */
+  const own = str(field.placeholder);
+  if (own) return own;
   if (type === "dropdown") {
     const first = rows(field.options)[0];
     return first ? str(first.label) : "Choose one";
@@ -3582,8 +4224,11 @@ function HeroGateway({ data, activeItem = null }: SectionProps) {
         {lead ? (
           /* The rule is the drawing's: a hairline across the foot of the
              photograph, with the sentence and the buttons hung from it. */
-          <div className="mt-6 flex flex-wrap items-center gap-x-10 gap-y-5 border-t border-white/30 pt-6 @2xl/page:mt-8 @2xl/page:max-w-[829px]">
-            <p className="whitespace-pre-line t-body text-white">{lead}</p>
+          <div className="mt-6 flex flex-wrap items-end justify-between gap-x-10 gap-y-5 border-t border-white/30 pt-6 @2xl/page:mt-8 @2xl/page:max-w-[860px]">
+            {/* 311 wide, which is where the drawing breaks the line. */}
+            <p className="max-w-[311px] whitespace-pre-line t-body text-white">
+              {lead}
+            </p>
             <div className="flex flex-wrap gap-3">{buttons}</div>
           </div>
         ) : (
@@ -4331,12 +4976,43 @@ function FaqAccordion({ data, activeItem = null }: SectionProps) {
 }
 
 function Newsletter({ data }: SectionProps) {
+  /* In the editor the rule is a drawing of a field: there to be
+     pointed at and relabelled, not typed into. */
+  const inEditor = useInEditor();
   const tone = str(data.background) || "amber";
   const ground = tone === "ink" ? INK : tone === "bone" ? BONE : AMBER;
   const dark = tone === "ink";
 
   const ink = dark ? "text-white" : "text-slate-900";
   const muted = dark ? "text-white/60" : "text-slate-900/70";
+
+  const [email, setEmail] = React.useState("");
+  const [sending, setSending] = React.useState(false);
+  const [done, setDone] = React.useState(false);
+  const [error, setError] = React.useState("");
+
+  const send = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (inEditor || sending) return;
+
+    setSending(true);
+    setError("");
+    try {
+      await api.post("/subscribers", {
+        email: email.trim(),
+        source: "website",
+      });
+      setDone(true);
+    } catch (err) {
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : "That did not go through. Please try again."
+      );
+    } finally {
+      setSending(false);
+    }
+  };
 
   return (
     <section
@@ -4363,23 +5039,59 @@ function Newsletter({ data }: SectionProps) {
 
       {/* A rule rather than a box: the band is already a block of colour,
           and a second one inside it fights with the heading. */}
-      <div className="flex flex-col justify-center gap-4">
-        <span
-          className={`flex h-[58px] items-center border-b text-base ${
-            dark
-              ? "border-white/30 text-white/50"
-              : "border-slate-900/30 text-slate-900/50"
-          }`}
+      {done ? (
+        <p
+          className={`flex items-center t-h3 font-medium ${ink}`}
+          role="status"
         >
-          {str(data.placeholder) || "Email address"}
-        </span>
-        <span className="self-end">
-          <Pill
-            label={str(data.buttonLabel) || "Subscribe"}
-            tone={dark ? "amber" : "ink"}
-          />
-        </span>
-      </div>
+          You&rsquo;re on the list — thank you.
+        </p>
+      ) : (
+        <form onSubmit={send} className="flex flex-col justify-center gap-4">
+          <span
+            className={`flex h-[58px] items-center border-b text-base ${
+              dark ? "border-white/30" : "border-slate-900/30"
+            }`}
+          >
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder={str(data.placeholder) || "Email address"}
+              aria-label={str(data.placeholder) || "Email address"}
+              tabIndex={inEditor ? -1 : undefined}
+              className={`w-full bg-transparent outline-none ${
+                dark
+                  ? "text-white placeholder:text-white/50"
+                  : "text-slate-900 placeholder:text-slate-900/50"
+              } ${inEditor ? "pointer-events-none" : ""}`}
+            />
+          </span>
+          {error && (
+            <p
+              className={`t-body ${dark ? "text-rose-300" : "text-[#8c1d18]"}`}
+              role="alert"
+            >
+              {error}
+            </p>
+          )}
+          <button
+            type="submit"
+            disabled={sending || inEditor}
+            className={`self-end rounded-full disabled:opacity-70 ${
+              inEditor ? "pointer-events-none" : ""
+            }`}
+          >
+            <Pill
+              label={
+                sending ? "Signing up…" : str(data.buttonLabel) || "Subscribe"
+              }
+              tone={dark ? "amber" : "ink"}
+            />
+          </button>
+        </form>
+      )}
     </section>
   );
 }
@@ -4458,15 +5170,24 @@ function RichText({ data, activeItem = null }: SectionProps) {
 /* ------------------------------------------------------------------ */
 
 /** The text-and-arrow the drawing ends each photo card with. */
-function CardLink({ label, className = "" }: { label: string; className?: string }) {
+function CardLink({
+  label,
+  action,
+  className = "",
+}: {
+  label: string;
+  action?: LinkValue;
+  className?: string;
+}) {
   if (!label) return null;
   return (
-    <span
+    <SiteLink
+      href={action ? hrefOf(action) : ""}
       className={`inline-flex items-center gap-2 text-base font-medium ${className}`}
     >
       {label}
       <ArrowRight className="h-4 w-4" />
-    </span>
+    </SiteLink>
   );
 }
 
@@ -4547,6 +5268,7 @@ function NewsRail({ data, activeItem = null }: SectionProps) {
                   </p>
                   <CardLink
                     label={str(row.linkLabel) || "Read More"}
+                    action={link(row.action)}
                     className="mt-3 text-[#ffaf00]"
                   />
                 </div>
@@ -4700,6 +5422,7 @@ function HomesFinder({ data, activeItem = null }: SectionProps) {
                       </p>
                       <CardLink
                         label={str(row.linkLabel) || "Learn more"}
+                        action={link(row.action)}
                         className="mt-3 text-[#ffaf00]"
                       />
                     </div>
@@ -4723,45 +5446,94 @@ function ServiceCards({ data, activeItem = null }: SectionProps) {
   const headed = Boolean(
     str(data.eyebrow) || str(data.heading) || str(data.subheading),
   );
+  /* The Industrial page's four capabilities: charcoal, four across, and
+     a title with nothing under it but the link. */
+  const dark = str(data.tone) === "ink";
+  const four = str(data.columns) === "four";
+  const button = str(data.buttonLabel);
 
   return (
     <section
-      className={`bg-white px-6 pb-12 nb-measure @2xl/page:px-10 ${
-        headed ? "pt-12 @7xl/page:py-[60px]" : "pt-0 @7xl/page:pb-16"
+      className={`px-6 pb-12 nb-measure @2xl/page:px-10 ${
+        dark ? "" : "bg-white"
+      } ${
+        headed
+          ? `pt-12 ${dark ? "@7xl/page:py-[50px]" : "@7xl/page:py-[60px]"}`
+          : "pt-0 @7xl/page:pb-16"
       }`}
+      style={dark ? { background: "#181a16" } : undefined}
     >
       <div className="flex flex-col gap-10">
-        <div className={`flex-col gap-4 ${headed ? "flex" : "hidden"}`}>
-          <span className="t-tag font-bold text-[#171813]">
-            {str(data.eyebrow)}
-          </span>
-          <Display className="t-h2 font-medium text-[#121212]">
-            {str(data.heading) || "Untitled heading"}
-          </Display>
-          {str(data.subheading) && (
-            <p className="t-h3 font-medium text-[#121212]/60">
-              {str(data.subheading)}
-            </p>
+        <div
+          className={`gap-6 @5xl/page:flex-row @5xl/page:items-end @5xl/page:justify-between ${
+            headed ? "flex flex-col" : "hidden"
+          }`}
+        >
+          <div className="flex flex-col gap-5">
+            <span
+              className="t-tag font-bold"
+              style={{ color: dark ? AMBER : "#171813" }}
+            >
+              {str(data.eyebrow)}
+            </span>
+            <Display
+              className={`t-h2 font-medium ${
+                dark ? "text-white" : "text-[#121212]"
+              }`}
+            >
+              {str(data.heading) || "Untitled heading"}
+            </Display>
+            {str(data.subheading) && (
+              <p
+                className={`t-h3 font-medium ${
+                  dark ? "text-white/75" : "text-[#121212]/60"
+                }`}
+              >
+                {str(data.subheading)}
+              </p>
+            )}
+          </div>
+          {button && (
+            <div className="shrink-0">
+              <Pill
+                label={button}
+                action={link(data.buttonAction)}
+                tone={dark ? "outlineSoft" : "outlineDark"}
+                padX={6}
+              />
+            </div>
           )}
         </div>
 
         {/* The cards in a row are as tall as the tallest, and each one's
             link sits under its own text, not at the foot of the card — the
             drawing leaves the shorter card's spare room at the bottom. */}
-        <div className="grid gap-6 @2xl/page:grid-cols-2 @7xl/page:gap-y-10">
+        <div
+          className={`grid @2xl/page:grid-cols-2 ${
+            four
+              ? "gap-4 @5xl/page:grid-cols-4"
+              : "gap-6 @7xl/page:gap-y-10"
+          }`}
+        >
           {cards.map((row, index) => {
             const photo = ref(row.image);
+            const note = str(row.body);
             return (
               <article
                 key={index}
-                className={`flex flex-col overflow-hidden border border-[#92918c]/20 ${itemOutline(
-                  index,
-                  activeItem,
-                )}`}
+                className={`flex flex-col overflow-hidden ${
+                  dark ? "" : "border border-[#92918c]/20"
+                } ${itemOutline(index, activeItem)}`}
               >
                 <div
-                  className={`relative h-[240px] shrink-0 bg-slate-900/10 @2xl/page:h-[280px] ${
-                    story ? "@7xl/page:h-[393px]" : "@7xl/page:h-[350px]"
+                  className={`relative shrink-0 ${
+                    dark ? "bg-white/[0.06]" : "bg-slate-900/10"
+                  } ${
+                    four
+                      ? "aspect-[328/293]"
+                      : `h-[240px] @2xl/page:h-[280px] ${
+                          story ? "@7xl/page:h-[393px]" : "@7xl/page:h-[350px]"
+                        }`
                   }`}
                 >
                   {photo?.url ? (
@@ -4774,26 +5546,50 @@ function ServiceCards({ data, activeItem = null }: SectionProps) {
                   ) : null}
                 </div>
 
-                <div className="flex flex-col gap-6 p-6">
+                <div
+                  className={`flex grow flex-col ${
+                    dark
+                      ? "gap-5 border-b border-l border-r border-white/[0.06] bg-white/[0.04] px-4 py-6"
+                      : "gap-6 p-6"
+                  }`}
+                >
                   <div className="flex flex-col gap-4">
                     <h3
-                      className={`border-b border-black/10 pb-6 font-medium text-[#171813] ${
-                        story
-                          ? "text-2xl font-semibold leading-10 tracking-[-1px] @7xl/page:pb-4"
-                          : "t-h3"
+                      className={`font-medium ${
+                        dark
+                          ? "text-2xl font-semibold leading-[31px] text-white"
+                          : story
+                            ? "border-b border-black/10 pb-6 text-2xl font-semibold leading-10 tracking-[-1px] text-[#171813] @7xl/page:pb-4"
+                            : "t-h3 border-b border-black/10 pb-6 text-[#171813]"
                       }`}
                     >
                       {str(row.title) || "Title"}
                     </h3>
-                    <p className={`t-body ${story ? "text-[#171813]/90" : "text-[#171813]"}`}>
-                      {str(row.body)}
-                    </p>
+                    {note && (
+                      <p
+                        className={`t-body ${
+                          dark
+                            ? "text-white/75"
+                            : story
+                              ? "text-[#171813]/90"
+                              : "text-[#171813]"
+                        }`}
+                      >
+                        {note}
+                      </p>
+                    )}
                   </div>
                   {!story && (
-                    <span className="t-tag inline-flex items-center gap-2 font-bold text-[#171813]">
+                    <SiteLink
+                      href={hrefOf(link(row.action))}
+                      className={`t-tag inline-flex items-center gap-2 font-bold ${
+                        dark ? "pt-3" : ""
+                      }`}
+                      style={{ color: dark ? AMBER : "#171813" }}
+                    >
                       {str(row.linkLabel) || "Learn more"}
                       <ArrowRight className="h-4 w-4" />
-                    </span>
+                    </SiteLink>
                   )}
                 </div>
               </article>

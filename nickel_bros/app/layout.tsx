@@ -3,6 +3,7 @@ import { Host_Grotesk, Inter, Libre_Franklin } from "next/font/google";
 import localFont from "next/font/local";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth";
+import SideVeil from "@/components/site/SideVeil";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -63,6 +64,9 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col bg-white text-slate-900 font-sans">
         <AuthProvider>{children}</AuthProvider>
+        {/* Outside the page on purpose: the crossing between the two
+            halves of the site has to outlive the page it starts on. */}
+        <SideVeil />
       </body>
     </html>
   );

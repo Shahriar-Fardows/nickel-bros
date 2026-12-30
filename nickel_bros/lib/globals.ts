@@ -270,17 +270,16 @@ export function defaultGlobal(kind: GlobalKind): PageSectionData {
     /*
      * The switch has to land somewhere real.
      *
-     * It used to point at /industrial and /residential, the two side
-     * home pages, and neither has been built — so the one control
-     * whose whole job is to carry somebody across the business took
-     * them to the not-found page instead.
+     * Each side has a front page of its own now, at the side's own
+     * address, which is where the switch belongs: / stays the company
+     * home that everybody arrives on, and pressing Industrial is how
+     * somebody says which half of the business they came for.
      *
-     * Until those two pages exist it points at the best page each side
-     * actually has: the home page, which is the industrial one, and
-     * the homes for sale. When the side home pages are built, put
-     * /industrial and /residential back here.
+     * Residential still points at the homes for sale, because that
+     * side's front page has not been built yet. When it is, this
+     * becomes /residential.
      */
-    switchIndustrialHref: "/",
+    switchIndustrialHref: "/industrial",
     switchResidentialHref: "/residential/home-listing",
     /*
      * Only the Residential header carries a button. On the Industrial

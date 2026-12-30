@@ -44,6 +44,105 @@ h2, h3, h4, h5, h6, .font-heading {
   font-family: 'Franklin Gothic', 'Franklin Gothic Medium', 'ITC Franklin Gothic', var(--font-franklin), 'Libre Franklin', Arial, sans-serif;
 }
 
+/*
+ * What a control does when you point at it.
+ *
+ * Three things were missing everywhere rather than in one place, so
+ * they are answered here rather than on three hundred buttons.
+ *
+ * The cursor first: a browser gives `button` the arrow, and Tailwind's
+ * reset does not change it, so every button in the site and the whole
+ * dashboard looked like text. An anchor already gets the hand; these
+ * are everything else that is pressed.
+ *
+ * Then the two states. Written at `:where()` strength, which is no
+ * strength at all, so any component that has its own idea — the
+ * navigation's hover, a row that lights up — overrides it without a
+ * fight, and a control with no idea of its own still answers.
+ *
+ * Not the maps: Google and Leaflet draw their own controls inside
+ * their own containers, and those come with their behaviour already.
+ */
+:where(
+    button:not(:disabled),
+    summary,
+    select:not(:disabled),
+    [role="button"]:not([aria-disabled="true"]),
+    [role="tab"],
+    input[type="checkbox"]:not(:disabled),
+    input[type="radio"]:not(:disabled),
+    input[type="file"]:not(:disabled),
+    label:has(> input[type="checkbox"]:not(:disabled)),
+    label:has(> input[type="radio"]:not(:disabled))
+  ) {
+  cursor: pointer;
+}
+
+:where(button:disabled, select:disabled, [aria-disabled="true"]) {
+  cursor: not-allowed;
+}
+
+:where(button, summary, [role="button"], [role="tab"], .nb-pill) {
+  transition:
+    opacity 150ms ease,
+    transform 120ms ease,
+    color 150ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+
+:where(
+    button:not(:disabled),
+    summary,
+    [role="button"]:not([aria-disabled="true"]),
+    [role="tab"],
+    .nb-pill
+  ):hover {
+  opacity: 0.85;
+}
+
+:where(
+    button:not(:disabled),
+    summary,
+    [role="button"]:not([aria-disabled="true"]),
+    [role="tab"],
+    .nb-pill
+  ):active {
+  opacity: 0.75;
+  transform: scale(0.98);
+}
+
+/* A button drawn around a pill would otherwise fade twice, once for
+   each, and land at a different grey from the pill beside it. */
+:where(button:has(> .nb-pill)):hover,
+:where(button:has(> .nb-pill)):active {
+  opacity: 1;
+  transform: none;
+}
+
+.gm-style button,
+.leaflet-container button,
+.leaflet-container a {
+  transition: none;
+}
+
+.gm-style button:hover,
+.gm-style button:active,
+.leaflet-container button:hover,
+.leaflet-container button:active {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(button, summary, [role="button"], [role="tab"], .nb-pill) {
+    transition: none;
+  }
+  :where(button, summary, [role="button"], [role="tab"], .nb-pill):active {
+    transform: none;
+  }
+}
+
 /* Hide default native date picker calendar icon in webkit browsers to avoid double icons */
 input[type="date"]::-webkit-calendar-picker-indicator {
   opacity: 0;
@@ -626,6 +725,39 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   }
 }
 
+/*
+ * The industrial band, 126 tall in its drawing.
+ *
+ * 48 is right where a logo row is one line among others and has to
+ * sit quietly, and it is what the other halves of the site use. Here
+ * the band is the whole section, and 48 inside 126 left it reading as
+ * a stripe with marks floating in it. The drawing has no single size
+ * — a square crest fills the band, a wordmark is a third of it — so
+ * this is the middle of that range, kept even because a row of client
+ * marks that are all different sizes is what the even box was written
+ * to stop.
+ *
+ * Held to the industrial half on purpose. The universal home page and
+ * the residential side have bands drawn their own way, and the last
+ * rule written without that guard changed all three.
+ */
+@container page (min-width: 672px) {
+  [data-side="industrial"] .nb-logo-even.nb-logo-roomy {
+    min-height: 126px;
+    --nb-cap: min(64px, var(--nb-band, 64px));
+  }
+
+  /* 182 by 88 in the drawing, with the rule after it running the
+     block rather than the one line of text. */
+  [data-side="industrial"] .nb-logo-roomy .nb-logo-label {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    width: 182px;
+    height: 88px;
+  }
+}
+
 .t-tag {
   font-size: 16px;
   line-height: 1;
@@ -836,6 +968,75 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   .nb-header-over .nb-header {
     background: transparent;
     border-bottom: 1px solid #ffffff33;
+  }
+
+  /*
+   * Both rows over the photograph.
+   *
+   * The white band is for a page that opens with content. The
+   * Industrial drawing opens with a picture and still wants the
+   * section menus on it: the company links and the switch above, the
+   * sections below, both written in white, with the plate standing
+   * beside the pair rather than inside the first row.
+   *
+   * Without this the second row was in the page and shown nowhere —
+   * Services, Our Work and Resources were reachable on a phone, where
+   * the drawer carries them, and on no desktop at all.
+   *
+   * The drawing gives the rows 71 and 79, the plate 239 by 157 at the
+   * page's own margin, and starts both rows 21 past its right edge.
+   */
+  .nb-header-over[data-side="industrial"]:has([data-rows="two"]) {
+    margin-bottom: -150px;
+  }
+
+  .nb-header-over[data-side="industrial"] [data-rows="two"] .nb-head-top,
+  .nb-header-over[data-side="industrial"] [data-rows="two"] .nb-head-row2 {
+    display: flex;
+  }
+
+  .nb-header-over[data-side="industrial"] [data-rows="two"] .nb-head-mixed,
+  .nb-header-over[data-side="industrial"] [data-rows="two"] .nb-head-cta {
+    display: none;
+  }
+
+  /* On their own row they are read at the size the drawing gives
+     them, rather than as an afterthought beside the navigation. */
+  .nb-header-over[data-side="industrial"] [data-rows="two"] .nb-head-small {
+    font-size: 16px;
+    opacity: 1;
+  }
+
+  .nb-header-over[data-side="industrial"] [data-rows="two"] .nb-head-switch {
+    height: 48px;
+  }
+
+  .nb-header-over[data-side="industrial"] [data-rows="two"] .nb-head-plate {
+    position: absolute;
+    top: 0;
+    left: 40px;
+    z-index: 10;
+    width: 239px;
+    height: auto;
+    margin-bottom: 0;
+  }
+
+  .nb-header-over[data-side="industrial"] [data-rows="two"] .nb-head-plate img {
+    width: 100%;
+    height: auto;
+  }
+
+  .nb-header-over[data-side="industrial"] [data-rows="two"] .nb-head-r1,
+  .nb-header-over[data-side="industrial"] [data-rows="two"] .nb-head-row2 {
+    padding-left: 300px;
+  }
+
+  .nb-header-over[data-side="industrial"] [data-rows="two"] .nb-head-r1 {
+    height: 71px;
+  }
+
+  .nb-header-over[data-side="industrial"] [data-rows="two"] .nb-head-row2 {
+    height: 79px;
   }
 
   /* The Residential header is two rows of 70 and a hairline, laid over the
@@ -1078,6 +1279,93 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   .nb-404-road,
   .nb-404-wheel,
   .nb-404-load {
+    animation: none;
+  }
+}
+
+/*
+ * The stand-in page.
+ *
+ * One animation on the parent rather than one per shape, so every
+ * bone catches the light at the same moment and the whole page reads
+ * as one thing arriving instead of forty boxes blinking apart.
+ *
+ * The sweep is a gradient moved across a fixed-size background, which
+ * costs nothing: no layout, no paint of the shapes themselves.
+ */
+.nb-bone {
+  background: #ffffff14;
+}
+
+.nb-skeleton .nb-bone {
+  background-image: linear-gradient(
+    100deg,
+    #ffffff00 20%,
+    #ffffff1f 42%,
+    #ffffff1f 54%,
+    #ffffff00 76%
+  );
+  background-repeat: no-repeat;
+  background-size: 220px 100%;
+  background-position: -220px 0;
+  animation: nb-sweep 1.5s ease-in-out infinite;
+}
+
+@keyframes nb-sweep {
+  to {
+    background-position: calc(100% + 220px) 0;
+  }
+}
+
+/* A page arriving should not also be a page flashing. */
+.nb-skeleton {
+  animation: nb-fade-in 200ms ease both;
+}
+
+@keyframes nb-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nb-skeleton,
+  .nb-skeleton .nb-bone {
+    animation: none;
+  }
+}
+
+/*
+ * The screen laid over the page while the side switch crosses.
+ *
+ * In before out: it covers the old page quickly so the swap underneath
+ * it is never seen, and lifts more slowly off the new one, which is the
+ * half the reader is meant to be looking at.
+ */
+.nb-veil {
+  animation: nb-veil-in 160ms ease both;
+}
+
+.nb-veil.is-leaving {
+  animation: nb-veil-out 220ms ease both;
+  pointer-events: none;
+}
+
+@keyframes nb-veil-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes nb-veil-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nb-veil,
+  .nb-veil.is-leaving {
     animation: none;
   }
 }

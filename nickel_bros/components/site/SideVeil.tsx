@@ -21,8 +21,17 @@ export function crossing(href: string, from: string) {
   window.dispatchEvent(new CustomEvent(SIDE_SWITCH));
 }
 
-/** Long enough to read as a move, short enough not to be a wait. */
-const LEAST = 420;
+/**
+ * How long the next page gets to arrive before anything is drawn.
+ *
+ * Next fetches the other half before it is asked for, so the crossing
+ * is usually over by now and the reader never sees a thing. Covering
+ * an instant move is worse than not covering it: the screen goes dark
+ * and comes back for no reason anybody watching could name.
+ */
+const PATIENCE = 180;
+/** Once it is up, long enough to be read rather than blinked. */
+const LEAST = 300;
 /** The fade out, which has to finish before the veil is taken away. */
 const LEAVING = 220;
 /** Nothing here is worth trapping somebody behind. */
@@ -32,16 +41,14 @@ const GIVE_UP = 6000;
  * The screen between the two halves of the site.
  *
  * Industrial and Residential are not two pages so much as two
- * versions of the whole site, and swapping one for the other in a
- * single frame reads as a glitch rather than as a move. This lays the
- * page's own shape over the top while the crossing happens and takes
- * it away once the new address is live.
+ * versions of the whole site, and swapping one for the other over a
+ * slow line leaves the reader on a dead page wondering whether the
+ * press landed. This lays the page's own shape over the top while
+ * that is happening and takes it away once the new address is live.
  *
- * It holds for a moment even when the next page is already in hand,
- * because a flash that is gone before it registers is worse than no
- * flash at all — and it waits for the address to actually change, so
- * a slow page is covered for as long as it takes rather than for a
- * guessed number of milliseconds.
+ * It is a cover for a wait, not an effect: nothing is drawn unless
+ * the wait is real. Once it is drawn it stays until the address
+ * actually changes rather than for a guessed number of milliseconds.
  *
  * Only the side switch raises it. Every other link goes straight
  * through, which is what a link within one half should do.
@@ -51,19 +58,34 @@ export default function SideVeil() {
   const [state, setState] = React.useState<"up" | "leaving" | null>(null);
   const from = React.useRef("");
   const at = React.useRef(0);
+  const due = React.useRef(0);
 
   React.useEffect(() => {
     const press = () => {
       from.current = window.location.pathname;
-      at.current = Date.now();
-      setState("up");
+      window.clearTimeout(due.current);
+      /* Held back rather than shown. If the page lands first the
+         effect below throws this away and nothing is ever drawn. */
+      due.current = window.setTimeout(() => {
+        at.current = Date.now();
+        setState("up");
+      }, PATIENCE);
     };
     window.addEventListener(SIDE_SWITCH, press);
-    return () => window.removeEventListener(SIDE_SWITCH, press);
+    return () => {
+      window.removeEventListener(SIDE_SWITCH, press);
+      window.clearTimeout(due.current);
+    };
   }, []);
 
-  /* Down once the address has changed, the rest of the moment served
-     first — and down regardless after a few seconds. */
+  /* Landed inside the grace: call off a veil that was still waiting,
+     which is every crossing the reader does not have to wait for. */
+  React.useEffect(() => {
+    if (path !== from.current) window.clearTimeout(due.current);
+  }, [path]);
+
+  /* Up: down once the address has changed, the rest of the moment
+     served first — and down regardless after a few seconds. */
   React.useEffect(() => {
     if (state !== "up") return;
 

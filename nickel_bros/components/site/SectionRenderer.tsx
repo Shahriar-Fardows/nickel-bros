@@ -2,12 +2,17 @@
 
 import React from "react";
 import Link from "next/link";
-import { ArrowRight, Check, ChevronDown, Download } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, Download, Menu, X } from "lucide-react";
 import { api, fileUrl } from "@/lib/api";
 import HomeCard, { HOME_GRID } from "@/components/site/HomeCard";
 import { FileRef, House, Project, formatMoney } from "@/lib/types";
 import { ItemRecord } from "@/lib/itemPreview";
-import { BUSINESS_SIDES, LinkValue, PageSectionData } from "@/lib/sections";
+import {
+  BUSINESS_SIDES,
+  isResidentialHeader,
+  LinkValue,
+  PageSectionData,
+} from "@/lib/sections";
 import { ICONS, IconValue, isUploadedIcon } from "@/lib/icons";
 import { projectsByIds, useProjects } from "@/lib/portfolio";
 import { stepRailBy } from "@/lib/motion";
@@ -164,15 +169,29 @@ const Display = ({
  * as well as the page, and a live link inside the preview would navigate
  * away from the editor on the first stray click.
  */
+/* The drawing sets its buttons with 24, 28 or 32px of side padding and a 16
+   or 20px gap to the arrow, depending on which frame they sit in. Named
+   classes rather than a computed one, so Tailwind can see every one. */
+const PILL_PAD = {
+  6: "@2xl/page:px-6",
+  7: "@2xl/page:px-7",
+  8: "@2xl/page:px-8",
+} as const;
+const PILL_GAP = { 4: "@2xl/page:gap-4", 5: "@2xl/page:gap-5" } as const;
+
 function Pill({
   label,
   action,
   tone = "amber",
+  padX = 6,
+  gap = 4,
   className = "",
 }: {
   label: string;
   action?: LinkValue;
-  tone?: "amber" | "ink" | "outline" | "outlineDark";
+  tone?: "amber" | "ink" | "white" | "outline" | "outlineSoft" | "outlineDark";
+  padX?: keyof typeof PILL_PAD;
+  gap?: keyof typeof PILL_GAP;
   className?: string;
 }) {
   if (!label) return null;
@@ -180,18 +199,22 @@ function Pill({
   const skin =
     tone === "amber"
       ? "bg-[#ffaf00] text-slate-900"
-      : tone === "ink"
+      : tone === "white"
+        ? "bg-white text-slate-900"
+        : tone === "ink"
         ? "bg-slate-900 text-white"
         : tone === "outline"
           ? "border border-[#ffffff99] text-white"
-          : "border border-slate-900/25 text-slate-900";
+          : tone === "outlineSoft"
+            ? "border border-white/30 text-white"
+            : "border border-slate-900/25 text-slate-900";
 
   return (
     <span
       /* 56 tall, 24 of side padding, 16 between label and mark, 16px
          label — the drawing's numbers, once the page is wide enough to
          hold them. */
-      className={`inline-flex items-center gap-2.5 rounded-full px-5 py-3 text-sm font-medium @2xl/page:h-14 @2xl/page:gap-4 @2xl/page:px-6 @2xl/page:py-0 @2xl/page:text-base ${skin} ${className}`}
+      className={`inline-flex items-center gap-2.5 rounded-full px-5 py-3 text-sm font-medium @2xl/page:h-14 @2xl/page:py-0 @2xl/page:text-base ${PILL_GAP[gap]} ${PILL_PAD[padX]} ${skin} ${className}`}
     >
       <span>{label}</span>
       {action?.mode === "file" ? (
@@ -540,7 +563,7 @@ function ActionButton({
 }: {
   label: string;
   action: LinkValue;
-  tone?: "amber" | "ink";
+  tone?: "amber" | "ink" | "outline";
 }) {
   if (!label) return null;
   const downloads = action.mode === "file";
@@ -552,7 +575,9 @@ function ActionButton({
       className={`inline-flex items-center gap-2 rounded-[5px] px-5 py-3 text-sm font-bold transition-opacity hover:opacity-90 ${
         tone === "amber"
           ? "bg-[#ffaf00] text-slate-900"
-          : "bg-slate-900 text-white"
+          : tone === "outline"
+            ? "border border-slate-900/40 text-slate-900"
+            : "bg-slate-900 text-white"
       }`}
     >
       <span>{label}</span>
@@ -697,21 +722,37 @@ function FeatureGrid({ data, activeItem = null }: SectionProps) {
 function TextImage({ data }: SectionProps) {
   const image = ref(data.image);
   const first = imageFirst(data);
+  const sage = str(data.tone) === "sage";
 
   return (
-    <section className="nb-measure-split grid @2xl/page:grid-cols-2" style={{ background: INK }}>
+    <section
+      className={`nb-measure-split grid @2xl/page:grid-cols-2 ${
+        sage ? "@7xl/page:min-h-[373px]" : ""
+      }`}
+      style={{ background: sage ? "#d9ddd2" : INK }}
+    >
       <div
         className={`flex flex-col justify-center gap-4 px-4 py-12 nb-measure @2xl/page:px-10 @2xl/page:py-[66px] ${
-          first ? "@2xl/page:order-2" : ""
-        }`}
+          sage ? "@7xl/page:p-[60px]" : ""
+        } ${first ? "@2xl/page:order-2" : ""}`}
       >
-        <Eyebrow>{str(data.eyebrow)}</Eyebrow>
-        <Display className="t-h2 font-medium text-white">
+        {sage ? (
+          <span className="t-tag font-bold text-[#171813]">
+            {str(data.eyebrow)}
+          </span>
+        ) : (
+          <Eyebrow>{str(data.eyebrow)}</Eyebrow>
+        )}
+        <Display
+          className={`t-h2 font-medium ${sage ? "text-[#171813]" : "text-white"}`}
+        >
           {str(data.heading) || "Untitled heading"}
         </Display>
         {str(data.body) && (
           <div
-            className="max-w-[634px] t-body text-white/65 [&_a]:text-[#ffaf00]"
+            className={`max-w-[634px] t-body [&_a]:text-[#ffaf00] ${
+              sage ? "text-black/60" : "text-white/65"
+            }`}
             dangerouslySetInnerHTML={{ __html: str(data.body) }}
           />
         )}
@@ -902,13 +943,19 @@ function LogoStrip({ data, activeItem = null }: SectionProps) {
     motionRunning && data.scroll !== false && !above && logos.length > 2;
   const hairline = dark ? "#ffffff2e" : "#0f111526";
 
+  /* The Residential drawing's label: 320 wide with a rule after it, a 16px
+     tag over a 20px line, and 64 between the logos instead of 50. */
+  const large = !above && str(data.labelSize) === "large";
+
   return (
     <section
       data-nb="logo-strip"
       className={`nb-logo-even nb-logo-band px-4 nb-measure @2xl/page:px-10 ${
         above
           ? "py-8 text-center @2xl/page:py-10"
-          : "flex flex-wrap items-center gap-x-10 gap-y-5 py-8 @2xl/page:gap-x-[69px] @2xl/page:py-[3px]"
+          : `flex flex-wrap items-center gap-x-10 gap-y-5 py-8 @2xl/page:gap-x-[69px] ${
+              large ? "@2xl/page:py-[3.5px]" : "@2xl/page:py-[3px]"
+            }`
       }`}
       /* The band goes out as a variable so the narrow page can hold it
          down: a 120px logo on a phone is a logo per screenful. */
@@ -923,25 +970,31 @@ function LogoStrip({ data, activeItem = null }: SectionProps) {
         className={
           above
             ? "mb-5"
-            : "mb-5 w-full shrink-0 border-r-0 pr-0 @2xl/page:mb-0 @2xl/page:w-[184px] @2xl/page:border-r @2xl/page:pr-0"
+            : large
+              ? "mb-5 w-full shrink-0 flex-col gap-2 border-r-0 pr-0 @2xl/page:mb-0 @2xl/page:flex @2xl/page:h-[88px] @2xl/page:w-[320px] @2xl/page:justify-center @2xl/page:border-r"
+              : "mb-5 w-full shrink-0 border-r-0 pr-0 @2xl/page:mb-0 @2xl/page:w-[184px] @2xl/page:border-r @2xl/page:pr-0"
         }
-        style={above ? undefined : { borderColor: hairline }}
+        style={
+          above ? undefined : { borderColor: large ? "#1212123d" : hairline }
+        }
       >
         <span
           className={`t-tag block font-bold ${
-            dark && !above
-              ? "text-[#ffaf00]"
-              : dark
-                ? "text-white/70"
-                : "text-slate-900/55"
+            large
+              ? "text-[#121212]"
+              : dark && !above
+                ? "text-[#ffaf00]"
+                : dark
+                  ? "text-white/70"
+                  : "text-slate-900/55"
           }`}
         >
           {str(data.eyebrow)}
         </span>
         <span
-          className={`block text-sm font-bold ${
-            dark ? "text-white" : "text-slate-900"
-          }`}
+          className={`block font-bold ${
+            large ? "text-xl font-semibold leading-7" : "text-sm"
+          } ${dark ? "text-white" : large ? "text-[#121212]" : "text-slate-900"}`}
         >
           {str(data.heading)}
         </span>
@@ -960,7 +1013,9 @@ function LogoStrip({ data, activeItem = null }: SectionProps) {
             className={`flex items-center gap-x-7 gap-y-4 ${
               above
                 ? "flex-wrap justify-center gap-x-[34px] @2xl/page:gap-x-20"
-                : "justify-start @2xl/page:gap-x-[50px]"
+                : `justify-start ${
+                    large ? "@2xl/page:gap-x-16" : "@2xl/page:gap-x-[50px]"
+                  }`
             } ${marquee ? "nb-marquee" : ""}`}
           >
             {/* The row is printed twice when it scrolls: the track slides by
@@ -1171,31 +1226,54 @@ function SplitCta({ data }: SectionProps) {
 
   const first = imageFirst(data);
 
+  /* A division panel on a division-intro page: cream, the name at the top
+     and the sentence and button at the foot, with the button in yellow. */
+  const cream = str(data.tone) === "bone";
+  const spread = str(data.arrangement) === "spread";
+
   return (
     <section className="nb-measure-split grid @2xl/page:grid-cols-2">
       <div
-        className={`flex flex-col justify-center gap-4 px-4 py-12 nb-measure @2xl/page:px-10 @2xl/page:py-14 ${
-          first ? "@2xl/page:order-2" : ""
-        }`}
-        style={{ background: AMBER }}
+        className={`flex flex-col gap-8 px-4 py-12 nb-measure @2xl/page:px-10 @2xl/page:py-14 @7xl/page:p-[60px] ${
+          spread
+            ? "justify-between @7xl/page:min-h-[531px] @7xl/page:gap-[60px]"
+            : "justify-center @7xl/page:gap-[87px]"
+        } ${first ? "@2xl/page:order-2" : ""}`}
+        style={{ background: cream ? "#f4f1e9" : AMBER }}
       >
-        <span className="t-tag font-bold text-slate-900/60">
-          {str(data.eyebrow)}
-        </span>
-        <Display className="text-3xl font-extrabold text-slate-900">
-          {str(data.heading) || "Untitled heading"}
-        </Display>
-        {str(data.body) && (
-          <p className="max-w-[46ch] t-body text-slate-900/70">
-            {str(data.body)}
-          </p>
-        )}
-        <div className="pt-1">
-          <ActionButton
-            label={str(data.buttonLabel)}
-            action={link(data.buttonAction)}
-            tone="ink"
-          />
+        {/* The text block and the button are two things 87px apart in the
+            drawing, so the gap is between them and not inside either. */}
+        <div className="flex flex-col gap-5">
+          <span className="t-tag font-bold text-[#171813]">
+            {str(data.eyebrow)}
+          </span>
+          <Display
+            className={`font-medium text-[#171813] ${
+              spread
+                ? "text-[40px] leading-[1.15] @7xl/page:text-[52px] @7xl/page:leading-[70.56px]"
+                : "t-h2 max-w-[564px]"
+            }`}
+          >
+            {str(data.heading) || "Untitled heading"}
+          </Display>
+          {!spread && str(data.body) && (
+            <p className="t-h3 font-medium text-black">{str(data.body)}</p>
+          )}
+        </div>
+        <div className="flex flex-col gap-8 @7xl/page:gap-10">
+          {spread && str(data.body) && (
+            <p className="text-2xl font-medium leading-9 tracking-[-1px] text-[#171813] @7xl/page:text-[28px] @7xl/page:leading-[40px]">
+              {str(data.body)}
+            </p>
+          )}
+          <div>
+            <Pill
+              label={str(data.buttonLabel)}
+              action={link(data.buttonAction)}
+              tone={cream ? "amber" : "ink"}
+              padX={7}
+            />
+          </div>
         </div>
       </div>
 
@@ -1250,6 +1328,152 @@ function useScrolled(): boolean {
  * pin itself to the page instead of the window. The header is already
  * pinned, so hanging the drawer under it comes to the same thing.
  */
+/**
+ * The Residential header, as the drawing has it: two rows of 70, a rule
+ * between and under them, and the logo plate hanging from the top edge
+ * over both. It is drawn on the hero rather than above it — `SitePage`
+ * lays it over the opening screen — so its own ground is only a fallback
+ * for a page that opens on something else.
+ */
+function ResidentialHeader({ data, activeItem = null }: SectionProps) {
+  const logo = ref(data.logo);
+  const menu = rows(data.menu);
+  const topLinks = rows(data.topLinks);
+  /* Below the measure the two rows fold into one panel behind a button,
+     as the Industrial header does: a bar of 64 instead of 300. */
+  const [open, setOpen] = React.useState(false);
+
+  const text = "text-base font-normal capitalize text-white";
+  const chevron = <ChevronDown className="h-[18px] w-[18px]" aria-hidden />;
+
+  /* A row of either nav: a link, or a link with its pages under it. */
+  const navRow = (item: Record<string, unknown>, className: string) =>
+    rows(item.links).length > 0 ? (
+      <NavRow item={item} className={className} chevron={chevron} />
+    ) : (
+      <SiteLink href={str(item.href)} className={className}>
+        {str(item.label) || "Menu item"}
+        {str(item.kind) === "dropdown" && chevron}
+      </SiteLink>
+    );
+
+  return (
+    <header className="nb-res-header relative z-20 bg-[#0f1115]">
+      <div className="nb-measure px-6 @2xl/page:px-10">
+        <div className="relative">
+          <div className="flex items-center justify-between py-3 @5xl/page:contents">
+          <SiteLink
+            href="/residential"
+            className="contents"
+            aria-label="Nickel Bros home"
+          >
+          {logo?.url ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={fileUrl(logo.url)}
+              alt="Nickel Bros"
+              className="z-10 h-10 w-auto @5xl/page:absolute @5xl/page:left-0 @5xl/page:top-0 @5xl/page:mb-0 @5xl/page:h-auto @5xl/page:w-[239px]"
+            />
+          ) : (
+            <span className="flex h-10 w-20 items-center bg-white px-3 text-[13px] font-extrabold leading-[1.1] text-slate-900 @5xl/page:absolute @5xl/page:left-0 @5xl/page:top-0 @5xl/page:h-[120px] @5xl/page:w-[239px]">
+              NICKEL BROS
+            </span>
+          )}
+          </SiteLink>
+
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-label={open ? "Close menu" : "Open menu"}
+            onClick={(e) => {
+              e.stopPropagation();
+              setOpen((was) => !was);
+            }}
+            className="inline-flex h-10 w-10 cursor-pointer items-center justify-center text-white @5xl/page:hidden"
+          >
+            {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+          </button>
+          </div>
+
+          <div
+            className={`${
+              open ? "flex" : "hidden"
+            } max-h-[calc(100svh-64px)] flex-col gap-2 overflow-y-auto pb-4 @5xl/page:flex @5xl/page:max-h-none @5xl/page:overflow-visible @5xl/page:pb-0 @5xl/page:pl-[112px]`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-x-10 gap-y-3 border-b border-white/10 py-3 @5xl/page:h-[71px] @5xl/page:flex-nowrap @5xl/page:justify-start @5xl/page:gap-[63px] @5xl/page:py-0 @5xl/page:pl-[171px]">
+              {str(data.tagline) && (
+                <span className="t-tag font-bold text-white @5xl/page:shrink-0">
+                  {str(data.tagline)}
+                </span>
+              )}
+
+              <div className="flex flex-wrap items-center gap-x-10 gap-y-3 @5xl/page:ml-auto">
+                <nav className="flex items-center gap-6">
+                  {topLinks.map((item, index) => (
+                    <React.Fragment key={index}>
+                      {navRow(item, `inline-flex items-center ${text}`)}
+                    </React.Fragment>
+                  ))}
+                </nav>
+
+                {(str(data.switchIndustrial) || str(data.switchResidential)) && (
+                  <span className="inline-flex shrink-0 overflow-hidden rounded-full border border-black/40">
+                    <SiteLink
+                      href={str(data.switchIndustrialHref)}
+                      className="flex h-[46px] items-center bg-[#ffaf00] px-5 text-base font-medium capitalize text-[#171813]"
+                    >
+                      {str(data.switchIndustrial) || "Industrial"}
+                    </SiteLink>
+                    <SiteLink
+                      href={str(data.switchResidentialHref)}
+                      className="flex h-[46px] items-center bg-white px-5 text-base font-medium capitalize text-[#121212]"
+                    >
+                      {str(data.switchResidential) || "Residential"}
+                    </SiteLink>
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-white/10 pb-3 @5xl/page:h-[71px] @5xl/page:flex-nowrap @5xl/page:pb-0 @5xl/page:pl-[171px]">
+              <nav className="flex flex-wrap items-center gap-x-6 gap-y-1">
+                {menu.map((item, index) => (
+                  <React.Fragment key={index}>
+                    {navRow(
+                      item,
+                      `inline-flex items-center gap-[10px] ${text} ${itemOutline(
+                        index,
+                        activeItem,
+                      )}`,
+                    )}
+                  </React.Fragment>
+                ))}
+              </nav>
+
+              <SiteLink
+                href={hrefOf(link(data.ctaAction))}
+                className="inline-flex h-14 shrink-0 items-center gap-4 rounded-full bg-[#ffaf00] px-8 text-base font-medium capitalize text-[#121212]"
+              >
+                {str(data.ctaLabel)}
+                <span aria-hidden>→</span>
+              </SiteLink>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function SiteHeader(props: SectionProps) {
+  return isResidentialHeader(props.data) ? (
+    <ResidentialHeader {...props} />
+  ) : (
+    <OneRowHeader {...props} />
+  );
+}
+
+
 /**
  * One row of the drawer.
  *
@@ -1368,7 +1592,7 @@ function NavRow({
   );
 }
 
-function SiteHeader({ data, activeItem = null }: SectionProps) {
+function OneRowHeader({ data, activeItem = null }: SectionProps) {
   const logo = ref(data.logo);
   const logoLight = ref(data.logoLight) ?? logo;
   const menu = rows(data.menu);
@@ -2045,6 +2269,31 @@ function ImageBullets({ data, activeItem = null }: SectionProps) {
 function StatsBand({ data, activeItem = null }: SectionProps) {
   const stats = rows(data.stats);
 
+  /* White cells in a row, as the About page draws them: the figure over
+     its label, a hairline between each, and no heading at all. */
+  if (str(data.layout) === "cells") {
+    return (
+      <section className="grid bg-white nb-measure @2xl/page:grid-cols-3">
+        {stats.map((stat, index) => (
+          <div
+            key={index}
+            className={`flex flex-col justify-center gap-2 border border-[#92918c]/30 px-6 py-8 @7xl/page:min-h-[205px] @7xl/page:px-20 @7xl/page:py-12 ${itemOutline(
+              index,
+              activeItem,
+            )}`}
+          >
+            <Display className="text-[40px] font-bold leading-none tracking-[-1px] text-[#121212] @7xl/page:text-[48px]">
+              {str(stat.value) || "0"}
+            </Display>
+            <span className="text-base leading-[22px] tracking-[0.04em] text-black uppercase">
+              {str(stat.label)}
+            </span>
+          </div>
+        ))}
+      </section>
+    );
+  }
+
   return (
     <section
       className="px-4 py-12 nb-measure @2xl/page:px-10 @2xl/page:py-14"
@@ -2208,43 +2457,118 @@ function HighlightStatement({ data }: SectionProps) {
  */
 function CtaBanner({ data }: SectionProps) {
   const dark = str(data.background) === "ink";
+  const secondLabel = str(data.secondButtonLabel);
+  const secondAction = { mode: "page" as const, href: str(data.secondButtonLink) };
+
+  /* The dark band is the drawing's "Get started": a tag, a 68px heading,
+     and the buttons on the right, level with the foot of the heading. */
+  if (dark) {
+    return (
+      <section
+        className="flex flex-wrap items-end justify-between gap-x-10 gap-y-8 px-6 py-12 nb-measure @2xl/page:px-10 @2xl/page:py-16 @7xl/page:py-20"
+        style={{ background: "#171813" }}
+      >
+        <div className="flex flex-col gap-5">
+          <span className="t-tag font-bold" style={{ color: AMBER }}>
+            {str(data.eyebrow)}
+          </span>
+          <Display className="t-h2 font-medium text-white">
+            {str(data.heading) || "Untitled heading"}
+          </Display>
+          {str(data.subtext) && (
+            <p className="t-body text-white/65">{str(data.subtext)}</p>
+          )}
+        </div>
+
+        <div className="flex flex-wrap gap-4">
+          <Pill
+            label={str(data.buttonLabel)}
+            action={{ mode: "page", href: str(data.buttonLink) }}
+            tone="amber"
+            padX={6}
+            gap={5}
+          />
+          <Pill
+            label={secondLabel}
+            action={secondAction}
+            tone="outlineSoft"
+            padX={6}
+            gap={5}
+          />
+        </div>
+      </section>
+    );
+  }
+
+  /* The yellow band as a division's page draws it: a 68px heading, and a
+     solid ink button beside a white one. Chosen by the second button's
+     white style, which is the one thing only that drawing has. */
+  if (str(data.secondButtonTone) === "white") {
+    return (
+      <section
+        className="flex flex-wrap items-end justify-between gap-x-10 gap-y-8 px-6 py-12 nb-measure @2xl/page:px-10 @2xl/page:py-16"
+        style={{ background: AMBER }}
+      >
+        <div className="flex flex-col gap-5">
+          <span className="t-tag font-bold text-[#171813]">
+            {str(data.eyebrow)}
+          </span>
+          <Display className="t-h2 font-medium text-[#171813]">
+            {str(data.heading) || "Untitled heading"}
+          </Display>
+          {str(data.subtext) && (
+            <p className="t-body text-black/60">{str(data.subtext)}</p>
+          )}
+        </div>
+        <div className="flex flex-wrap gap-4">
+          <Pill
+            label={str(data.buttonLabel)}
+            action={{ mode: "page", href: str(data.buttonLink) }}
+            tone="ink"
+            padX={6}
+            gap={5}
+          />
+          <Pill
+            label={secondLabel}
+            action={secondAction}
+            tone="white"
+            padX={6}
+            gap={5}
+          />
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section
       className="flex flex-wrap items-center justify-between gap-6 px-4 py-10 nb-measure @2xl/page:px-10 @2xl/page:py-12"
-      style={{ background: dark ? "#141b2d" : AMBER }}
+      style={{ background: AMBER }}
     >
       <div>
-        <span
-          className={`block text-[10px] font-bold uppercase tracking-[0.18em] ${
-            dark ? "text-white/50" : "text-slate-900/55"
-          }`}
-        >
+        <span className="block text-[10px] font-bold uppercase tracking-[0.18em] text-slate-900/55">
           {str(data.eyebrow)}
         </span>
-        <Display
-          className={`mt-2 max-w-[26ch] text-2xl font-extrabold @2xl/page:text-3xl ${
-            dark ? "text-white" : "text-slate-900"
-          }`}
-        >
+        <Display className="mt-2 max-w-[26ch] text-2xl font-extrabold text-slate-900 @2xl/page:text-3xl">
           {str(data.heading) || "Untitled heading"}
         </Display>
         {str(data.subtext) && (
-          <p
-            className={`mt-2 text-sm ${
-              dark ? "text-white/60" : "text-slate-900/65"
-            }`}
-          >
-            {str(data.subtext)}
-          </p>
+          <p className="mt-2 text-sm text-slate-900/65">{str(data.subtext)}</p>
         )}
       </div>
 
-      <ActionButton
-        label={str(data.buttonLabel)}
-        action={{ mode: "page", href: str(data.buttonLink) }}
-        tone={dark ? "amber" : "ink"}
-      />
+      <div className="flex flex-wrap items-center gap-3">
+        <ActionButton
+          label={str(data.buttonLabel)}
+          action={{ mode: "page", href: str(data.buttonLink) }}
+          tone="ink"
+        />
+        <ActionButton
+          label={secondLabel}
+          action={secondAction}
+          tone="outline"
+        />
+      </div>
     </section>
   );
 }
@@ -2259,6 +2583,87 @@ function CtaBanner({ data }: SectionProps) {
 function MapCoverage({ data, activeItem = null }: SectionProps) {
   const blocks = rows(data.blocks);
   const map = ref(data.map);
+
+  if (str(data.layout) === "framed") {
+    const clusters = rows(data.clusters);
+    const caption = str(data.mapCaption);
+    const foot = blocks[0];
+
+    return (
+      <section
+        className="flex flex-col gap-8 px-6 py-12 nb-measure @2xl/page:px-10 @7xl/page:gap-[33px] @7xl/page:py-[60px]"
+        style={{ background: "#f4f1e9" }}
+      >
+        <div className="flex flex-col gap-4">
+          <span className="t-tag font-bold text-[#121212]">
+            {str(data.eyebrow)}
+          </span>
+          <Display className="t-h2 font-medium text-[#121212]">
+            {str(data.heading) || "Untitled heading"}
+          </Display>
+        </div>
+
+        <div className="grid gap-6 @5xl/page:grid-cols-[minmax(0,824fr)_minmax(0,536fr)] @7xl/page:gap-10">
+          <div className="relative h-[280px] overflow-hidden bg-[#dfe5ea] @2xl/page:h-[400px] @7xl/page:h-[520px]">
+            {map?.url ? (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={fileUrl(map.url)}
+                alt={str(data.mapAlt) || map.alt || ""}
+                className="absolute inset-0 h-full w-full object-cover"
+              />
+            ) : null}
+
+            {clusters.map((row, index) => (
+              <span
+                key={index}
+                className={`absolute flex h-8 w-12 items-center justify-center rounded-full border-[5px] border-[#ffaf00]/35 bg-[#ffaf00] text-[10px] font-extrabold text-[#171813] drop-shadow-[0_8px_11px_rgba(23,24,19,0.18)] @7xl/page:h-[42px] @7xl/page:w-[67px] ${itemOutline(
+                  index,
+                  activeItem,
+                )}`}
+                style={{
+                  left: `${Number(row.x) || 0}%`,
+                  top: `${Number(row.y) || 0}%`,
+                }}
+              >
+                {str(row.count)}
+              </span>
+            ))}
+
+            {caption && (
+              <span className="t-tag absolute bottom-4 left-4 rounded-full bg-white/80 px-4 py-2 font-bold text-[#171813] backdrop-blur-[4px] @7xl/page:bottom-7 @7xl/page:left-7">
+                {caption}
+              </span>
+            )}
+          </div>
+
+          <div
+            className="flex flex-col justify-between gap-8 p-6 @7xl/page:p-10"
+            style={{ background: AMBER }}
+          >
+            <div className="flex flex-col gap-5">
+              <p className="t-h3 font-medium text-[#1c1e1a]">
+                {str(data.lead)}
+              </p>
+              {str(data.leadNote) && (
+                <p className="t-body text-black/60">{str(data.leadNote)}</p>
+              )}
+            </div>
+            {foot && (
+              <div className="flex flex-col gap-3">
+                <span className="t-tag font-bold text-[#171813]">
+                  {str(foot.label)}
+                </span>
+                <p className="t-h3 whitespace-pre-line font-medium text-[#1c1e1a]">
+                  {str(foot.text)}
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="nb-measure-split grid @2xl/page:grid-cols-2">
@@ -3053,6 +3458,77 @@ function HeroGateway({ data, activeItem = null }: SectionProps) {
   const note = str(data.noteHighlight);
   const tail = str(data.noteTail);
 
+  /* A division's own page has a different opening from the front door: an
+     eyebrow, a 68px heading, and a line under a rule with the buttons
+     beside it, rather than an 80px heading with the buttons below. */
+  const eyebrow = str(data.eyebrow);
+  const lead = str(data.body);
+  const medium = str(data.headingSize) === "medium";
+
+  const buttons = links.map((row, index) => (
+    <span
+      key={index}
+      data-nb="hero-action"
+      className={itemOutline(index, activeItem)}
+    >
+      <Pill
+        label={str(row.label)}
+        action={link(row.action)}
+        tone={str(row.tone) === "outline" ? "outline" : "amber"}
+        padX={lead ? 6 : 8}
+      />
+    </span>
+  ));
+
+  /* A banner is a page's own opening rather than the front door: about
+     two-thirds of a screen, the heading and one sentence at the foot of
+     the photo on a gradient, nothing else. */
+  if (str(data.size) === "banner") {
+    return (
+      <section
+        className="relative isolate flex min-h-[380px] flex-col justify-end overflow-hidden @2xl/page:min-h-[460px] @7xl/page:min-h-[622px]"
+        style={{ background: "#171813" }}
+        data-nb="hero"
+      >
+        {image?.url ? (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            src={fileUrl(image.url)}
+            alt={image.alt ?? ""}
+            data-nb="hero-photo"
+            className="absolute inset-0 -z-10 h-full w-full object-cover"
+          />
+        ) : null}
+        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#1c1e1a]/80 to-transparent" />
+
+        <div className="px-6 pb-12 pt-28 nb-measure @2xl/page:px-10 @7xl/page:pb-20">
+          {eyebrow && (
+            <span
+              className="t-tag mb-4 block font-bold"
+              style={{ color: AMBER }}
+            >
+              {eyebrow}
+            </span>
+          )}
+          <Display
+            data-nb="hero-heading"
+            className="t-h2 block whitespace-pre-line font-medium text-white"
+          >
+            {str(data.heading) || "Untitled heading"}
+          </Display>
+          {lead && (
+            <p className="mt-5 max-w-[611px] whitespace-pre-line text-xl leading-[27.5px] text-white @7xl/page:mt-7">
+              {lead}
+            </p>
+          )}
+          {links.length > 0 && (
+            <div className="mt-6 flex flex-wrap gap-3">{buttons}</div>
+          )}
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section
       className="relative isolate flex min-h-[380px] flex-col justify-end overflow-hidden @2xl/page:min-h-[560px]"
@@ -3080,31 +3556,39 @@ function HeroGateway({ data, activeItem = null }: SectionProps) {
       <div className="absolute inset-x-0 bottom-0 -z-10 h-2/3 bg-gradient-to-t from-black/75 to-transparent" />
 
       <div className="px-4 pb-8 pt-28 nb-measure @2xl/page:px-10 @2xl/page:pb-10 @2xl/page:pt-44">
+        {eyebrow && (
+          <div className="mb-4 flex items-center gap-3 @2xl/page:mb-6">
+            <span
+              className="block h-px w-10 shrink-0"
+              style={{ background: AMBER }}
+            />
+            <span className="t-tag font-bold" style={{ color: AMBER }}>
+              {eyebrow}
+            </span>
+          </div>
+        )}
+
         <span className="block overflow-hidden">
           <Display
             data-nb="hero-heading"
-            className="t-h2 block max-w-[17ch] font-medium text-white"
+            className={`block whitespace-pre-line font-medium text-white ${
+              medium ? "t-h2 max-w-[820px]" : "t-h2 max-w-[17ch]"
+            }`}
           >
             {str(data.heading) || "Untitled heading"}
           </Display>
         </span>
 
-        <div className="mt-7 flex flex-wrap items-end justify-between gap-5 @2xl/page:mt-6">
-          <div className="flex flex-wrap gap-3">
-            {links.map((row, index) => (
-              <span
-                key={index}
-                data-nb="hero-action"
-                className={itemOutline(index, activeItem)}
-              >
-                <Pill
-                  label={str(row.label)}
-                  action={link(row.action)}
-                  tone={str(row.tone) === "outline" ? "outline" : "amber"}
-                />
-              </span>
-            ))}
+        {lead ? (
+          /* The rule is the drawing's: a hairline across the foot of the
+             photograph, with the sentence and the buttons hung from it. */
+          <div className="mt-6 flex flex-wrap items-center gap-x-10 gap-y-5 border-t border-white/30 pt-6 @2xl/page:mt-8 @2xl/page:max-w-[829px]">
+            <p className="whitespace-pre-line t-body text-white">{lead}</p>
+            <div className="flex flex-wrap gap-3">{buttons}</div>
           </div>
+        ) : (
+        <div className="mt-7 flex flex-wrap items-end justify-between gap-5 @2xl/page:mt-6">
+          <div className="flex flex-wrap gap-3">{buttons}</div>
 
           {(note || tail) && (
             <p data-nb="hero-note" className="t-h4 font-semibold text-white">
@@ -3114,6 +3598,7 @@ function HeroGateway({ data, activeItem = null }: SectionProps) {
             </p>
           )}
         </div>
+        )}
       </div>
     </section>
   );
@@ -3151,12 +3636,16 @@ function StoryTimeline({ data, activeItem = null }: SectionProps) {
           beside it at the measure, which is the difference between a
           heading that has room for company and one that does not. */}
       <div className="flex flex-col items-start gap-6 px-4 nb-measure @2xl/page:flex-row @2xl/page:flex-wrap @2xl/page:items-center @2xl/page:justify-between @2xl/page:gap-5 @2xl/page:px-10">
-        <Display
-          className={`t-h2 font-medium ${ink}`}
-          data-nb="reveal"
-        >
-          {str(data.heading) || "Untitled heading"}
-        </Display>
+        {/* No heading and no button: the row runs straight on from a
+            heading section above it, and only the arrows are left. */}
+        {str(data.heading) && (
+          <Display
+            className={`t-h2 font-medium ${ink}`}
+            data-nb="reveal"
+          >
+            {str(data.heading)}
+          </Display>
+        )}
         {/*
           * The one thing on this section the drawing does not draw.
           *
@@ -3166,7 +3655,7 @@ function StoryTimeline({ data, activeItem = null }: SectionProps) {
           * sit in the heading row rather than under the cards so the
           * section keeps the height it is drawn at.
           */}
-        <div className="flex items-center gap-3">
+        <div className="ml-auto flex items-center gap-3">
           <RailArrows
             railRef={railRef}
             at={rail.at}
@@ -3633,9 +4122,15 @@ function PhotoRow({ data, activeItem = null }: SectionProps) {
   const railRef = React.useRef<HTMLDivElement | null>(null);
   const rail = useRail(railRef);
 
+  /* Framed is the Residential drawing: the row starts at the page margin
+     rather than the edge, 20 between photographs, each cut to 768:521. */
+  const framed = str(data.layout) === "framed";
+
   return (
     <section
-      className="overflow-hidden pb-10 @2xl/page:pb-[50px]"
+      className={`overflow-hidden pb-10 ${
+        framed ? "@2xl/page:pb-11" : "@2xl/page:pb-[50px]"
+      }`}
       style={{ background: light ? lightGround(data.background) : INK }}
       data-nb="photo-row"
     >
@@ -3643,14 +4138,11 @@ function PhotoRow({ data, activeItem = null }: SectionProps) {
         ref={railRef}
         onScroll={rail.onScroll}
         data-nb="rail"
-        /* The row hangs from the right edge. Past the measure the two
-           photographs no longer reach across the page, and left where
-           they started they left a band of empty ground on the side the
-           row travels towards. "safe" is the whole of it: the moment the
-           row is wider than the page it falls back to starting on the
-           left, which is the drawing, and the overflow stays reachable
-           rather than hiding off the near edge. */
-        className="nb-rail flex justify-end-safe gap-[15px] overflow-x-auto @2xl/page:gap-2"
+        className={`nb-rail flex overflow-x-auto ${
+          framed
+            ? "gap-5 px-4 nb-measure @2xl/page:px-10"
+            : "justify-end-safe gap-[15px] @2xl/page:gap-2"
+        }`}
       >
         {photos.map((row, index) => {
           const photo = ref(row.image);
@@ -3672,10 +4164,14 @@ function PhotoRow({ data, activeItem = null }: SectionProps) {
                * row always begins at the left edge and always has
                * somewhere to travel when an arrow is pressed.
                */
-              className={`relative h-[298px] shrink-0 @2xl/page:h-[340px] @5xl/page:h-[440px] @7xl/page:h-[543px] ${
-                index === 0
-                  ? "aspect-[340/298] @2xl/page:aspect-[1080/543]"
-                  : "aspect-[252/298] @2xl/page:aspect-[801/543]"
+              className={`relative shrink-0 ${
+                framed
+                  ? "h-[220px] aspect-[768/521] @2xl/page:h-[340px] @5xl/page:h-[440px] @7xl/page:h-[604px]"
+                  : `h-[298px] @2xl/page:h-[340px] @5xl/page:h-[440px] @7xl/page:h-[543px] ${
+                      index === 0
+                        ? "aspect-[340/298] @2xl/page:aspect-[1080/543]"
+                        : "aspect-[252/298] @2xl/page:aspect-[801/543]"
+                    }`
               } ${itemOutline(index, activeItem)}`}
             >
               {photo?.url ? (
@@ -3683,7 +4179,11 @@ function PhotoRow({ data, activeItem = null }: SectionProps) {
                 <img
                   src={fileUrl(photo.url)}
                   alt={photo.alt ?? str(row.caption)}
-                  className="block h-full w-full object-cover"
+                  className={
+                    framed
+                      ? "absolute inset-0 h-full w-full object-cover"
+                      : "block h-full w-full object-cover"
+                  }
                 />
               ) : (
                 <div
@@ -3953,6 +4453,758 @@ function RichText({ data, activeItem = null }: SectionProps) {
   );
 }
 
+/* ------------------------------------------------------------------ */
+/* Residential home                                                    */
+/* ------------------------------------------------------------------ */
+
+/** The text-and-arrow the drawing ends each photo card with. */
+function CardLink({ label, className = "" }: { label: string; className?: string }) {
+  if (!label) return null;
+  return (
+    <span
+      className={`inline-flex items-center gap-2 text-base font-medium ${className}`}
+    >
+      {label}
+      <ArrowRight className="h-4 w-4" />
+    </span>
+  );
+}
+
+/**
+ * Story cards beside a heading.
+ *
+ * One card is a screenful of its own — 924 wide, taller than a hero's text —
+ * so the row is a rail with the arrows under the heading rather than a grid.
+ * The rail runs to the edge of the page and the heading column to the page's
+ * own margin, which is why the two halves do not share one padded box.
+ */
+function NewsRail({ data, activeItem = null }: SectionProps) {
+  const items = rows(data.items);
+  const railRef = React.useRef<HTMLDivElement | null>(null);
+  const rail = useRail(railRef);
+
+  return (
+    <section
+      className="overflow-hidden pb-9 pt-10"
+      style={{ background: BONE }}
+    >
+      <div className="flex flex-col gap-8 @5xl/page:flex-row @5xl/page:gap-10">
+        {/* The page's margin on the left only: the rail beside it runs on to
+            the edge of the page, so this column cannot be padded on both
+            sides. `nb-measure` is plain CSS and a utility would lose to it,
+            hence the inline value. */}
+        <div
+          className="px-6 nb-measure @2xl/page:px-10 @5xl/page:shrink-0"
+          style={{ paddingRight: 0 }}
+        >
+          <div className="flex h-full flex-col justify-between gap-8 pr-6 @2xl/page:pr-10 @5xl/page:w-[403px] @5xl/page:pr-0">
+            <div className="flex flex-col gap-2">
+              <span className="t-tag font-bold text-[#171813]">
+                {str(data.eyebrow)}
+              </span>
+              <Display className="t-h2 max-w-[320px] font-medium text-[#171813]">
+                {str(data.heading) || "Untitled heading"}
+              </Display>
+            </div>
+
+            {items.length > 1 && <RailArrows railRef={railRef} at={rail.at} />}
+          </div>
+        </div>
+
+        <div
+          ref={railRef}
+          onScroll={rail.onScroll}
+          className="nb-rail flex min-w-0 flex-1 gap-6 overflow-x-auto px-6 @2xl/page:px-10 @5xl/page:px-0"
+        >
+          {items.map((row, index) => {
+            const photo = ref(row.image);
+            return (
+              <article
+                key={index}
+                className={`relative h-[320px] w-[86%] shrink-0 overflow-hidden @2xl/page:h-[400px] @2xl/page:w-[640px] @7xl/page:h-[465px] @7xl/page:w-[924px] ${itemOutline(
+                  index,
+                  activeItem,
+                )}`}
+                style={{ background: "#1c1e1a" }}
+              >
+                {/* The photograph stops 32px short of the foot of the card:
+                    the drawing leaves that strip as the card's own ground. */}
+                <div className="absolute inset-x-0 top-0 bottom-8 opacity-80">
+                  {photo?.url ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={fileUrl(photo.url)}
+                      alt={photo.alt ?? ""}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : null}
+                </div>
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
+
+                <div className="absolute inset-x-0 bottom-0 p-6">
+                  <p className="text-[24px] font-semibold leading-[28px] text-white">
+                    {str(row.title) || "Headline"}
+                  </p>
+                  <CardLink
+                    label={str(row.linkLabel) || "Read More"}
+                    className="mt-3 text-[#ffaf00]"
+                  />
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * A search bar over a map, and the moves worth showing beneath it.
+ *
+ * The controls are drawn, not wired: this is the way into the Homes for Sale
+ * page, where the real search lives, and a second search that behaved a
+ * little differently from that one would be a bug waiting for someone to
+ * report it. The map is a picture with counts laid over it for the same
+ * reason — a live map on the front page would load the whole listings map
+ * for a visitor who may never scroll to it.
+ */
+function HomesFinder({ data, activeItem = null }: SectionProps) {
+  const filters = Array.isArray(data.filters) ? (data.filters as string[]) : [];
+  const clusters = rows(data.clusters);
+  const featured = rows(data.featured);
+  const map = ref(data.mapImage);
+  const caption = str(data.mapCaption);
+  const chips: [string, string][] = [
+    ["region", "Region"],
+    ["price", "Price"],
+    ["bedrooms", "Bedrooms"],
+  ];
+
+  /* The drawing's pill field: 56 tall, a half-strength outline. */
+  const field =
+    "inline-flex h-12 items-center gap-2 rounded-full border border-[#121212]/50 px-6 text-sm font-medium @2xl/page:h-14 @2xl/page:text-base";
+
+  return (
+    <section className="bg-white px-6 py-12 nb-measure @2xl/page:px-10 @7xl/page:py-20">
+      <div className="flex flex-col gap-10 @7xl/page:gap-[45px]">
+        <div className="flex flex-col gap-4">
+          <span className="t-tag font-bold text-[#171813]">
+            {str(data.eyebrow)}
+          </span>
+          <Display className="t-h2 font-medium text-[#171813]">
+            {str(data.heading) || "Untitled heading"}
+          </Display>
+          {str(data.subheading) && (
+            <p className="t-h3 max-w-[1040px] font-medium text-black/60">
+              {str(data.subheading)}
+            </p>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <span
+            className={`${field} min-w-[200px] flex-1 text-[#121212]/40`}
+          >
+            {str(data.keywordLabel) || "Type keyword"}
+          </span>
+          {chips
+            .filter(([key]) => filters.includes(key))
+            .map(([key, label]) => (
+              <span key={key} className={`${field} text-[#121212]`}>
+                {label}
+                <ChevronDown className="h-[18px] w-[18px]" />
+              </span>
+            ))}
+          {filters.includes("advanced") && (
+            <span
+              className={`${field} gap-4 bg-[#181818] text-white`}
+            >
+              Advanced Filter
+              <ChevronDown className="h-[18px] w-[18px]" />
+            </span>
+          )}
+          <Pill
+            label={str(data.searchLabel) || "Search"}
+            action={link(data.searchAction)}
+          />
+        </div>
+
+        <div className="relative h-[260px] overflow-hidden bg-[#d9dbd2] @2xl/page:h-[400px] @7xl/page:h-[520px]">
+          {map?.url ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={fileUrl(map.url)}
+              alt={map.alt ?? ""}
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+          ) : null}
+
+          {clusters.map((row, index) => (
+            <span
+              key={index}
+              /* Sized as the drawing sizes them — 67 by 42 — and placed by
+                 percentage, so a count stays over the same place however
+                 wide the map is drawn. */
+              className={`absolute flex h-8 w-12 items-center justify-center rounded-full border-[5px] border-[#ffaf00]/35 bg-[#ffaf00] text-[10px] font-extrabold text-[#171813] drop-shadow-[0_8px_11px_rgba(23,24,19,0.18)] @7xl/page:h-[42px] @7xl/page:w-[67px] ${itemOutline(
+                index,
+                activeItem,
+              )}`}
+              style={{
+                left: `${Number(row.x) || 0}%`,
+                top: `${Number(row.y) || 0}%`,
+              }}
+            >
+              {str(row.count)}
+            </span>
+          ))}
+
+          {caption && (
+            <span className="t-tag absolute bottom-4 left-4 rounded-full bg-white/80 px-4 py-2 font-bold text-[#171813] backdrop-blur-[4px] @7xl/page:bottom-7 @7xl/page:left-7">
+              {caption}
+            </span>
+          )}
+        </div>
+
+        {featured.length > 0 && (
+          <>
+            <div className="h-px bg-slate-900/25" />
+            <span className="t-tag font-bold text-[#171813]">
+              {str(data.featuredLabel)}
+            </span>
+
+            <div className="grid gap-5 @2xl/page:grid-cols-3">
+              {featured.map((row, index) => {
+                const photo = ref(row.image);
+                return (
+                  <article
+                    key={index}
+                    className={`relative h-[320px] overflow-hidden @7xl/page:h-[433px] ${itemOutline(
+                      index,
+                      activeItem,
+                    )}`}
+                    style={{ background: "#1c1e1a" }}
+                  >
+                    {photo?.url ? (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
+                        src={fileUrl(photo.url)}
+                        alt={photo.alt ?? ""}
+                        className="absolute inset-0 h-full w-full object-cover opacity-80"
+                      />
+                    ) : null}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 via-30% to-transparent to-60%" />
+                    <div className="absolute inset-x-0 bottom-0 p-6">
+                      <p className="text-[24px] font-semibold leading-[28px] text-white">
+                        {str(row.title) || "Title"}
+                      </p>
+                      <CardLink
+                        label={str(row.linkLabel) || "Learn more"}
+                        className="mt-3 text-[#ffaf00]"
+                      />
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/** Photo cards in two columns, each one a way into a service. */
+function ServiceCards({ data, activeItem = null }: SectionProps) {
+  const cards = rows(data.cards);
+  /* Story cards: the About page's two, taller photo and a bigger title,
+     with nothing to click through to. */
+  const story = str(data.style) === "story";
+  const headed = Boolean(
+    str(data.eyebrow) || str(data.heading) || str(data.subheading),
+  );
+
+  return (
+    <section
+      className={`bg-white px-6 pb-12 nb-measure @2xl/page:px-10 ${
+        headed ? "pt-12 @7xl/page:py-[60px]" : "pt-0 @7xl/page:pb-16"
+      }`}
+    >
+      <div className="flex flex-col gap-10">
+        <div className={`flex-col gap-4 ${headed ? "flex" : "hidden"}`}>
+          <span className="t-tag font-bold text-[#171813]">
+            {str(data.eyebrow)}
+          </span>
+          <Display className="t-h2 font-medium text-[#121212]">
+            {str(data.heading) || "Untitled heading"}
+          </Display>
+          {str(data.subheading) && (
+            <p className="t-h3 font-medium text-[#121212]/60">
+              {str(data.subheading)}
+            </p>
+          )}
+        </div>
+
+        {/* The cards in a row are as tall as the tallest, and each one's
+            link sits under its own text, not at the foot of the card — the
+            drawing leaves the shorter card's spare room at the bottom. */}
+        <div className="grid gap-6 @2xl/page:grid-cols-2 @7xl/page:gap-y-10">
+          {cards.map((row, index) => {
+            const photo = ref(row.image);
+            return (
+              <article
+                key={index}
+                className={`flex flex-col overflow-hidden border border-[#92918c]/20 ${itemOutline(
+                  index,
+                  activeItem,
+                )}`}
+              >
+                <div
+                  className={`relative h-[240px] shrink-0 bg-slate-900/10 @2xl/page:h-[280px] ${
+                    story ? "@7xl/page:h-[393px]" : "@7xl/page:h-[350px]"
+                  }`}
+                >
+                  {photo?.url ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={fileUrl(photo.url)}
+                      alt={photo.alt ?? ""}
+                      className="absolute inset-0 h-full w-full object-cover"
+                    />
+                  ) : null}
+                </div>
+
+                <div className="flex flex-col gap-6 p-6">
+                  <div className="flex flex-col gap-4">
+                    <h3
+                      className={`border-b border-black/10 pb-6 font-medium text-[#171813] ${
+                        story
+                          ? "text-2xl font-semibold leading-10 tracking-[-1px] @7xl/page:pb-4"
+                          : "t-h3"
+                      }`}
+                    >
+                      {str(row.title) || "Title"}
+                    </h3>
+                    <p className={`t-body ${story ? "text-[#171813]/90" : "text-[#171813]"}`}>
+                      {str(row.body)}
+                    </p>
+                  </div>
+                  {!story && (
+                    <span className="t-tag inline-flex items-center gap-2 font-bold text-[#171813]">
+                      {str(row.linkLabel) || "Learn more"}
+                      <ArrowRight className="h-4 w-4" />
+                    </span>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** A photo that fills its box. */
+function Cover({
+  image,
+  className = "",
+}: {
+  image: FileRef | null;
+  className?: string;
+}) {
+  if (!image?.url) return null;
+  return (
+    /* eslint-disable-next-line @next/next/no-img-element */
+    <img
+      src={fileUrl(image.url)}
+      alt={image.alt ?? ""}
+      className={`absolute inset-0 h-full w-full object-cover ${className}`}
+    />
+  );
+}
+
+/** An eyebrow, a big heading and a line under it, on a plain band. */
+function SectionHeading({ data }: SectionProps) {
+  const bg = str(data.background);
+  const dark = bg === "ink";
+  const tight = str(data.bottomSpace) === "tight";
+
+  return (
+    <section
+      className={`px-6 pt-12 nb-measure @2xl/page:px-10 ${
+        dark
+          ? "pb-6 @7xl/page:pb-6 @7xl/page:pt-[100px]"
+          : tight
+            ? "pb-8 @7xl/page:pb-12 @7xl/page:pt-16"
+            : "pb-8 @7xl/page:pb-10 @7xl/page:pt-[80px]"
+      }`}
+      style={{
+        background: dark ? "#1c1e1a" : bg === "white" ? "#ffffff" : "#f4f1e9",
+      }}
+    >
+      <div className="flex flex-col gap-4">
+        {dark ? (
+          <span className="t-tag font-bold" style={{ color: AMBER }}>
+            {str(data.eyebrow)}
+          </span>
+        ) : (
+          <span className="t-tag font-bold text-[#1c1e1a]">
+            {str(data.eyebrow)}
+          </span>
+        )}
+        <Display
+          className={`t-h2 whitespace-pre-line font-medium ${
+            dark ? "text-white" : "text-[#121212]"
+          }`}
+        >
+          {str(data.heading) || "Untitled heading"}
+        </Display>
+        {str(data.subheading) && (
+          <p
+            className={`max-w-[821px] text-xl leading-[30px] ${
+              dark ? "text-white/70" : "text-black/70"
+            }`}
+          >
+            {str(data.subheading)}
+          </p>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/** Heading and button over a crew photo beside three bordered figures. */
+function ImpactPanel({ data, activeItem = null }: SectionProps) {
+  const figures = rows(data.figures);
+  const photo = ref(data.image);
+
+  return (
+    <section
+      className="flex flex-col gap-10 px-6 py-12 nb-measure @2xl/page:px-10 @7xl/page:py-[100px]"
+      style={{ background: "#1c1e1a" }}
+    >
+      <div className="flex flex-col gap-5">
+        <span className="t-tag font-bold" style={{ color: AMBER }}>
+          {str(data.eyebrow)}
+        </span>
+        <Display className="t-h2 max-w-[1166px] font-medium text-white">
+          {str(data.heading) || "Untitled heading"}
+        </Display>
+        <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
+          <p className="max-w-[697px] text-xl leading-[30px] text-white/70">
+            {str(data.body)}
+          </p>
+          <Pill
+            label={str(data.buttonLabel)}
+            action={link(data.buttonAction)}
+            tone="amber"
+          />
+        </div>
+      </div>
+
+      <div className="grid gap-6 bg-white/[0.08] @5xl/page:grid-cols-[minmax(0,653fr)_minmax(0,707fr)] @7xl/page:min-h-[499px] @7xl/page:gap-0">
+        <div className="flex flex-col gap-4 p-4 @7xl/page:gap-5 @7xl/page:p-0">
+          {figures.map((row, index) => (
+            <div
+              key={index}
+              className={`flex flex-1 flex-col justify-center gap-2 border border-[#92918c] p-6 ${itemOutline(
+                index,
+                activeItem,
+              )}`}
+            >
+              <Display className="text-2xl font-bold leading-10 tracking-[-1px] @7xl/page:text-[32px]" >
+                <span style={{ color: AMBER }}>{str(row.title)}</span>
+              </Display>
+              <p className="t-body text-white">{str(row.body)}</p>
+            </div>
+          ))}
+        </div>
+        <div className="relative min-h-[260px] bg-white/[0.06]">
+          <Cover image={photo} />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** Tall photo cards with a title and a line over the foot. */
+function ImageCards({ data, activeItem = null }: SectionProps) {
+  const cards = rows(data.cards);
+
+  return (
+    <section
+      className="flex flex-col gap-10 px-6 py-12 nb-measure @2xl/page:px-10 @7xl/page:py-[100px]"
+      style={{ background: "#f4f1e9" }}
+    >
+      <div className="flex flex-col gap-4">
+        <span className="t-tag font-bold text-[#121212]">
+          {str(data.eyebrow)}
+        </span>
+        <Display className="t-h2 whitespace-pre-line font-medium text-[#121212]">
+          {str(data.heading) || "Untitled heading"}
+        </Display>
+        {str(data.subheading) && (
+          <p className="max-w-[821px] text-xl leading-[30px] text-black/70">
+            {str(data.subheading)}
+          </p>
+        )}
+      </div>
+
+      <div className="grid gap-5 @2xl/page:grid-cols-3">
+        {cards.map((row, index) => (
+          <article
+            key={index}
+            className={`relative h-[320px] overflow-hidden @7xl/page:h-[433px] ${itemOutline(
+              index,
+              activeItem,
+            )}`}
+            style={{ background: "#1c1e1a" }}
+          >
+            <Cover image={ref(row.image)} className="opacity-80" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 via-30% to-transparent to-60%" />
+            <div className="absolute inset-x-0 bottom-0 flex flex-col gap-2 p-6">
+              <p className="text-2xl font-semibold leading-7 text-white">
+                {str(row.title) || "Title"}
+              </p>
+              <p className="t-body text-white">{str(row.body)}</p>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** Dark panels of ticked-off commitments beside a photo. */
+function CredentialsPanel({ data, activeItem = null }: SectionProps) {
+  const panels = rows(data.panels);
+  const photo = ref(data.image);
+
+  return (
+    <section
+      className="flex flex-col gap-10 px-6 py-12 nb-measure @2xl/page:px-10 @7xl/page:py-[100px]"
+      style={{ background: "#121212" }}
+    >
+      <div className="flex flex-col gap-4">
+        <span className="t-tag font-bold" style={{ color: AMBER }}>
+          {str(data.eyebrow)}
+        </span>
+        <Display className="t-h2 whitespace-pre-line font-medium text-white">
+          {str(data.heading) || "Untitled heading"}
+        </Display>
+      </div>
+
+      <div className="flex flex-col gap-4 @5xl/page:flex-row @7xl/page:gap-4">
+        <div className="flex flex-1 flex-col gap-4">
+          {panels.map((panel, index) => (
+            <div
+              key={index}
+              className={`flex flex-col gap-4 border border-[#1e1e1e] bg-white/[0.04] p-6 ${itemOutline(
+                index,
+                activeItem,
+              )}`}
+            >
+              <Display className="text-3xl font-medium text-white @7xl/page:text-[40px] @7xl/page:leading-[1.1]">
+                {str(panel.title) || "Panel"}
+              </Display>
+              <ul>
+                {rows(panel.points).map((point, i) => (
+                  <li
+                    key={i}
+                    className="flex items-start gap-4 border-t border-white/10 py-3 first:border-t-0 first:pt-0"
+                  >
+                    <span
+                      className="mt-[7px] h-2 w-2 shrink-0 rounded-full"
+                      style={{ background: AMBER }}
+                    />
+                    <span className="t-body text-white/80">
+                      {str(point.text)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+        <div className="relative min-h-[260px] bg-white/[0.06] @5xl/page:w-[44%] @7xl/page:h-[440px] @7xl/page:w-[672px] @7xl/page:shrink-0">
+          <Cover image={photo} />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** Scroll a rail so that its `index`th child sits where the first one did. */
+function railTo(el: HTMLDivElement | null, index: number) {
+  const first = el?.children[0] as HTMLElement | undefined;
+  const card = el?.children[index] as HTMLElement | undefined;
+  if (!el || !first || !card) return;
+
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  el.scrollTo({
+    left: card.offsetLeft - first.offsetLeft,
+    behavior: calm ? "auto" : "smooth",
+  });
+}
+
+/**
+ * A story in numbered steps, over a rail of photographs that moves with it.
+ *
+ * Two rails and one position: the steps and the photographs are scrolled to
+ * the same index, by whatever their own widths are, so the pair stays in
+ * step at any page width without either knowing the other's pitch. One
+ * button moves both. The step in view is full strength and carries its tags;
+ * the rest wait at 40%.
+ */
+function LegacyCarousel({ data, activeItem = null }: SectionProps) {
+  const items = rows(data.items);
+  const [picked, setPicked] = React.useState(0);
+  const stepsRef = React.useRef<HTMLDivElement | null>(null);
+  const photosRef = React.useRef<HTMLDivElement | null>(null);
+
+  /* The panel wins, as it does for the testimonials: opening a step in the
+     editor should show that step. */
+  const current = Math.min(activeItem ?? picked, Math.max(items.length - 1, 0));
+
+  React.useEffect(() => {
+    railTo(stepsRef.current, current);
+    railTo(photosRef.current, current);
+  }, [current]);
+
+  return (
+    <section
+      className="overflow-hidden py-12 @7xl/page:py-[100px]"
+      style={{ background: "#1c1e1a" }}
+    >
+      <div className="flex flex-col gap-10 @5xl/page:flex-row @5xl/page:gap-0">
+        <div
+          className="px-6 nb-measure @2xl/page:px-10 @5xl/page:w-1/2 @5xl/page:shrink-0"
+          style={{ paddingRight: 0 }}
+        >
+          <div className="flex flex-col items-start gap-4 pr-6 @2xl/page:pr-10 @5xl/page:max-w-[680px] @5xl/page:pr-0">
+            <span className="t-tag font-bold" style={{ color: AMBER }}>
+              {str(data.eyebrow)}
+            </span>
+            <Display className="t-h2 max-w-[559px] font-medium text-white">
+              {str(data.heading) || "Untitled heading"}
+            </Display>
+            <div className="@7xl/page:mt-[10px]">
+              <Pill
+                label={str(data.buttonLabel)}
+                action={link(data.buttonAction)}
+                tone="outlineSoft"
+                padX={6}
+                gap={5}
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="relative min-w-0 flex-1">
+          <div
+            ref={stepsRef}
+            className="relative flex gap-10 overflow-x-hidden px-6 @2xl/page:px-10 @5xl/page:px-0"
+          >
+            {items.map((row, index) => {
+              const on = index === current;
+              const tags = rows(row.tags).filter((tag) => str(tag.label));
+              return (
+                /* Each step draws its own stretch of the rule — its width
+                   and the gap after it — so the line is unbroken while the
+                   steps scroll and ends with the last of them. */
+                <article
+                  key={index}
+                  className={`relative flex w-[260px] shrink-0 flex-col gap-5 after:absolute after:left-0 after:top-[43px] after:h-px after:w-[300px] after:bg-white/20 @2xl/page:w-[320px] @2xl/page:after:w-[360px] ${itemOutline(
+                    index,
+                    activeItem,
+                  )}`}
+                >
+                  <span
+                    className={`t-tag font-bold transition-colors ${
+                      on ? "text-white" : "text-white/20"
+                    }`}
+                  >
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <span
+                    className="relative z-10 block h-2 w-2 rounded-full"
+                    style={{ background: AMBER }}
+                  />
+
+                  <div
+                    className={`flex flex-col gap-5 transition-opacity duration-300 ${
+                      on ? "" : "opacity-40"
+                    }`}
+                  >
+                    <h3 className="max-w-[260px] text-[22px] font-medium leading-[26px] tracking-[-1px] text-white @7xl/page:text-[26px] @7xl/page:leading-[30px]">
+                      {str(row.title) || "Title"}
+                    </h3>
+                    <p className="t-body max-w-[296px] text-white">
+                      {str(row.body)}
+                    </p>
+                  </div>
+
+                  {on && tags.length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                      {tags.map((tag, i) => (
+                        <span
+                          key={i}
+                          className="rounded-[30px] bg-white/5 px-4 py-2 t-body text-white/60"
+                        >
+                          {str(tag.label)}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+
+          {items.length > 1 && (
+            <button
+              type="button"
+              aria-label="Next"
+              onClick={(e) => {
+                e.stopPropagation();
+                setPicked((current + 1) % items.length);
+              }}
+              className="absolute right-6 top-4 z-20 inline-flex h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-[#ffaf00] text-slate-900 hover:opacity-85 @2xl/page:right-10 @2xl/page:h-14 @2xl/page:w-14"
+            >
+              <ArrowRight className="h-5 w-5 @2xl/page:h-6 @2xl/page:w-6" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div
+        ref={photosRef}
+        className="relative mt-10 flex gap-5 overflow-x-hidden px-6 nb-measure @2xl/page:px-10 @7xl/page:mt-[62px]"
+      >
+        {items.map((row, index) => {
+          const photo = ref(row.image);
+          return (
+            <figure
+              key={index}
+              className="relative h-[220px] w-[86%] shrink-0 bg-white/[0.06] @2xl/page:h-[340px] @2xl/page:w-[640px] @7xl/page:h-[470px] @7xl/page:w-[1020px]"
+            >
+              {photo?.url ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={fileUrl(photo.url)}
+                  alt={photo.alt ?? str(row.title)}
+                  className="absolute inset-0 h-full w-full object-cover"
+                />
+              ) : null}
+            </figure>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
 const RENDERERS: Record<string, React.ComponentType<SectionProps>> = {
   hero: Hero,
   richtext: RichText,
@@ -3980,6 +5232,15 @@ const RENDERERS: Record<string, React.ComponentType<SectionProps>> = {
   photo_row: PhotoRow,
   faq_accordion: FaqAccordion,
   newsletter: Newsletter,
+
+  news_rail: NewsRail,
+  homes_finder: HomesFinder,
+  service_cards: ServiceCards,
+  legacy_carousel: LegacyCarousel,
+  section_heading: SectionHeading,
+  impact_panel: ImpactPanel,
+  image_cards: ImageCards,
+  credentials_panel: CredentialsPanel,
 
   listings_search: ListingsSearch,
   featured_homes: FeaturedHomes,

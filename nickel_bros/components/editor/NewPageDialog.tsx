@@ -442,7 +442,8 @@ export default function NewPageDialog({
 function templateField(start: string, source?: SitePage): PageTemplate {
   if (start === DUPLICATE) return source?.template ?? "standard";
   if (start === BLANK) return "standard";
-  return (pageTemplate(start)?.id as PageTemplate) ?? "standard";
+  const template = pageTemplate(start);
+  return ((template?.stored ?? template?.id) as PageTemplate) ?? "standard";
 }
 
 function Steps({ step }: { step: 1 | 2 }) {

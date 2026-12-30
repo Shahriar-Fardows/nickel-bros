@@ -1,4 +1,6 @@
 import { PageSectionData, sampleSection } from "./sections";
+import { RESIDENTIAL_HOME } from "./residentialHome";
+import { ABOUT_SLOTS } from "./aboutPage";
 import { PageType } from "./types";
 
 /**
@@ -29,6 +31,12 @@ export interface TemplateSlot {
    * ("Trusted By"), which is what the admin is looking for in the tree.
    */
   name: string;
+  /**
+   * This slot's own content, laid over the sample. It wins over the
+   * template's per-type `content`, so a page that uses one section type
+   * several times — headings, split panels — can say what each one holds.
+   */
+  data?: Record<string, unknown>;
 }
 
 export interface PageTemplateDef {
@@ -38,6 +46,14 @@ export interface PageTemplateDef {
   description: string;
   /** The slots, in page order. */
   slots: TemplateSlot[];
+  /**
+   * The value stored on the page when it differs from `id`. The server
+   * accepts a fixed set of template names, and a starting point that is only
+   * a pre-filled landing page belongs under "landing".
+   */
+  stored?: string;
+  /** Stock copy and photographs laid over each slot's sample, by type. */
+  content?: Record<string, Record<string, unknown>>;
   /** How the finished page gets its content. */
   pageType: PageType;
   /** Which part of the site this template suits; `null` means all three. */
@@ -45,6 +61,38 @@ export interface PageTemplateDef {
 }
 
 export const PAGE_TEMPLATES: PageTemplateDef[] = [
+  {
+    id: "about",
+    label: "About us",
+    description:
+      "Who the company is: its story, timeline, two divisions, impact and values.",
+    pageType: "content",
+    surfaces: ["main"],
+    stored: "landing",
+    slots: ABOUT_SLOTS,
+  },
+  {
+    id: "residential_home",
+    label: "Residential home",
+    description:
+      "The residential front page: homes on the move, for sale, and the stories behind them.",
+    pageType: "content",
+    surfaces: ["residential"],
+    stored: "landing",
+    content: RESIDENTIAL_HOME,
+    slots: [
+      { type: "hero_gateway", name: "Hero" },
+      { type: "logo_strip", name: "Trusted By" },
+      { type: "news_rail", name: "In The News" },
+      { type: "homes_finder", name: "Available Homes" },
+      { type: "service_cards", name: "What We Do" },
+      { type: "split_cta", name: "Why Recycled Homes" },
+      { type: "legacy_carousel", name: "Moving Legacies" },
+      { type: "testimonials", name: "Client Voice" },
+      { type: "photo_row", name: "Photographs" },
+      { type: "cta_banner", name: "Get Started CTA" },
+    ],
+  },
   {
     id: "service",
     label: "Service page",
@@ -145,8 +193,11 @@ export function templateSections(
         : raw;
     const section = sampleSection(slot.type, index);
     section.name = slot.name;
-    section.sample = true;
-    if (slot.type === "hero" && pageTitle.trim()) {
+    const stock = slot.data ?? template.content?.[slot.type];
+    if (stock) section.data = { ...section.data, ...structuredClone(stock) };
+    /* A page that arrives finished is not a sample to be filled in. */
+    section.sample = !stock;
+    if (slot.type === "hero" && pageTitle.trim() && !stock) {
       section.data = { ...section.data, eyebrow: pageTitle.trim().toUpperCase() };
     }
     return section;

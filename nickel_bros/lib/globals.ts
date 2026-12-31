@@ -101,7 +101,7 @@ export function defaultGlobal(kind: GlobalKind): PageSectionData {
         {
           title: "Residential",
           links: [
-            { label: "Homes for Sale", href: "/residential/homes-for-sale" },
+            { label: "Homes for Sale", href: "/residential/home-listing" },
             { label: "Why Recycled Homes", href: "/residential/why-recycled-homes" },
             { label: "House Moving", href: "/residential/house-moving" },
             { label: "House Lifting/Raising", href: "/residential/house-lifting-raising" },
@@ -275,12 +275,14 @@ export function defaultGlobal(kind: GlobalKind): PageSectionData {
      * home that everybody arrives on, and pressing Industrial is how
      * somebody says which half of the business they came for.
      *
-     * Residential still points at the homes for sale, because that
-     * side's front page has not been built yet. When it is, this
-     * becomes /residential.
+     * Both of them have one now. Residential pointed at the homes for
+     * sale while its front page existed only as a template, which made
+     * the switch answer a different question from the one it asks:
+     * pressing it says which half of the business you came for, not
+     * which page of that half you want.
      */
     switchIndustrialHref: "/industrial",
-    switchResidentialHref: "/residential/home-listing",
+    switchResidentialHref: "/residential",
     /*
      * Only the Residential header carries a button. On the Industrial
      * side the design gives the nav the whole row, and the call to

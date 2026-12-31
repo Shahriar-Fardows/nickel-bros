@@ -101,12 +101,14 @@ export function defaultGlobal(kind: GlobalKind): PageSectionData {
         {
           title: "Residential",
           links: [
-            { label: "Homes for Sale", href: "/residential/homes-for-sale" },
-            { label: "Why Recycled Homes", href: "/residential/why-recycled-homes" },
+            { label: "Homes for Sale", href: "/residential/home-listing" },
+            { label: "Why Upcycled Homes", href: "/residential/why-upcycled-homes" },
+            { label: "FAQ", href: "/residential/faq" },
             { label: "House Moving", href: "/residential/house-moving" },
             { label: "House Lifting/Raising", href: "/residential/house-lifting-raising" },
             { label: "Heritage Building Relocation", href: "/residential/heritage-building-relocation" },
             { label: "Consulting & Engineering", href: "/residential/consulting-and-engineering" },
+            { label: "Moving Legacies", href: "/residential/moving-legacies" },
             { label: "Get Expert Advice", href: "/residential/get-expert-advice" },
           ],
         },
@@ -170,7 +172,7 @@ export function defaultGlobal(kind: GlobalKind): PageSectionData {
     menu: residential
       ? [
           {
-            label: "Homes For Sale",
+            label: "Find Your Home",
             kind: "dropdown",
             links: [
               { label: "Home Listing", href: "/residential/home-listing" },
@@ -183,28 +185,20 @@ export function defaultGlobal(kind: GlobalKind): PageSectionData {
             kind: "dropdown",
             links: [
               { label: "House Moving", href: "/residential/house-moving" },
-              { label: "House Raising", href: "/residential/house-raising" },
+              { label: "House Lifting/Raising", href: "/residential/house-lifting-raising" },
               { label: "Heritage Building Relocation", href: "/residential/heritage-building-relocation" },
               { label: "Consulting & Engineering", href: "/residential/consulting-and-engineering" },
             ],
           },
-          {
-            label: "Moving Legacies",
-            kind: "dropdown",
-            links: [
-              { label: "Spotlight Story", href: "/residential/spotlight-story" },
-              { label: "Moving Legacies", href: "/residential/moving-legacies" },
-            ],
-          },
+          { label: "Moving Legacies", kind: "link", href: "/residential/moving-legacies" },
           {
             label: "Developer",
             kind: "dropdown",
             links: [
-              { label: "Developer Spotlights", href: "/residential/developer-spotlights" },
               { label: "Developer Resources", href: "/residential/developer-resources" },
+              { label: "Winners", href: "/residential/winners" },
             ],
           },
-          { label: "News", kind: "link", href: "/news" },
         ]
       : [
           {
@@ -275,12 +269,13 @@ export function defaultGlobal(kind: GlobalKind): PageSectionData {
      * home that everybody arrives on, and pressing Industrial is how
      * somebody says which half of the business they came for.
      *
-     * Residential still points at the homes for sale, because that
-     * side's front page has not been built yet. When it is, this
-     * becomes /residential.
+     * Residential pointed at the homes for sale for as long as its
+     * front page was only a template. The switch asks which half of
+     * the business you came for; which page of that half you want is
+     * the next question, and the front page is where it gets asked.
      */
     switchIndustrialHref: "/industrial",
-    switchResidentialHref: "/residential/home-listing",
+    switchResidentialHref: "/residential",
     /*
      * Only the Residential header carries a button. On the Industrial
      * side the design gives the nav the whole row, and the call to

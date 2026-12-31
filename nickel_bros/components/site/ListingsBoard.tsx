@@ -23,6 +23,7 @@ import {
   Download,
   LayoutGrid,
   MapPin as MapPinIcon,
+  Printer,
   Ruler,
 } from "lucide-react";
 import { api, fileUrl, type ListMeta } from "@/lib/api";
@@ -209,13 +210,13 @@ function PillSelect({
 }) {
   return (
     <span
-      className={`relative inline-flex h-[52px] shrink-0 items-center rounded-full border border-slate-300 bg-white @5xl/page:h-[55px] ${PAIR} ${className}`}
+      className={`relative inline-flex h-[46px] shrink-0 items-center rounded-full border border-[#121212]/50 bg-white @2xl/page:h-[52px] @5xl/page:h-14 ${PAIR} ${className}`}
     >
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
         aria-label={placeholder}
-        className="h-full w-full cursor-pointer appearance-none bg-transparent pl-5 pr-11 text-base text-slate-900 outline-none @5xl/page:text-[17px]"
+        className="h-full w-full cursor-pointer appearance-none bg-transparent pl-4 pr-11 text-sm text-slate-900 outline-none @2xl/page:pl-5 @2xl/page:text-base @5xl/page:text-base"
       >
         <option value="">{placeholder}</option>
         {options.map(([key, label]) => (
@@ -248,10 +249,10 @@ function PanelSelect({
 }) {
   return (
     <div>
-      <span className="block text-[20px] font-semibold text-slate-900">
+      <span className="block text-lg font-semibold leading-[26px] text-slate-900 @2xl/page:text-[20px] @2xl/page:leading-normal">
         {label}
       </span>
-      <span className="relative mt-3.5 flex h-[50px] items-center rounded-full border border-slate-300 @5xl/page:h-[41px]">
+      <span className="relative mt-2 flex h-[54px] items-center rounded-full border border-slate-300 @2xl/page:mt-3.5 @2xl/page:h-[50px] @5xl/page:h-[41px]">
         <select
           value={value}
           onChange={(event) => onChange(event.target.value)}
@@ -300,12 +301,12 @@ function ListingRow({
 
   return (
     <div
-      className={`border-b border-slate-200 p-4 last:border-b-0 @md/rows:p-5 ${
-        picked ? "bg-[#fdf8ec]" : "bg-white"
+      className={`mb-3 border-y border-[#92918c]/50 p-4 last:mb-0 @md/rows:mb-0 @md/rows:border-x-0 @md/rows:border-b @md/rows:border-t-0 @md/rows:border-[#92918c]/50 @md/rows:p-6 ${
+        picked ? "bg-[#fdf8ec]" : "bg-[#ffaf00]/10 @md/rows:bg-white"
       }`}
     >
-      <div className="@md/rows:flex @md/rows:gap-5">
-        <div className="relative h-[241px] overflow-hidden rounded-lg @md/rows:h-[200px] @md/rows:w-[266px] @md/rows:shrink-0">
+      <div className="@md/rows:flex @md/rows:items-center @md/rows:gap-4">
+        <div className="relative h-[240px] overflow-hidden rounded-lg @md/rows:h-auto @md/rows:min-h-[146px] @md/rows:w-[170px] @md/rows:shrink-0 @md/rows:self-stretch">
           {photo ? (
             /* eslint-disable-next-line @next/next/no-img-element */
             <img
@@ -336,7 +337,7 @@ function ListingRow({
 
           {fresh && (
             <span
-              className="absolute bottom-2.5 left-2.5 rounded-md px-3 py-1.5 text-[15px] font-semibold text-slate-900 @md/rows:py-1"
+              className="absolute bottom-2.5 left-2.5 rounded-md px-3 py-1.5 text-[15px] font-semibold text-slate-900 @md/rows:bottom-0 @md/rows:left-0 @md/rows:flex @md/rows:h-[30px] @md/rows:items-center @md/rows:rounded-none @md/rows:rounded-bl-lg @md/rows:rounded-tr-lg @md/rows:py-0 @md/rows:text-base @md/rows:font-medium"
               style={{ background: AMBER }}
             >
               New
@@ -347,22 +348,22 @@ function ListingRow({
         <div className="mt-4 min-w-0 flex-1 @md/rows:mt-0">
           <h3
             title={localText(house.title)}
-            className="line-clamp-2 text-[22px] font-semibold leading-tight text-slate-900"
+            className="line-clamp-2 text-lg font-bold leading-[26px] text-slate-900 @md/rows:text-[20px] @md/rows:font-semibold @md/rows:leading-7"
           >
             {localText(house.title)}
           </h3>
-          <p className="mt-2 text-[19px] text-slate-800 @md/rows:text-[18px]">
+          <p className="mt-2 text-base leading-6 text-slate-800 @md/rows:mt-1 @md/rows:text-base @md/rows:leading-[22px]">
             {formatMoney(house.price, house.currency)}
           </p>
 
           {place && (
-            <p className="mt-2.5 flex items-start gap-2 text-base text-slate-600 @md/rows:text-[15px]">
+            <p className="mt-2 flex items-start gap-2 text-sm leading-5 text-slate-600 @md/rows:mt-1 @md/rows:text-xs @md/rows:leading-[22px] @md/rows:opacity-70">
               <MapPinIcon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
               {place}
             </p>
           )}
           {house.squareFeet > 0 && (
-            <p className="mt-2 flex items-center gap-2 text-base text-slate-600 @md/rows:text-[15px]">
+            <p className="mt-2 flex items-center gap-2 text-sm leading-5 text-slate-600 @md/rows:mt-0 @md/rows:text-xs @md/rows:leading-[22px] @md/rows:opacity-70">
               <Ruler className="h-4 w-4 shrink-0" aria-hidden />
               {house.squareFeet.toLocaleString("en-CA")} sq. ft.
             </p>
@@ -370,10 +371,10 @@ function ListingRow({
 
           {/* The phone sets the two actions side by side; the measure stacks
               them, because there the card is only 266 wide beside its photo. */}
-          <div className="mt-5 flex items-center gap-3.5 @md/rows:mt-4 @md/rows:block">
+          <div className="mt-4 flex items-center gap-4 @md/rows:mt-2 @md/rows:h-[31px] @md/rows:flex-row-reverse @md/rows:gap-1">
             <a
               href={href}
-              className="flex h-11 flex-1 items-center justify-center rounded-full text-base font-semibold text-slate-900 @md/rows:inline-flex @md/rows:h-[30px] @md/rows:w-[123px] @md/rows:flex-none"
+              className="flex h-11 flex-1 items-center justify-center rounded-full text-base font-semibold text-slate-900 @md/rows:h-full @md/rows:font-medium"
               style={{ background: AMBER }}
             >
               {viewLabel}
@@ -382,10 +383,11 @@ function ListingRow({
             {showPdf && (
               <a
                 href={`${href}?download=1`}
-                className="flex h-11 flex-1 items-center justify-center gap-2 rounded-full border border-slate-800 text-base font-medium text-slate-900 @md/rows:mt-2.5 @md/rows:inline-flex @md/rows:h-auto @md/rows:flex-none @md/rows:justify-start @md/rows:rounded-none @md/rows:border-0 @md/rows:text-[14px] @md/rows:font-bold @md/rows:uppercase @md/rows:tracking-[0.08em]"
+                className="flex h-11 flex-1 items-center justify-center gap-2 rounded-full border border-slate-800 text-base font-medium text-slate-900 @md/rows:h-full @md/rows:border-[#121212]/50 @md/rows:font-medium"
               >
-                Download
-                <Download className="h-4 w-4" aria-hidden />
+                <Download className="h-4 w-4 @md/rows:order-first" aria-hidden />
+                <span className="@md/rows:hidden">Download</span>
+                <span className="hidden @md/rows:inline">PDF</span>
               </a>
             )}
           </div>
@@ -665,17 +667,17 @@ export default function ListingsBoard({
 
   /* ----------------------------- search bar ---------------------------- */
   const bar = (
-    <div className="relative bg-white px-4 py-5 nb-measure @5xl/page:px-10 @5xl/page:py-6">
-      <div className="flex flex-wrap items-center gap-3 @5xl/page:flex-nowrap @5xl/page:gap-3.5">
+    <div className="relative bg-white px-4 py-6 nb-measure @5xl/page:border-b @5xl/page:border-[#0000001f] @5xl/page:px-20">
+      <div className="flex flex-wrap items-center gap-3 @5xl/page:flex-nowrap @5xl/page:gap-4">
         {has("keyword") && (
-          <label className="flex h-[52px] w-full min-w-0 items-center rounded-full border border-slate-300 px-5 @5xl/page:h-[55px] @5xl/page:flex-1">
+          <label className="flex h-[46px] w-full min-w-0 items-center rounded-full border border-[#121212]/50 px-4 @2xl/page:h-[52px] @2xl/page:px-5 @5xl/page:h-14 @5xl/page:flex-1">
             <span className="sr-only">Search listings</span>
             <input
               value={draft.keyword}
               onChange={(event) => set({ keyword: event.target.value })}
               onKeyDown={(event) => event.key === "Enter" && search()}
-              placeholder="Search by home name, reference number or keyword"
-              className="w-full bg-transparent text-base text-slate-900 outline-none placeholder:text-slate-400 @5xl/page:text-[17px]"
+              placeholder="Type keyword"
+              className="w-full bg-transparent text-xs text-slate-900 outline-none placeholder:text-[#121212]/40 @2xl/page:text-base @5xl/page:text-base"
             />
           </label>
         )}
@@ -686,6 +688,7 @@ export default function ListingsBoard({
             onChange={(region) => set({ region })}
             placeholder="Region"
             options={regions.map((name) => [name, name])}
+            className="@max-2xl/page:hidden @5xl/page:w-[129px]"
           />
         )}
 
@@ -695,6 +698,7 @@ export default function ListingsBoard({
             onChange={(price) => set({ price })}
             placeholder="Price"
             options={PRICE_BANDS}
+            className="@max-2xl/page:hidden @5xl/page:w-[115px]"
           />
         )}
 
@@ -707,7 +711,25 @@ export default function ListingsBoard({
               n,
               `${n}+ bedrooms`,
             ])}
+            className="@max-2xl/page:hidden @5xl/page:w-[154px]"
           />
+        )}
+
+        {(has("advanced") || has("region") || has("price") || has("bedrooms")) && (
+          <button
+            type="button"
+            aria-expanded={panel}
+            onClick={() => setPanel((was) => !was)}
+            className="flex h-[46px] w-full items-center gap-2 rounded-full border border-[#121212]/50 px-4 text-left text-sm text-[#121212] @2xl/page:hidden"
+          >
+            <span className="flex-1">Set Filters</span>
+            <ChevronDown
+              className={`h-[18px] w-[18px] transition-transform duration-300 ${
+                panel ? "-rotate-180" : ""
+              }`}
+              aria-hidden
+            />
+          </button>
         )}
 
         {has("advanced") && (
@@ -716,7 +738,7 @@ export default function ListingsBoard({
             aria-expanded={panel}
             onClick={() => setPanel((was) => !was)}
             data-flow
-            className={`inline-flex h-[52px] shrink-0 cursor-pointer items-center justify-center gap-2.5 rounded-full px-6 text-base font-medium text-white @5xl/page:h-[55px] @5xl/page:justify-start @5xl/page:text-[17px] ${PAIR}`}
+            className={`hidden h-[52px] @2xl/page:inline-flex shrink-0 cursor-pointer items-center justify-center gap-2.5 rounded-full px-6 text-base font-medium text-white @5xl/page:h-14 @5xl/page:justify-start @5xl/page:text-base ${PAIR}`}
             style={
               {
                 background: INK,
@@ -725,7 +747,7 @@ export default function ListingsBoard({
               } as React.CSSProperties
             }
           >
-            More Filters
+            Advanced Filter
             <ChevronDown
               className={`h-5 w-5 transition-transform duration-300 ${
                 panel ? "-rotate-180" : ""
@@ -739,7 +761,7 @@ export default function ListingsBoard({
           type="button"
           onClick={search}
           data-flow
-          className="inline-flex h-[52px] w-full shrink-0 cursor-pointer items-center justify-center gap-2.5 rounded-full px-7 text-base font-medium text-slate-900 @5xl/page:h-[55px] @5xl/page:w-auto @5xl/page:text-[17px]"
+          className="inline-flex h-[52px] w-full shrink-0 cursor-pointer items-center justify-center gap-2.5 rounded-full px-7 text-base font-medium text-slate-900 @5xl/page:h-14 @5xl/page:w-auto @5xl/page:text-base"
           style={
             {
               ...amber,
@@ -755,12 +777,48 @@ export default function ListingsBoard({
 
       {panel && (
         <div
-          className="absolute left-4 right-4 top-full z-30 -mt-1 bg-white p-4 shadow-[0_18px_40px_rgba(15,17,21,0.18)] @5xl/page:left-auto @5xl/page:right-[150px] @5xl/page:w-[344px] @5xl/page:px-[22px] @5xl/page:py-7"
+          className="absolute left-4 right-4 top-full z-30 -mt-1 bg-white px-4 py-6 shadow-[0_18px_40px_rgba(15,17,21,0.18)] @5xl/page:left-auto @5xl/page:right-[150px] @5xl/page:w-[344px] @5xl/page:px-[22px] @5xl/page:py-7"
           /* Anchored to the bar rather than the pill: at the measure the
              drawing hangs it under More Filters, and on a phone the row
              has wrapped, so under the whole bar is the only honest place. */
         >
-          <div className="space-y-6">
+          <div className="space-y-5 @2xl/page:space-y-6">
+            {has("region") && regions.length > 0 && (
+              <div className="@2xl/page:hidden">
+                <PanelSelect
+                  label="Region"
+                  value={draft.region}
+                  onChange={(region) => set({ region })}
+                  placeholder="Any"
+                  options={regions.map((name) => [name, name])}
+                />
+              </div>
+            )}
+            {has("price") && (
+              <div className="@2xl/page:hidden">
+                <PanelSelect
+                  label="Price"
+                  value={draft.price}
+                  onChange={(price) => set({ price })}
+                  placeholder="Any"
+                  options={PRICE_BANDS}
+                />
+              </div>
+            )}
+            {has("bedrooms") && (
+              <div className="@2xl/page:hidden">
+                <PanelSelect
+                  label="Bedrooms"
+                  value={draft.bedrooms}
+                  onChange={(bedrooms) => set({ bedrooms })}
+                  placeholder="Any"
+                  options={["1", "2", "3", "4", "5"].map((n) => [
+                    n,
+                    `${n}+ bedrooms`,
+                  ])}
+                />
+              </div>
+            )}
             <PanelSelect
               label="Home Style"
               value={draft.style}
@@ -791,7 +849,7 @@ export default function ListingsBoard({
             />
 
             <div className="flex items-center justify-between">
-              <span className="text-[20px] font-semibold text-slate-900">
+              <span className="text-lg font-semibold leading-[26px] text-slate-900 @2xl/page:text-[20px] @2xl/page:leading-normal">
                 New Listings Only
               </span>
               <button
@@ -799,7 +857,7 @@ export default function ListingsBoard({
                 role="switch"
                 aria-checked={draft.newOnly}
                 onClick={() => set({ newOnly: !draft.newOnly })}
-                className={`relative h-8 w-[74px] shrink-0 cursor-pointer rounded-full transition-colors ${
+                className={`relative h-11 w-[76px] shrink-0 cursor-pointer rounded-full transition-colors @2xl/page:h-8 @2xl/page:w-[74px] ${
                   draft.newOnly ? "bg-[#ffe3a0]" : "bg-slate-200"
                 }`}
               >
@@ -807,12 +865,15 @@ export default function ListingsBoard({
                     along, and travels the way everything else on the page
                     that moves does. */}
                 <span
-                  className="absolute left-1 top-1 h-6 w-6 rounded-full motion-reduce:transition-none"
+                  className={`absolute left-1.5 top-1.5 h-8 w-8 rounded-full motion-reduce:transition-none @2xl/page:left-1 @2xl/page:top-1 @2xl/page:h-6 @2xl/page:w-6 ${
+                    draft.newOnly
+                      ? "translate-x-[30px] @2xl/page:translate-x-[40px]"
+                      : ""
+                  }`}
                   style={{
                     background: draft.newOnly ? AMBER : "#ffffff",
-                    transform: draft.newOnly ? "translateX(40px)" : "none",
                     transition:
-                      "transform 260ms cubic-bezier(0.22, 1, 0.36, 1), background-color 260ms ease",
+                      "translate 260ms cubic-bezier(0.22, 1, 0.36, 1), background-color 260ms ease",
                   }}
                 />
               </button>
@@ -886,15 +947,15 @@ export default function ListingsBoard({
   const heading = (
     <div className="flex flex-col gap-5 @5xl/page:flex-row @5xl/page:items-start @5xl/page:justify-between">
       <div className="min-w-0">
-        <h2 className="text-[22px] font-semibold text-slate-900 @5xl/page:text-2xl">
+        <h2 className="text-lg font-semibold leading-[26px] text-slate-900 @2xl/page:text-[22px] @2xl/page:leading-normal @5xl/page:text-2xl @5xl/page:font-medium @5xl/page:tracking-[-1px]">
           Results: {total} {total === 1 ? "Listing" : "Listings"}
         </h2>
 
         <div className="mt-4 flex items-center gap-4 @5xl/page:mt-5">
-          <span className="shrink-0 text-[22px] font-semibold text-slate-900 @5xl/page:text-xl">
+          <span className="shrink-0 text-lg font-semibold leading-[26px] text-slate-900 @2xl/page:text-[22px] @2xl/page:leading-normal @5xl/page:text-xl">
             Sort By:
           </span>
-          <span className="relative flex h-[49px] flex-1 items-center rounded-full border border-slate-300">
+          <span className="relative flex h-[54px] flex-1 items-center rounded-full border border-[#121212]/50 @2xl/page:h-14">
             <select
               value={applied.sort}
               aria-label="Sort listings"
@@ -935,7 +996,7 @@ export default function ListingsBoard({
       <div
         className={
           beside
-            ? "overflow-hidden rounded-lg border border-slate-200"
+            ? "overflow-hidden @2xl/page:rounded-lg @2xl/page:border @2xl/page:border-slate-200 @5xl/page:rounded-none @5xl/page:border-0"
             : HOME_GRID
         }
       >
@@ -1058,21 +1119,20 @@ export default function ListingsBoard({
         </div>
       )}
 
-      {showBulkPrint && chosen.length > 0 && (
-        <div className="mt-7 flex flex-col items-center gap-5 @md/rows:flex-row @md/rows:justify-between">
-          <p className="text-center text-[18px] text-slate-900 @md/rows:text-left">
-            <span className="font-semibold">
-              {chosen.length} {chosen.length === 1 ? "Listing" : "Listings"}
-            </span>{" "}
-            Ready To Download
-          </p>
+      {showBulkPrint && houses.length > 0 && (
+        <div className="mt-6 border-t border-[#92918c] pt-6 @5xl/page:mt-0 @5xl/page:p-6">
           <a
-            href={`${listingPath}?download=${chosen.join(",")}`}
-            className="flex h-[52px] w-full items-center justify-center gap-3 rounded-lg text-[18px] font-semibold text-slate-900 @md/rows:w-auto @md/rows:px-10"
+            href={`${listingPath}?download=${(chosen.length
+              ? chosen
+              : houses.map((house) => house._id)
+            ).join(",")}`}
+            className="flex h-14 w-full items-center justify-center gap-4 rounded-full text-base font-medium text-[#121212]"
             style={amber}
           >
-            <Download className="h-5 w-5" aria-hidden />
-            Download ({chosen.length})
+            <Printer className="h-6 w-6" aria-hidden />
+            {chosen.length
+              ? `Bulk Print Listing (${chosen.length})`
+              : "Bulk Print Listing"}
           </a>
         </div>
       )}
@@ -1081,12 +1141,12 @@ export default function ListingsBoard({
 
   /* -------------------------------- map -------------------------------- */
   const legend = bands.length > 0 && (
-    <div className="mt-4 grid grid-cols-3 gap-2 @5xl/page:absolute @5xl/page:left-6 @5xl/page:right-[210px] @5xl/page:top-7 @5xl/page:z-[500] @5xl/page:mt-0 @5xl/page:flex @5xl/page:flex-wrap @5xl/page:gap-2.5">
+    <div className="mt-4 grid grid-cols-3 gap-2 @5xl/page:absolute @5xl/page:left-6 @5xl/page:right-[210px] @5xl/page:top-6 @5xl/page:z-[500] @5xl/page:mt-0 @5xl/page:flex @5xl/page:flex-wrap @5xl/page:gap-2.5">
       {bands.map((band, index) => (
         <span
           key={index}
           title={band.range}
-          className="inline-flex h-[30px] items-center justify-center gap-2 rounded-full border border-slate-200 bg-white px-3 text-[15px] text-slate-800 @5xl/page:h-[35px] @5xl/page:px-4"
+          className="inline-flex h-[30px] items-center justify-center gap-2 rounded-full border border-slate-200 bg-white px-3 text-[15px] text-slate-800 @5xl/page:h-10 @5xl/page:border-black/20 @5xl/page:bg-white/70 @5xl/page:px-4 @5xl/page:text-base @5xl/page:backdrop-blur-[2.5px]"
         >
           <span
             className={`h-3 w-3 shrink-0 rounded-full ${
@@ -1097,7 +1157,7 @@ export default function ListingsBoard({
                 band.colour === "amber"
                   ? AMBER
                   : band.colour === "ink"
-                    ? "#141b2d"
+                    ? "#171813"
                     : "#ffffff",
             }}
           />
@@ -1111,7 +1171,7 @@ export default function ListingsBoard({
     <div className="relative isolate flex min-h-0 flex-1 flex-col">
       {/* On a phone the map is a band of its own height; beside the
           listings it takes whatever height they do. */}
-      <div className="nb-site-map h-[404px] overflow-hidden rounded-lg @5xl/page:h-auto @5xl/page:min-h-0 @5xl/page:flex-1">
+      <div className="nb-site-map h-[404px] overflow-hidden rounded-lg @5xl/page:h-auto @5xl/page:min-h-0 @5xl/page:flex-1 @5xl/page:rounded-none">
         {pins.length === 0 ? (
           /* Not every listing has been put on the map yet, and a map of
              the whole world with nothing on it reads as broken rather
@@ -1169,23 +1229,27 @@ export default function ListingsBoard({
       <div
         className={`nb-measure @5xl/page:px-10 ${
           beside
-            ? "@5xl/page:grid @5xl/page:grid-cols-[minmax(0,530fr)_minmax(0,910fr)] @5xl/page:items-stretch @5xl/page:gap-x-10"
+            ? "@5xl/page:grid @5xl/page:grid-cols-[474px_minmax(0,1fr)] @5xl/page:items-stretch @5xl/page:gap-x-4"
             : ""
         }`}
       >
         <div
           ref={column}
-          className={`px-4 pb-10 @5xl/page:px-0 @5xl/page:pb-12 ${
-            beside ? "pt-6" : ""
+          className={`px-4 pb-10 @5xl/page:px-0 @5xl/page:pb-20 ${
+            beside ? "pt-6 @5xl/page:pt-4" : ""
           }`}
         >
-          {beside && <div className="pb-6">{heading}</div>}
+          {beside && (
+            <div className="pb-6 @5xl/page:border-b @5xl/page:border-[#92918c]/50 @5xl/page:p-6">
+              {heading}
+            </div>
+          )}
           {results}
         </div>
         {beside && map && (
           <div
             ref={mapColumn}
-            className="flex flex-col px-4 pb-10 pt-6 @5xl/page:px-0 @5xl/page:pb-12"
+            className="flex flex-col px-4 pb-10 pt-6 @5xl/page:px-0 @5xl/page:pb-20 @5xl/page:pt-4"
           >
             {map}
           </div>

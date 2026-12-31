@@ -92,11 +92,11 @@ h2, h3, h4, h5, h6, .font-heading {
 }
 
 :where(
-    button:not(:disabled),
+    button:not(:disabled):not([data-flow]),
     summary,
-    [role="button"]:not([aria-disabled="true"]),
+    [role="button"]:not([aria-disabled="true"]):not([data-flow]),
     [role="tab"],
-    .nb-pill
+    .nb-pill:not([data-flow])
   ):hover {
   opacity: 0.85;
 }
@@ -1430,4 +1430,69 @@ input[type="date"]::-webkit-calendar-picker-indicator {
    so the two read as one ground, as the drawing has them. */
 .nb-header-stick:has(~ main > [data-tone="cream"]:first-child) .nb-res-header {
   background: #f4f1e9;
+}
+/*
+ * The flood.
+ *
+ * A button on this site is a thing that moves something. The company
+ * lifts houses off their foundations and puts them down somewhere
+ * else, so when a button answers the pointer it answers with mass:
+ * a solid front enters from the edge the pointer crossed, travels
+ * under the label, and carries on out the side the pointer leaves by.
+ * It does not bloom from the middle, and it does not retreat the way
+ * it came — nothing heavy does.
+ *
+ * Two colours only, and both are already the company's: amber floods
+ * ink, ink floods amber. No third colour and no gradient, because a
+ * gradient here would be decoration standing in for a decision.
+ *
+ * It is a pseudo-element and a transform, which is to say it is CSS.
+ * The only thing the stylesheet cannot work out is which edge the
+ * pointer crossed; FlowHover sets those two numbers and nothing else.
+ */
+@media (hover: hover) {
+  [data-flow] {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    transition: color 200ms ease;
+  }
+
+  /* Inset by a pixel so a bordered button is covered to its edge.
+     Negative z-index inside an isolated element paints above its own
+     background and below its label, which is exactly the layer a
+     flood belongs in. */
+  [data-flow]::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    z-index: -1;
+    background: var(--nb-flood, #ffaf00);
+    transform: translate(var(--nb-flow-x, -101%), var(--nb-flow-y, 0));
+    /* Weight: quick to commit, slow to settle. 320ms rather than the
+       200 a plain button gets, because the distance is the point. */
+    transition: transform 320ms cubic-bezier(0.22, 0.61, 0.21, 1);
+  }
+
+  [data-flow]:hover::before,
+  [data-flow]:focus-visible::before {
+    transform: translate(0, 0);
+  }
+
+  [data-flow]:hover,
+  [data-flow]:focus-visible {
+    color: var(--nb-flood-ink, #0f1115);
+  }
+
+  /* The flood is the answer; it does not also need to dim. */
+  [data-flow]:hover,
+  [data-flow]:active {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-flow]::before {
+    transition: none;
+  }
 }

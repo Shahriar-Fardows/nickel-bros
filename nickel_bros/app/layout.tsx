@@ -4,6 +4,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth";
 import SideVeil from "@/components/site/SideVeil";
+import FlowHover from "@/components/site/FlowHover";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -67,6 +68,8 @@ export default function RootLayout({
         {/* Outside the page on purpose: the crossing between the two
             halves of the site has to outlive the page it starts on. */}
         <SideVeil />
+        {/* One listener for every button on the site; see FlowHover. */}
+        <FlowHover />
       </body>
     </html>
   );

@@ -187,6 +187,30 @@ const PILL_PAD = {
 } as const;
 const PILL_GAP = { 4: "@2xl/page:gap-4", 5: "@2xl/page:gap-5" } as const;
 
+/*
+ * What floods a button when the pointer crosses it, per skin.
+ *
+ * The company's two colours trading places: amber is flooded by ink,
+ * ink and the outlines are flooded by amber. Nothing new is brought
+ * in, so a button under the pointer still reads as this company's.
+ */
+const FLOOD = {
+  amber: { on: INK, ink: "#ffffff" },
+  yellow: { on: INK, ink: "#ffffff" },
+  white: { on: INK, ink: "#ffffff" },
+  ink: { on: AMBER, ink: INK },
+  outline: { on: AMBER, ink: INK },
+  outlineSoft: { on: AMBER, ink: INK },
+  outlineDark: { on: INK, ink: "#ffffff" },
+} as const;
+
+/** The two numbers the flood reads, as a style object. */
+const flood = (tone: keyof typeof FLOOD) =>
+  ({
+    "--nb-flood": FLOOD[tone].on,
+    "--nb-flood-ink": FLOOD[tone].ink,
+  }) as React.CSSProperties;
+
 function Pill({
   label,
   action,
@@ -240,11 +264,13 @@ function Pill({
       /* 56 tall, 24 of side padding, 16 between label and mark, 16px
          label — the drawing's numbers, once the page is wide enough to
          hold them. */
+      data-flow
       className={`nb-pill inline-flex items-center gap-4 rounded-full ${
         tone === "ink" ? "px-8" : "px-6"
       } ${
         tone.startsWith("outline") ? "py-[13px]" : "py-[14px]"
       } text-base font-medium leading-6 @2xl/page:h-14 @2xl/page:py-0 ${PILL_GAP[gap]} ${PILL_PAD[padX]} ${skin} ${className}`}
+      style={flood(tone)}
     >
       <span>{label}</span>
       {downloads ? (
@@ -456,16 +482,28 @@ function useKnob(active: number) {
     settled: boolean;
   } | null>(null);
 
+  /*
+   * Settling is a frame of its own, not a second reading.
+   *
+   * Taking it from 'we have measured before' looked right and was
+   * not: React folds the first measurement and the observer's into
+   * one update, so the first frame the reader sees is already the
+   * settled one, and the mark eases up from nothing instead of
+   * being there. The header is built again on every page, so that
+   * ran on every crossing — the mark lit on the press, the next
+   * page arrived, and it lit a second time.
+   *
+   * Waiting a frame guarantees one painted frame with no transition
+   * at all, which is the frame the mark simply exists in.
+   */
+  const [settled, setSettled] = React.useState(false);
+
   const place = React.useCallback(() => {
     const el = track.current;
     if (!el) return;
     const half = el.querySelectorAll<HTMLElement>("[data-half]")[active];
     if (!half || !half.offsetWidth) return;
-    setBox((was) => ({
-      x: half.offsetLeft,
-      w: half.offsetWidth,
-      settled: Boolean(was),
-    }));
+    setBox({ x: half.offsetLeft, w: half.offsetWidth, settled: false });
   }, [active]);
 
   const hold = React.useCallback(
@@ -487,7 +525,13 @@ function useKnob(active: number) {
     return () => watch.disconnect();
   }, [place]);
 
-  return { hold, box };
+  React.useEffect(() => {
+    if (!box || settled) return;
+    const next = requestAnimationFrame(() => setSettled(true));
+    return () => cancelAnimationFrame(next);
+  }, [box, settled]);
+
+  return { hold, box: box && { ...box, settled } };
 }
 
 /** The moving mark itself. Hidden until it knows where it belongs. */
@@ -515,9 +559,15 @@ function Knob({
         width: box?.w ?? 0,
         transform: `translateX(${box?.x ?? 0}px)`,
         opacity: box && on ? 1 : 0,
+        /* Nothing until it has been measured. A mark that fades in on
+           its first reading fades in again every time the header is
+           built, and the header is built fresh on every page — so
+           pressing the switch lit the mark, the new page arrived, and
+           it lit a second time. It is simply there, and animates only
+           once it has somewhere to animate from. */
         transition: box?.settled
           ? `transform 260ms ${KNOB_EASE}, width 260ms ${KNOB_EASE}, opacity 200ms ease`
-          : "opacity 200ms ease",
+          : "none",
         ...style,
       }}
     />
@@ -607,7 +657,9 @@ function ActionButton({
     <SiteLink
       href={hrefOf(action)}
       download={downloads || undefined}
-      className={`inline-flex items-center gap-2 rounded-[5px] px-5 py-3 text-sm font-bold transition-opacity hover:opacity-90 ${
+      data-flow
+      style={flood(tone)}
+      className={`inline-flex items-center gap-2 rounded-[5px] px-5 py-3 text-sm font-bold ${
         tone === "amber"
           ? "bg-[#ffaf00] text-slate-900"
           : tone === "outline"
@@ -2296,9 +2348,9 @@ function ResidentialHeader({ data, activeItem = null }: SectionProps) {
           <div
             className={`${
               open ? "flex" : "hidden"
-            } max-h-[calc(100svh-64px)] flex-col gap-2 overflow-y-auto pb-4 @5xl/page:flex @5xl/page:max-h-none @5xl/page:overflow-visible @5xl/page:pb-0 @5xl/page:pl-[112px]`}
+            } max-h-[calc(100svh-64px)] flex-col gap-2 overflow-y-auto pb-4 @5xl/page:flex @5xl/page:max-h-none @5xl/page:overflow-visible @5xl/page:pb-0 @5xl/page:pl-[260px]`}
           >
-            <div className="flex flex-wrap items-center justify-between gap-x-10 gap-y-3 border-b border-white/10 py-3 @5xl/page:h-[71px] @5xl/page:flex-nowrap @5xl/page:justify-start @5xl/page:gap-[63px] @5xl/page:py-0 @5xl/page:pl-[171px]">
+            <div className="flex flex-wrap items-center justify-between gap-x-10 gap-y-3 border-b border-white/10 py-3 @5xl/page:h-[71px] @5xl/page:flex-nowrap @5xl/page:justify-start @5xl/page:gap-[63px] @5xl/page:py-0">
               {str(data.tagline) && (
                 <span className="t-tag font-bold text-white @5xl/page:shrink-0">
                   {str(data.tagline)}
@@ -2351,7 +2403,7 @@ function ResidentialHeader({ data, activeItem = null }: SectionProps) {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-white/10 pb-3 @5xl/page:h-[71px] @5xl/page:flex-nowrap @5xl/page:pb-0 @5xl/page:pl-[171px]">
+            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-white/10 pb-3 @5xl/page:h-[71px] @5xl/page:flex-nowrap @5xl/page:pb-0">
               <nav className="flex flex-wrap items-center gap-x-6 gap-y-1">
                 {menu.map((item, index) => (
                   <React.Fragment key={index}>
@@ -3678,7 +3730,26 @@ function MapCoverage({ data, activeItem = null }: SectionProps) {
           }`}
         >
           <div
-            className="relative h-[280px] overflow-hidden @2xl/page:h-[400px] @7xl/page:h-[520px]"
+            /*
+             * The tile takes the map's shape rather than the map being
+             * cut to the tile's.
+             *
+             * The drawing gives an empty 840 by 520 panel, so it says
+             * what the space is but nothing about the picture that goes
+             * in it — and the one that does has names written on it.
+             * Held to 520 it lost the bottom of the map, Idaho with it;
+             * fitted inside 520 it would sit between two grey margins.
+             * Letting the panel follow the picture costs about fifty
+             * pixels of page and keeps both the whole map and the marks
+             * standing where they belong, since those are placed as a
+             * share of the panel and the panel is now the picture.
+             *
+             * Only the height is the picture's. With none, the panel
+             * keeps the drawing's.
+             */
+            className={`relative overflow-hidden ${
+              map?.url ? "" : "h-[280px] @2xl/page:h-[400px] @7xl/page:h-[520px]"
+            }`}
             style={{ background: dark ? "#d9dbd2" : "#dfe5ea" }}
           >
             {map?.url ? (
@@ -3686,7 +3757,7 @@ function MapCoverage({ data, activeItem = null }: SectionProps) {
               <img
                 src={fileUrl(map.url)}
                 alt={str(data.mapAlt) || map.alt || ""}
-                className="absolute inset-0 h-full w-full object-cover"
+                className="block h-auto w-full"
               />
             ) : null}
 

@@ -18,6 +18,13 @@ import { ICONS, IconValue, isUploadedIcon } from "@/lib/icons";
 import { projectsByIds, useProjects } from "@/lib/portfolio";
 import { stepRailBy } from "@/lib/motion";
 import ListingsBoard from "./ListingsBoard";
+import {
+  HomeAboutView,
+  HomeCtaView,
+  HomeLocationView,
+  HomeSummaryView,
+  HomeVideoView,
+} from "./HomeDetail";
 import { useInEditor, useMotionRunning } from "./SiteContext";
 import { text as localText } from "@/lib/types";
 
@@ -5004,107 +5011,25 @@ function ProjectGallery({ data, record }: SectionProps) {
   );
 }
 
+/** A stored button as the home-details sections take it. */
+const homeLink = (value: unknown, fallback = ""): { label: string; href: string } => ({
+  label: linkLabel(value) || fallback,
+  href: hrefOf(link(value)),
+});
+
+const houseOf = (record?: ItemRecord | null) =>
+  record?.kind === "house" ? (record.raw as House) : null;
+
 function HomeSummary({ data, record }: SectionProps) {
-  const house = record?.kind === "house" ? (record.raw as House) : null;
-  const photos = house?.gallery ?? [];
-
   return (
-    <section style={{ background: INK }}>
-      <Linked>
-        <span className="grid grid-cols-4 gap-1">
-          <span className="col-span-2 row-span-2 block aspect-4/3 bg-white/10">
-            {photos[0]?.url ? (
-              /* eslint-disable-next-line @next/next/no-img-element */
-              <img
-                src={fileUrl(photos[0].url)}
-                alt=""
-                className="h-full w-full object-cover"
-              />
-            ) : null}
-          </span>
-          {[1, 2, 3, 4].map((i) => (
-            <span key={i} className="block aspect-4/3 bg-white/10">
-              {photos[i]?.url ? (
-                /* eslint-disable-next-line @next/next/no-img-element */
-                <img
-                  src={fileUrl(photos[i].url)}
-                  alt=""
-                  className="h-full w-full object-cover"
-                />
-              ) : null}
-            </span>
-          ))}
-        </span>
-      </Linked>
-
-      <div className="grid gap-6 px-4 py-8 @2xl/page:grid-cols-2 nb-measure @2xl/page:px-10">
-        <div className="space-y-3">
-          <Linked className="w-fit">
-            <Display className="px-1 text-3xl font-extrabold text-white">
-              {house ? localText(house.title) : "Listing name"}
-            </Display>
-          </Linked>
-          <Linked>
-            <p className="px-1 text-[13px] leading-relaxed text-white/60">
-              {plainText(localText(house?.excerpt)) ||
-                "The summary written on the listing."}
-            </p>
-          </Linked>
-          <Linked>
-            <span className="grid grid-cols-2 gap-3 px-1 pt-2">
-              {["Reference", "Square footage", "Region", "Listing status"].map(
-                (label) => (
-                  <span key={label} className="block">
-                    <span className="block text-[9px] font-bold uppercase tracking-[0.14em] text-white/35">
-                      {label}
-                    </span>
-                    <span className="block text-xs font-semibold text-white/80">
-                      —
-                    </span>
-                  </span>
-                ),
-              )}
-            </span>
-          </Linked>
-        </div>
-
-        <div className="space-y-3">
-          <span className="block text-[9px] font-bold uppercase tracking-[0.16em] text-white/35">
-            Asking price
-          </span>
-          <Linked className="w-fit">
-            <Display className="px-1 text-4xl font-extrabold text-[#ffaf00]">
-              {house
-                ? new Intl.NumberFormat("en-CA", {
-                    style: "currency",
-                    currency: house.currency || "CAD",
-                    maximumFractionDigits: 0,
-                  }).format(house.price ?? 0)
-                : "$—"}
-            </Display>
-          </Linked>
-          <p className="text-[11px] leading-relaxed text-white/55">
-            {str(data.priceNote)}
-          </p>
-
-          <ActionButton
-            label={linkLabel(data.mainButton) || "Download Purchase Offer Form"}
-            action={link(data.mainButton)}
-          />
-
-          {data.showPrint !== false && (
-            <span className="block rounded-sm bg-white/10 py-2 text-center text-[11px] font-bold text-white">
-              Print Listing
-            </span>
-          )}
-          {data.showContact !== false && (
-            <span className="block text-center text-[11px] font-semibold text-white/60 underline underline-offset-2">
-              Contact Us
-            </span>
-          )}
-        </div>
-      </div>
-    </section>
+    <HomeSummaryView
+      house={houseOf(record)}
+      priceNote={str(data.priceNote)}
+      offerForm={homeLink(data.mainButton, "Download Purchase Offer Form")}
+      showPrint={data.showPrint !== false}
+      showContact={data.showContact !== false}
+      contact={homeLink(data.contact, "Contact Us")}
+    />
   );
 }
 
@@ -5116,67 +5041,48 @@ const linkLabel = (value: unknown) =>
     : "";
 
 function HomeVideo({ data, record }: SectionProps) {
-  const house = record?.kind === "house" ? (record.raw as House) : null;
-  if (data.hideWhenEmpty !== false && record && !house?.videoUrl) return null;
-
   return (
-    <section className="px-4 py-10 nb-measure @2xl/page:px-10" style={{ background: INK }}>
-      <Display className="text-2xl font-extrabold text-white">
-        {str(data.heading) || "House Video"}
-      </Display>
-      <Linked className="mt-4">
-        <span className="flex aspect-16/9 w-full items-center justify-center bg-white/10 text-[11px] font-semibold text-white/40">
-          {house?.videoUrl || "No video on this home"}
-        </span>
-      </Linked>
-    </section>
+    <HomeVideoView
+      house={houseOf(record)}
+      heading={str(data.heading)}
+      hideWhenEmpty={data.hideWhenEmpty !== false}
+    />
   );
 }
 
 function HomeAbout({ data, record }: SectionProps) {
-  const house = record?.kind === "house" ? (record.raw as House) : null;
-
   return (
-    <section className="px-4 py-10 nb-measure @2xl/page:px-10" style={{ background: INK }}>
-      <Display className="text-2xl font-extrabold text-white">
-        {str(data.heading) || "About The Home"}
-      </Display>
-      <Linked className="mt-4">
-        <div
-          className="max-w-[70ch] px-1 text-[13px] leading-relaxed text-white/60 [&_a]:text-[#ffaf00]"
-          dangerouslySetInnerHTML={{
-            __html:
-              localText(house?.description) ||
-              "<p>The description written on the listing.</p>",
-          }}
-        />
-      </Linked>
-    </section>
+    <HomeAboutView
+      house={houseOf(record)}
+      eyebrow={str(data.eyebrow)}
+      heading={str(data.heading)}
+      floorNote={str(data.floorNote)}
+    />
   );
 }
 
 function HomeLocation({ data, record }: SectionProps) {
-  const house = record?.kind === "house" ? (record.raw as House) : null;
-  const where = [house?.currentLocation?.city, house?.currentLocation?.province]
-    .filter(Boolean)
-    .join(", ");
-
   return (
-    <section className="px-4 py-10 nb-measure @2xl/page:px-10" style={{ background: INK }}>
-      <Display className="text-2xl font-extrabold text-white">
-        {str(data.heading) || "Home Location"}
-      </Display>
-      <Linked className="mt-3 w-fit">
-        <span className="block px-1 text-[13px] text-white/65">
-          {where || "Where the house stands today"}
-        </span>
-      </Linked>
-      {data.showMap !== false && (
-        <span className="mt-4 flex aspect-21/9 w-full items-center justify-center rounded-sm bg-[#e8eef3] text-[11px] font-semibold text-slate-400">
-          Map
-        </span>
-      )}
-    </section>
+    <HomeLocationView
+      house={houseOf(record)}
+      eyebrow={str(data.eyebrow)}
+      heading={str(data.heading)}
+      directionsLabel={str(data.directionsLabel)}
+      showMap={data.showMap !== false}
+    />
+  );
+}
+
+function HomeCta({ data }: SectionProps) {
+  return (
+    <HomeCtaView
+      eyebrow={str(data.eyebrow)}
+      heading={str(data.heading)}
+      body={str(data.body)}
+      primary={homeLink(data.primary)}
+      secondary={homeLink(data.secondary)}
+      photo={ref(data.image)}
+    />
   );
 }
 
@@ -8168,6 +8074,7 @@ const RENDERERS: Record<string, React.ComponentType<SectionProps>> = {
   home_video: HomeVideo,
   home_about: HomeAbout,
   home_location: HomeLocation,
+  home_cta: HomeCta,
   /* Same band as the ordinary CTA; the extra setting is editor-side. */
   item_cta: CtaBanner,
 

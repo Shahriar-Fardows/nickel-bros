@@ -2,6 +2,18 @@ import { PageSectionData, sampleSection } from "./sections";
 import { RESIDENTIAL_HOME } from "./residentialHome";
 import { INDUSTRIAL_HOME } from "./industrialHome";
 import { ABOUT_SLOTS } from "./aboutPage";
+import { HOUSE_MOVING_SLOTS } from "./pageContent/houseMoving";
+import { HOUSE_LIFTING_SLOTS } from "./pageContent/houseLifting";
+import { CONSULTING_ENGINEERING_SLOTS } from "./pageContent/consultingEngineering";
+import { FAQS_SLOTS } from "./pageContent/faqs";
+import { EXPERT_ADVICE_SLOTS } from "./pageContent/expertAdvice";
+import { WINNERS_SLOTS } from "./pageContent/winners";
+import { DEVELOPER_RESOURCES_SLOTS } from "./pageContent/developerResources";
+import { PURCHASE_OFFER_SLOTS } from "./pageContent/purchaseOffer";
+import { WHY_UPCYCLED_SLOTS } from "./pageContent/whyUpcycled";
+import { MOVING_LEGACIES_SLOTS } from "./pageContent/movingLegacies";
+import { PROJECT_PAGE_SLOTS } from "./pageContent/projectPage";
+import { HERITAGE_BUILDING_SLOTS } from "./pageContent/heritageBuilding";
 import { PageType } from "./types";
 
 /**
@@ -101,6 +113,126 @@ export const PAGE_TEMPLATES: PageTemplateDef[] = [
       { type: "photo_row", name: "Photographs" },
       { type: "cta_banner", name: "Get Started CTA" },
     ],
+  },
+  {
+    id: "house_moving",
+    label: "House moving",
+    description:
+      "Why people move a house, how buying one to move works, a project told in figures, and what to send us.",
+    pageType: "content",
+    surfaces: ["residential"],
+    stored: "landing",
+    slots: HOUSE_MOVING_SLOTS,
+  },
+  {
+    id: "house_lifting",
+    label: "House lifting / raising",
+    description:
+      "Why raise a home, what it makes room for, the Madison Park story, and a closing call to talk.",
+    pageType: "content",
+    surfaces: ["residential"],
+    stored: "landing",
+    slots: HOUSE_LIFTING_SLOTS,
+  },
+  {
+    id: "heritage_building",
+    label: "Heritage building relocation",
+    description:
+      "The historic buildings we relocate, who we work with, a recent relocation told in a line and a pair of photographs.",
+    pageType: "content",
+    surfaces: ["residential"],
+    stored: "landing",
+    slots: HERITAGE_BUILDING_SLOTS,
+  },
+  {
+    id: "consulting_engineering",
+    label: "Consulting & engineering",
+    description:
+      "What the engineering team offers, how early planning saves money, and a pointer to the industrial division.",
+    pageType: "content",
+    surfaces: ["residential"],
+    stored: "landing",
+    slots: CONSULTING_ENGINEERING_SLOTS,
+  },
+  {
+    id: "residential_faqs",
+    label: "Residential FAQs",
+    description:
+      "A short opening, the questions buyers ask most, and a closing panel inviting the next question.",
+    pageType: "content",
+    surfaces: ["residential"],
+    stored: "landing",
+    slots: FAQS_SLOTS,
+  },
+  {
+    id: "get_expert_advice",
+    label: "Get Expert Advice",
+    description:
+      "The enquiry form on cream, then every way to ring or write the team beside a photograph.",
+    pageType: "content",
+    surfaces: ["residential"],
+    stored: "landing",
+    slots: EXPERT_ADVICE_SLOTS,
+  },
+  {
+    id: "residential_winners",
+    label: "Winners",
+    description:
+      "The developers who made relocation part of their plans, then a panel for municipalities, communities and First Nations, and a closing invitation.",
+    pageType: "content",
+    surfaces: ["residential"],
+    stored: "landing",
+    slots: WINNERS_SLOTS,
+  },
+  {
+    id: "developer_resources",
+    label: "Developer resources",
+    description:
+      "Why a developer would consider relocation, the costs to compare, whether a building can move, how Nickel Bros helps and what to send first.",
+    pageType: "content",
+    surfaces: ["residential"],
+    stored: "landing",
+    slots: DEVELOPER_RESOURCES_SLOTS,
+  },
+  {
+    id: "purchase_offer",
+    label: "Purchase offer form",
+    description:
+      "The offer to purchase a relocated building: the purchaser, the building, the conditions for each side and the signatures, sent to the inbox as one lead.",
+    pageType: "content",
+    surfaces: ["residential"],
+    stored: "landing",
+    slots: PURCHASE_OFFER_SLOTS,
+  },
+  {
+    id: "why_upcycled",
+    label: "Why upcycled homes",
+    description:
+      "The three steps to a home, why houses should not be thrown away, what the budget covers and what makes an upcycled home worth having.",
+    pageType: "content",
+    surfaces: ["residential"],
+    stored: "landing",
+    slots: WHY_UPCYCLED_SLOTS,
+  },
+  {
+    id: "moving_legacies",
+    label: "Moving legacies",
+    description:
+      "A page title, a featured move, the grid of every move with its filters, and a closing invitation.",
+    pageType: "content",
+    surfaces: ["residential"],
+    stored: "landing",
+    slots: MOVING_LEGACIES_SLOTS,
+  },
+  {
+    id: "residential_project",
+    label: "Residential project",
+    description:
+      "One move told from start to finish: the film, the house, the route, the outcome and more homes we have moved.",
+    pageType: "content",
+    surfaces: ["residential"],
+    stored: "landing",
+    slots: PROJECT_PAGE_SLOTS,
   },
   {
     id: "industrial_home",

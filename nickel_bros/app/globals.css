@@ -1369,3 +1369,28 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     animation: none;
   }
 }
+
+/*
+ * The Residential header on a page that opens with content rather than a
+ * photograph: the drawing gives it a white ground with dark writing, the
+ * same pair of rows. The classes it carries are the photograph version's,
+ * so they are turned over here instead of being repeated in the markup.
+ */
+.nb-header-stick .nb-res-header {
+  background: #ffffff;
+  border-bottom: 1px solid rgba(18, 18, 18, 0.1);
+}
+
+.nb-header-stick .nb-res-header .text-white {
+  color: #121212;
+}
+
+.nb-header-stick .nb-res-header [class*="border-white"] {
+  border-color: rgba(18, 18, 18, 0.1);
+}
+
+/* A page that opens on the cream enquiry form carries the header on cream too,
+   so the two read as one ground, as the drawing has them. */
+.nb-header-stick:has(~ main > [data-tone="cream"]:first-child) .nb-res-header {
+  background: #f4f1e9;
+}

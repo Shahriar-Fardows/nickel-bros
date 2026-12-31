@@ -55,6 +55,92 @@ const PAGES = {
     group: 'Main pages',
     visibility: { showInHeader: true, showInFooter: true },
   },
+  /*
+   * The twelve residential pages.
+   *
+   * Each is already linked from the header or the footer, so none of
+   * them needs a line adding to the menus — the menus have been
+   * pointing at these addresses all along and getting the 404 page.
+   * The two at the end are the exception and are marked.
+   */
+  'why-upcycled': {
+    path: '/residential/why-upcycled-homes', title: 'Why Upcycled Homes',
+    slug: 'why-upcycled-homes', handle: 'why-upcycled-homes',
+    template: 'landing', group: 'Residential site',
+    visibility: { showInHeader: false, showInFooter: false },
+  },
+  'residential-faq': {
+    path: '/residential/faq', title: 'Residential FAQ',
+    slug: 'faq', handle: 'residential-faq',
+    template: 'landing', group: 'Residential site',
+    visibility: { showInHeader: false, showInFooter: false },
+  },
+  'house-moving': {
+    path: '/residential/house-moving', title: 'House Moving',
+    slug: 'house-moving', handle: 'house-moving',
+    template: 'landing', group: 'Residential site',
+    visibility: { showInHeader: false, showInFooter: false },
+  },
+  'house-lifting': {
+    path: '/residential/house-lifting-raising', title: 'House Lifting and Raising',
+    slug: 'house-lifting-raising', handle: 'house-lifting-raising',
+    template: 'landing', group: 'Residential site',
+    visibility: { showInHeader: false, showInFooter: false },
+  },
+  'heritage-building': {
+    path: '/residential/heritage-building-relocation', title: 'Heritage Building Relocation',
+    slug: 'heritage-building-relocation', handle: 'heritage-building-relocation',
+    template: 'landing', group: 'Residential site',
+    visibility: { showInHeader: false, showInFooter: false },
+  },
+  'consulting-engineering': {
+    path: '/residential/consulting-and-engineering', title: 'Consulting and Engineering',
+    slug: 'consulting-and-engineering', handle: 'consulting-and-engineering',
+    template: 'landing', group: 'Residential site',
+    visibility: { showInHeader: false, showInFooter: false },
+  },
+  'moving-legacies': {
+    path: '/residential/moving-legacies', title: 'Moving Legacies',
+    slug: 'moving-legacies', handle: 'moving-legacies',
+    template: 'landing', group: 'Residential site',
+    visibility: { showInHeader: false, showInFooter: false },
+  },
+  'developer-resources': {
+    path: '/residential/developer-resources', title: 'Developer Resources',
+    slug: 'developer-resources', handle: 'developer-resources',
+    template: 'landing', group: 'Residential site',
+    visibility: { showInHeader: false, showInFooter: false },
+  },
+  'expert-advice': {
+    path: '/residential/get-expert-advice', title: 'Get Expert Advice',
+    slug: 'get-expert-advice', handle: 'get-expert-advice',
+    template: 'landing', group: 'Residential site',
+    visibility: { showInHeader: false, showInFooter: false },
+  },
+  'winners': {
+    path: '/residential/winners', title: 'Winners',
+    slug: 'winners', handle: 'winners',
+    template: 'landing', group: 'Residential site',
+    visibility: { showInHeader: false, showInFooter: false },
+  },
+  /* Reached from the home it is an offer on, not from a menu. Its own
+     breadcrumb reads Home, Home for sale, Purchase offer form. */
+  'purchase-offer': {
+    path: '/residential/purchase-offer', title: 'Purchase Offer Form',
+    slug: 'purchase-offer', handle: 'purchase-offer',
+    template: 'landing', group: 'Residential site',
+    visibility: { showInHeader: false, showInFooter: false },
+  },
+  /* One move told start to finish, filled with the Madison Park
+     Mansion. The template's own note says another project is this page
+     saved under a new name, so it lives under a project of its own
+     rather than at a bare /residential/project. */
+  'project-madison-park': {
+    path: '/residential/projects/madison-park-mansion', title: 'Madison Park Mansion',
+    slug: 'madison-park-mansion', handle: 'madison-park-mansion',
+    template: 'landing', group: 'Residential site',
+    visibility: { showInHeader: false, showInFooter: false },
+  },
 };
 
 const args = process.argv.slice(2);

@@ -569,7 +569,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 .t-h2 {
   font-size: 36px;
   line-height: 38px;
-  letter-spacing: -0.01em;
+  letter-spacing: 0;
 }
 .t-h3 {
   font-size: 21px;
@@ -759,9 +759,9 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 }
 
 .t-tag {
-  font-size: 16px;
-  line-height: 1;
-  letter-spacing: 0.06em;
+  font-size: 12px;
+  line-height: 20px;
+  letter-spacing: 2.6px;
   text-transform: uppercase;
 }
 
@@ -1054,6 +1054,43 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 
   .nb-header-over .nb-header[data-scrolled="true"] {
     background: #0f1115;
+  }
+}
+
+/*
+ * The Residential header on a phone: a bar of 48 laid over the
+ * photograph with no ground of its own, taking one once the page has
+ * moved under it or the menu is open. Where a page opens with content
+ * it stays white, and only the open menu goes dark.
+ */
+@container page (max-width: 1023px) {
+  .nb-header-over:has(.nb-res-header) {
+    margin-bottom: -48px;
+  }
+
+  /* The bar carries its own hairline. */
+  .nb-header-stick .nb-res-header {
+    border-bottom: 0;
+  }
+
+  .nb-header-over .nb-res-header {
+    background: transparent;
+  }
+
+  .nb-header-over .nb-res-header[data-solid="true"] {
+    background: #171813;
+  }
+
+  .nb-header-stick .nb-res-header[data-open="true"] {
+    background: #171813 !important;
+  }
+
+  .nb-header-stick .nb-res-header[data-open="true"] .text-white {
+    color: #ffffff;
+  }
+
+  .nb-header-stick .nb-res-header[data-open="true"] [class*="border-white"] {
+    border-color: rgba(255, 255, 255, 0.2);
   }
 }
 

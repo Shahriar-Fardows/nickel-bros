@@ -4138,13 +4138,13 @@ function OfferForm({ data }: SectionProps) {
   return (
     <section
       data-tone="cream"
-      className="bg-[#f4f1e9] px-4 pb-10 pt-8 nb-measure @2xl/page:px-10 @7xl/page:pb-[50px] @7xl/page:pt-[42px]"
+      className="bg-[#f4f1e9] px-4 pb-10 pt-6 nb-measure @2xl/page:pt-8 @2xl/page:px-10 @7xl/page:pb-[50px] @7xl/page:pt-[42px]"
     >
-      <div className="mx-auto flex max-w-[643px] flex-col items-center gap-[13px] text-center">
+      <div className="mx-auto flex max-w-[643px] flex-col items-center gap-2 text-center @2xl/page:gap-[13px]">
         {crumbs.length > 0 && (
           <nav
             aria-label="Breadcrumb"
-            className="flex flex-wrap items-center justify-center gap-x-[14px] gap-y-1 text-sm uppercase leading-[normal] tracking-[1px] text-[#6f6b62]"
+            className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0 text-sm uppercase @2xl/page:gap-x-[14px] @2xl/page:gap-y-1 leading-[normal] tracking-[1px] text-[#6f6b62]"
           >
             {crumbs.map((crumb, index) => {
               const last = index === crumbs.length - 1;
@@ -4156,11 +4156,11 @@ function OfferForm({ data }: SectionProps) {
                     <img src={`${OFFER_SEED}/chevron.svg`} alt="" className="h-[7px] w-[5px]" />
                   )}
                   {href && !last ? (
-                    <Link href={href} className="hover:text-black">
+                    <Link href={href} className="flex min-h-11 items-center leading-5 hover:text-black @2xl/page:min-h-0 @2xl/page:leading-[normal]">
                       {str(crumb.label)}
                     </Link>
                   ) : (
-                    <span className={last ? "font-bold text-[#ffaf00]" : ""}>
+                    <span className={`flex min-h-11 items-center leading-5 @2xl/page:min-h-0 @2xl/page:leading-[normal] ${last ? "text-xs font-semibold text-[#171813] @2xl/page:text-sm @2xl/page:font-bold @2xl/page:text-[#ffaf00]" : ""}`}>
                       {str(crumb.label)}
                     </span>
                   )}
@@ -4169,14 +4169,14 @@ function OfferForm({ data }: SectionProps) {
             })}
           </nav>
         )}
-        <Display className="t-h2 font-medium text-black">
+        <Display className="t-h2 font-medium text-black @max-2xl/page:text-[38px]! @max-2xl/page:leading-[38px]!">
           {str(data.heading) || "Untitled heading"}
         </Display>
       </div>
 
       <form
         onSubmit={send}
-        className={`mx-auto mt-10 flex max-w-[1000px] flex-col gap-8 bg-white p-5 @2xl/page:p-8 ${
+        className={`mx-auto mt-6 flex max-w-[1000px] flex-col gap-6 bg-white px-4 py-6 @2xl/page:mt-10 @2xl/page:gap-8 @2xl/page:p-8 ${
           inEditor ? "[&_input]:pointer-events-none" : ""
         }`}
       >
@@ -4195,26 +4195,26 @@ function OfferForm({ data }: SectionProps) {
             <button
               type="button"
               onClick={() => !inEditor && window.print()}
-              className="flex h-14 items-center gap-2 rounded-full bg-[#ffb81c] px-6 text-base text-black print:hidden"
+              className="flex h-[52px] items-center gap-3 rounded-full bg-[#ffb81c] px-4 text-base text-black print:hidden @2xl/page:h-14 @2xl/page:gap-2 @2xl/page:px-6"
             >
               {str(data.printLabel)}
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`${OFFER_SEED}/printer.svg`} alt="" className="h-6 w-6" />
+              <img src={`${OFFER_SEED}/printer.svg`} alt="" className="h-[18px] w-[18px] @2xl/page:h-6 @2xl/page:w-6" />
             </button>
           )}
         </div>
 
         {str(data.title) && (
-          <p className="text-2xl tracking-[0.02em] text-black">{str(data.title)}</p>
+          <p className="text-xl leading-7 tracking-[0.02em] text-black @2xl/page:text-2xl @2xl/page:leading-normal">{str(data.title)}</p>
         )}
 
-        <div className="flex flex-col gap-10">
+        <div className="flex flex-col gap-6 @2xl/page:gap-10">
           {blocks.map((block, b) => {
             if (str(block.kind) === "notice") {
               return (
                 <div
                   key={b}
-                  className="rounded-lg bg-[#f9fafb] p-4 text-xs tracking-[0.02em] text-black [&_p]:mb-4 [&_p:last-child]:mb-0"
+                  className="rounded-lg bg-[#f9fafb] p-4 text-sm leading-5 tracking-[0.02em] text-black @2xl/page:text-xs @2xl/page:leading-normal [&_p]:mb-4 [&_p:last-child]:mb-0"
                   dangerouslySetInnerHTML={{ __html: str(block.notice) }}
                 />
               );
@@ -4226,6 +4226,8 @@ function OfferForm({ data }: SectionProps) {
               <div
                 key={b}
                 className={`flex flex-col gap-4 ${
+                  b > 0 ? "border-t border-black/10 pt-6 @2xl/page:border-0 @2xl/page:pt-0" : ""
+                } ${
                   rules === "both"
                     ? "border-y border-black/10 py-[19px]"
                     : rules === "bottom"
@@ -4266,7 +4268,7 @@ function OfferForm({ data }: SectionProps) {
                       return (
                         <label
                           key={f}
-                          className="flex items-end gap-1.5 text-xs font-semibold leading-[normal] text-black"
+                          className="flex min-h-11 w-full items-center justify-between gap-3 text-sm font-semibold leading-5 text-black @2xl/page:min-h-0 @2xl/page:w-auto @2xl/page:items-end @2xl/page:justify-start @2xl/page:gap-1.5 @2xl/page:text-xs @2xl/page:leading-[normal]"
                         >
                           {label}
                           <input
@@ -4275,7 +4277,7 @@ function OfferForm({ data }: SectionProps) {
                             onChange={(e) =>
                               setTicks((all) => ({ ...all, [key]: e.target.checked }))
                             }
-                            className="mb-[3px] h-3 w-3 rounded-[2px] border border-[#d1d5db]"
+                            className="h-5 w-5 shrink-0 rounded-[3px] border border-[#12121299] @2xl/page:mb-[3px] @2xl/page:h-3 @2xl/page:w-3 @2xl/page:border-[#d1d5db]"
                           />
                         </label>
                       );
@@ -4287,10 +4289,10 @@ function OfferForm({ data }: SectionProps) {
                         key={f}
                         className={`flex flex-col gap-2 @7xl/page:h-[67px] ${width}`}
                       >
-                        <span className="text-xs font-semibold leading-normal text-black">
+                        <span className="text-sm font-semibold leading-5 text-black @2xl/page:text-xs @2xl/page:leading-normal">
                           {label}
                           {small && (
-                            <span className="ml-1 text-[8px]">{small}</span>
+                            <span className="ml-1 @2xl/page:text-[8px]">{small}</span>
                           )}
                           {Boolean(field.required) && (
                             <span className="ml-0.5 text-[#c0392b]" aria-hidden>
@@ -4299,10 +4301,10 @@ function OfferForm({ data }: SectionProps) {
                           )}
                         </span>
                         <span
-                          className={`flex h-12 items-center gap-2 bg-white p-[14px] ${
+                          className={`flex h-[50px] items-center gap-2 bg-white p-[14px] @2xl/page:h-12 ${
                             field.boxed
                               ? "rounded-xl border border-[#f3f4f6]"
-                              : "border-b border-[#f3f4f6]"
+                              : "border-b border-[#b2b4b3] @2xl/page:border-[#f3f4f6]"
                           } ${office ? "bg-[#f9fafb]" : ""}`}
                         >
                           <input
@@ -4320,7 +4322,7 @@ function OfferForm({ data }: SectionProps) {
                               (type === "date" ? "DD/MM/YY" : "Enter")
                             }
                             aria-label={str(field.label)}
-                            className="w-full min-w-0 flex-1 bg-transparent text-xs text-black outline-none placeholder:text-[#b2ada7]"
+                            className="w-full min-w-0 flex-1 bg-transparent text-base text-black outline-none placeholder:text-black/65 @2xl/page:text-xs @2xl/page:placeholder:text-[#b2ada7]"
                           />
                           {type === "date" && (
                             /* eslint-disable-next-line @next/next/no-img-element */

@@ -26,7 +26,13 @@ export function openingLength(sections: PageSectionData[]): number {
   return visible.length > 1 && COMPANIONS.has(visible[1].type) ? 2 : 1;
 }
 
-const isBanner = (section: PageSectionData) => section.data?.size === "banner";
+const isBanner = (section: PageSectionData) =>
+  section.data?.size === "banner" ||
+  section.data?.size === "service" ||
+  section.data?.size === "service_short" ||
+  section.data?.size === "project" ||
+  section.data?.size === "tall" ||
+  section.data?.size === "resource";
 
 /**
  * Whether the page opens on a photograph the header is written over.

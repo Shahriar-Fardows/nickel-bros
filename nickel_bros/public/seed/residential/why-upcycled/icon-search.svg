@@ -1,0 +1,10 @@
+<svg width="38" height="38" viewBox="0 0 38 38" fill="none" xmlns="http://www.w3.org/2000/svg">
+<mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="38" height="38" style="mask-type:luminance">
+<path d="M0 0H38V38H0V0Z" fill="white"/>
+<circle cx="27.7083" cy="27.707" r="9.5" fill="black"/>
+</mask>
+<g mask="url(#m)">
+<path transform="translate(5.19 4.40)" d="M0.75 11.0417L13.8125 0.75L26.875 11.0417V24.5C26.875 25.3399 26.5414 26.1453 25.9475 26.7392C25.3536 27.333 24.5482 27.6667 23.7083 27.6667H3.91667C3.07681 27.6667 2.27136 27.333 1.6775 26.7392C1.08363 26.1453 0.75 25.3399 0.75 24.5V11.0417Z" stroke="#252723" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<path transform="translate(21.69 21.69)" d="M7.875 7.875L9.85417 9.85417M0.75 4.70833C0.75 5.75815 1.16704 6.76497 1.90937 7.5073C2.6517 8.24963 3.65852 8.66667 4.70833 8.66667C5.75815 8.66667 6.76497 8.24963 7.5073 7.5073C8.24963 6.76497 8.66667 5.75815 8.66667 4.70833C8.66667 3.65852 8.24963 2.6517 7.5073 1.90937C6.76497 1.16704 5.75815 0.75 4.70833 0.75C3.65852 0.75 2.6517 1.16704 1.90937 1.90937C1.16704 2.6517 0.75 3.65852 0.75 4.70833Z" stroke="#252723" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

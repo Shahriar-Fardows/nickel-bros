@@ -196,6 +196,8 @@ const PILL_GAP = { 4: "@2xl/page:gap-4", 5: "@2xl/page:gap-5" } as const;
  */
 const FLOOD = {
   amber: { on: INK, ink: "#ffffff" },
+  /* The residential side's warm yellow is amber's sibling, so it is
+     flooded the same way. */
   yellow: { on: INK, ink: "#ffffff" },
   white: { on: INK, ink: "#ffffff" },
   ink: { on: AMBER, ink: INK },

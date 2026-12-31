@@ -268,6 +268,11 @@ export function defaultGlobal(kind: GlobalKind): PageSectionData {
      * address, which is where the switch belongs: / stays the company
      * home that everybody arrives on, and pressing Industrial is how
      * somebody says which half of the business they came for.
+     *
+     * Residential pointed at the homes for sale for as long as its
+     * front page was only a template. The switch asks which half of
+     * the business you came for; which page of that half you want is
+     * the next question, and the front page is where it gets asked.
      */
     switchIndustrialHref: "/industrial",
     switchResidentialHref: "/residential",

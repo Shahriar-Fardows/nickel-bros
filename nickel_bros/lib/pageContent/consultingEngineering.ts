@@ -58,7 +58,7 @@ export const CONSULTING_ENGINEERING_SLOTS: TemplateSlot[] = [
           body: "Practical advice for homeowners, developers, and project teams, including heritage relocation.",
         },
       ],
-      note: "",
+      note: "We also work with developers planning something bigger. Site visits and detailed estimates are always free.",
     },
   },
   {

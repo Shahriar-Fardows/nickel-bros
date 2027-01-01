@@ -30,6 +30,13 @@ import { ICONS, IconValue, isUploadedIcon } from "@/lib/icons";
 import { projectsByIds, useProjects } from "@/lib/portfolio";
 import { stepRailBy } from "@/lib/motion";
 import ListingsBoard from "./ListingsBoard";
+import {
+  HomeAboutView,
+  HomeCtaView,
+  HomeLocationView,
+  HomeSummaryView,
+  HomeVideoView,
+} from "./HomeDetail";
 import { useInEditor, useMotionRunning } from "./SiteContext";
 import { text as localText } from "@/lib/types";
 
@@ -295,13 +302,15 @@ function Pill({
          between label and mark and a 16px label at both. The phone was
          wearing the measure's shape at three quarters scale, which is
          the one thing a drawing of a phone never asks for. */
-      className={`nb-pill inline-flex min-h-[52px] items-center gap-4 rounded-full px-6 py-3.5 text-base font-medium @2xl/page:h-14 @2xl/page:min-h-0 @2xl/page:py-0 ${PILL_GAP[gap]} ${PILL_PAD[padX]} ${skin} ${className}`}
+      className={`nb-pill inline-flex min-h-[52px] items-center gap-4 rounded-full ${
+        tone === "ink" ? "px-8" : "px-6"
+      } py-3.5 text-base font-medium leading-6 @2xl/page:h-14 @2xl/page:min-h-0 @2xl/page:py-0 ${PILL_GAP[gap]} ${PILL_PAD[padX]} ${skin} ${className}`}
     >
       <span>{label}</span>
       {downloads ? (
-        <Download className="h-3.5 w-3.5 @2xl/page:h-4 @2xl/page:w-4" />
+        <Download className="h-4 w-4" />
       ) : (
-        <ArrowRight className="h-3.5 w-3.5 @2xl/page:h-4 @2xl/page:w-4" />
+        <ArrowRight className="h-4 w-4" />
       )}
     </SiteLink>
   );
@@ -810,7 +819,7 @@ function FeatureGrid({ data, activeItem = null }: SectionProps) {
   if (str(data.tone) === "light" || inkTone) {
     return (
       <section
-        className={`px-4 py-10 nb-measure @2xl/page:px-10 @7xl/page:py-[50px] ${
+        className={`px-4 py-10 nb-measure @2xl/page:px-10 @2xl/page:py-12 @7xl/page:py-[50px] ${
           inkTone ? (band ? "bg-[#171813]" : "bg-[#121212]") : "bg-white"
         }`}
       >
@@ -842,7 +851,7 @@ function FeatureGrid({ data, activeItem = null }: SectionProps) {
 
         {items.length > 0 && (
           <div
-            className={`grid gap-4 @2xl/page:grid-cols-2 ${
+            className={`grid gap-3 @2xl/page:gap-4 @2xl/page:grid-cols-2 ${
               str(data.columns) === "three"
                 ? "@5xl/page:grid-cols-3"
                 : "@5xl/page:grid-cols-4"
@@ -850,10 +859,10 @@ function FeatureGrid({ data, activeItem = null }: SectionProps) {
               str(data.headingGap) === "tight"
                 ? "mt-6"
                 : str(data.headingGap) === "normal"
-                  ? "mt-8"
+                  ? "mt-6 @2xl/page:mt-8"
                   : str(data.headingGap) === "roomy" || !str(data.eyebrow)
-                    ? "mt-8 @7xl/page:mt-10"
-                    : "mt-8"
+                    ? "mt-6 @2xl/page:mt-8 @7xl/page:mt-10"
+                    : "mt-6 @2xl/page:mt-8"
             }`}
           >
             {items.map((item, index) => {
@@ -870,7 +879,7 @@ function FeatureGrid({ data, activeItem = null }: SectionProps) {
                            and every tile stands 2 taller than it should.
                            Twenty-three and the line put it back. */
                         `justify-center gap-8 bg-white/[0.05] ${band ? "p-[23px]" : "p-6"}`
-                      : `gap-6 bg-[#faf7ee] ${str(data.tileSize) === "large" ? "p-[19px]" : "p-5"}`
+                      : `gap-4 bg-[#faf7ee] px-4 pb-6 pt-4 @2xl/page:gap-6 ${str(data.tileSize) === "large" ? "@2xl/page:p-[19px]" : "@2xl/page:p-5"}`
                   } ${itemOutline(index, activeItem)}`}
                 >
                   <span
@@ -880,7 +889,7 @@ function FeatureGrid({ data, activeItem = null }: SectionProps) {
                         : str(data.columns) === "three" &&
                             str(data.tileSize) !== "large"
                           ? "h-14 w-14 rounded-full bg-[#252723]/[0.11]"
-                          : "h-16 w-16 rounded-full bg-[#252723]/10"
+                          : "h-14 w-14 rounded-full bg-[#252723]/10 @2xl/page:h-16 @2xl/page:w-16"
                     }`}
                   >
                     {isUploadedIcon(icon) ? (
@@ -890,8 +899,8 @@ function FeatureGrid({ data, activeItem = null }: SectionProps) {
                         alt=""
                         className={`object-contain ${
                           str(data.tileSize) === "large"
-                            ? "h-10 w-10"
-                            : "h-[38px] w-[38px]"
+                            ? "h-9 w-9 @2xl/page:h-10 @2xl/page:w-10"
+                            : "h-9 w-9 @2xl/page:h-[38px] @2xl/page:w-[38px]"
                         }`}
                       />
                     ) : Icon ? (
@@ -900,9 +909,11 @@ function FeatureGrid({ data, activeItem = null }: SectionProps) {
                   </span>
                   <div className="flex flex-col gap-2">
                     <h3
-                      className={`text-2xl font-medium leading-[29px] tracking-[-1px] ${
-                        band ? "font-body " : ""
-                      }${inkTone ? "capitalize text-white" : "text-black"}`}
+                      className={`font-medium ${band ? "font-body " : ""}${
+                        inkTone
+                          ? "text-2xl capitalize leading-[29px] tracking-[-1px] text-white"
+                          : "text-lg leading-[26px] text-black @2xl/page:text-2xl @2xl/page:leading-[29px] @2xl/page:tracking-[-1px]"
+                      }`}
                     >
                       {str(item.title) || "Card title"}
                     </h3>
@@ -996,26 +1007,26 @@ const AUDIENCE_LOOK: Record<
     panel: "bg-[#f4f1e9] justify-start gap-4",
     eyebrow: "text-[#171813]",
     heading:
-      "text-[40px] leading-[1.1] text-[#121212] @7xl/page:text-[56px] @7xl/page:leading-[66px]",
-    body: "text-[#121212]/80",
+      "text-[30px] leading-[34px] text-[#121212] @2xl/page:text-[40px] @2xl/page:leading-[1.1] @7xl/page:text-[56px] @7xl/page:leading-[66px]",
+    body: "text-[#121212]/80 @max-2xl/page:[&_p]:mb-0!",
   },
   sage: {
     min: "@7xl/page:min-h-[527px]",
-    panel: "bg-[#d9ddd2] justify-center gap-[26px]",
+    panel: "bg-[#d9ddd2] justify-center gap-4 @2xl/page:gap-[26px]",
     eyebrow: "text-[#171813]",
     heading: "t-h2 text-[#171813]",
     body: "text-black",
   },
   white: {
     min: "@7xl/page:min-h-[527px]",
-    panel: "bg-white justify-center gap-[26px]",
+    panel: "bg-white justify-center gap-4 @2xl/page:gap-[26px]",
     eyebrow: "text-[#171813]",
     heading: "t-h2 text-[#171813]",
-    body: "text-xl font-semibold leading-7 text-black",
+    body: "font-bold text-black @max-2xl/page:text-lg! @max-2xl/page:leading-[26px]! @2xl/page:text-xl @2xl/page:font-semibold @2xl/page:leading-7",
   },
   charcoal: {
     min: "@7xl/page:min-h-[527px]",
-    panel: "bg-[#171813] justify-center gap-14 @7xl/page:!py-[41px]",
+    panel: "bg-[#171813] justify-center gap-4 @2xl/page:gap-14 @7xl/page:!py-[41px]",
     eyebrow: "text-[#ffaf00]",
     heading: "t-h2 text-white",
     body: "text-white/65",
@@ -1028,7 +1039,7 @@ const AUDIENCE_LOOK: Record<
     min: "@7xl/page:min-h-[455px]",
     /* The phone drawing gives this panel 32 of padding and 16 between
        its two blocks, where the wide one gives 60 and 56. */
-    panel: "bg-[#171813] justify-center gap-4 !py-8 @7xl/page:gap-14 @7xl/page:!py-[3.75em]",
+    panel: "bg-[#171813] justify-center gap-4 @7xl/page:gap-14",
     photo: "min-h-[260px] @2xl/page:min-h-[320px]",
     eyebrow: "text-[#ffaf00]",
     heading:
@@ -1076,10 +1087,10 @@ const AUDIENCE_LOOK: Record<
   },
   amber: {
     min: "@7xl/page:min-h-[571px]",
-    panel: "bg-[#ffaf00] justify-center gap-14",
+    panel: "bg-[#ffaf00] justify-center gap-4 @2xl/page:gap-14",
     eyebrow: "text-[#171813]",
     heading: "t-h2 text-[#171813]",
-    body: "pt-3 text-black/60",
+    body: "text-black/60 @2xl/page:pt-3",
   },
 };
 
@@ -1101,17 +1112,17 @@ function TextImage({ data }: SectionProps) {
     return (
       <section className={`nb-measure-split grid @2xl/page:grid-cols-2 ${min}`}>
         <div
-          className={`flex flex-col px-4 py-10 nb-measure @2xl/page:px-10 @7xl/page:p-[60px] ${
+          className={`flex flex-col px-4 py-8 nb-measure @2xl/page:px-10 @2xl/page:py-12 @7xl/page:p-[60px] ${
             charcoal
               ? "justify-start bg-[#171813]"
               : "justify-center bg-[#f4f1e9]"
-          } ${emphasis ? "gap-[30px]" : ""} ${first ? "@2xl/page:order-2" : ""}`}
+          } ${emphasis ? "gap-4 @2xl/page:gap-[30px]" : ""} ${first ? "@2xl/page:order-2" : ""}`}
         >
           <div
-            className={`flex flex-col ${emphasis ? "gap-5" : "gap-4"}`}
+            className={`flex flex-col gap-4 ${emphasis ? "@2xl/page:gap-5" : ""}`}
           >
             <Display
-              className={`t-h2 whitespace-pre-line font-medium ${
+              className={`t-h2 font-medium @2xl/page:whitespace-pre-line ${
                 charcoal ? "text-white" : "text-[#171813]"
               }`}
             >
@@ -1119,19 +1130,19 @@ function TextImage({ data }: SectionProps) {
             </Display>
             {str(data.body) && (
               <div
-                className={`t-body [&_p]:mb-[22px] [&_p:last-child]:mb-0 ${
+                className={`t-body [&_p]:mb-6 [&_p:last-child]:mb-0 @2xl/page:[&_p]:mb-[22px] ${
                   charcoal
                     ? "text-white/65"
                     : emphasis
                       ? "text-black"
-                      : "max-w-[530px] pt-3 text-black/60"
+                      : "max-w-[530px] text-black/60 @2xl/page:pt-3"
                 }`}
                 dangerouslySetInnerHTML={{ __html: str(data.body) }}
               />
             )}
           </div>
           {emphasis && (
-            <p className="whitespace-pre-line text-xl font-semibold leading-7 text-[#171714]">
+            <p className="whitespace-pre-line text-lg font-bold leading-[26px] text-[#171714] @2xl/page:text-xl @2xl/page:font-semibold @2xl/page:leading-7">
               {emphasis}
             </p>
           )}
@@ -1149,7 +1160,7 @@ function TextImage({ data }: SectionProps) {
         <Photo
           image={image}
           className={first ? "@2xl/page:order-1" : ""}
-          minHeight="min-h-[320px]"
+          minHeight="min-h-[260px] @2xl/page:min-h-[320px]"
         />
       </section>
     );
@@ -1177,14 +1188,16 @@ function TextImage({ data }: SectionProps) {
     const apart = look.apart ?? (panel === "sage" || panel === "white");
     const body = str(data.body) ? (
       <div
-        className={`t-body [&_p]:mb-[22px] [&_p:last-child]:mb-0 ${look.body}`}
+        className={`t-body [&_p]:mb-6 [&_p:last-child]:mb-0 @2xl/page:[&_p]:mb-[22px] ${look.body}`}
         dangerouslySetInnerHTML={{ __html: str(data.body) }}
       />
     ) : null;
     const head = (
       <>
         {str(data.eyebrow) && (
-          <span className={`t-tag font-semibold ${look.eyebrow}`}>
+          <span
+            className={`t-tag font-semibold @max-2xl/page:leading-[normal]! @max-2xl/page:tracking-[2.25px]! ${look.eyebrow}`}
+          >
             {str(data.eyebrow)}
           </span>
         )}
@@ -1207,7 +1220,7 @@ function TextImage({ data }: SectionProps) {
         }
       >
         <div
-          className={`flex flex-col px-4 py-10 nb-measure @2xl/page:px-10 @7xl/page:p-[3.75em] ${
+          className={`flex flex-col px-4 py-8 nb-measure @2xl/page:px-10 @2xl/page:py-12 @7xl/page:p-[3.75em] ${
             tall ? "nb-band-panel" : ""
           } ${look.panel} ${first ? "@2xl/page:order-2" : ""}`}
         >
@@ -1223,7 +1236,7 @@ function TextImage({ data }: SectionProps) {
             </div>
           )}
           {str(data.buttonLabel) && (
-            <div>
+            <div className="@max-2xl/page:pt-2">
               <Pill
                 label={str(data.buttonLabel)}
                 action={link(data.buttonAction)}
@@ -1239,7 +1252,10 @@ function TextImage({ data }: SectionProps) {
           className={`${tall ? "nb-audience-photo" : ""} ${
             first ? "@2xl/page:order-1" : ""
           }`}
-          minHeight={look.photo ?? "min-h-[320px]"}
+          minHeight={
+            look.photo ??
+            `${panel === "cream" ? "min-h-[300px]" : "min-h-[260px]"} @2xl/page:min-h-[320px]`
+          }
         />
       </section>
     );
@@ -1255,16 +1271,18 @@ function TextImage({ data }: SectionProps) {
         }`}
       >
         <div
-          className={`flex flex-col justify-center px-4 py-10 nb-measure @2xl/page:px-10 @7xl/page:py-[60px] ${
-            cream ? "bg-[#f4f1e9] gap-[30px]" : "bg-[#171813] gap-14 @7xl/page:py-[50px]"
+          className={`flex flex-col justify-center px-4 py-8 nb-measure @2xl/page:px-10 @2xl/page:py-12 @7xl/page:py-[60px] ${
+            cream
+              ? "bg-[#f4f1e9] gap-4 @2xl/page:gap-[30px]"
+              : "bg-[#171813] gap-4 @2xl/page:gap-14 @7xl/page:py-[50px]"
           } ${first ? "@2xl/page:order-2" : ""}`}
         >
-          <div className={cream ? "flex flex-col gap-[30px]" : "flex flex-col gap-4"}>
+          <div className={cream ? "flex flex-col gap-4 @2xl/page:gap-[30px]" : "flex flex-col gap-4"}>
             <Display
-              className={`whitespace-pre-line font-medium ${
+              className={`font-medium @2xl/page:whitespace-pre-line ${
                 story && cream
                   ? "t-h2 text-black"
-                  : `text-[40px] leading-[1.1] @7xl/page:text-[56px] ${
+                  : `text-[30px] leading-[34px] @2xl/page:text-[40px] @2xl/page:leading-[1.1] @7xl/page:text-[56px] ${
                       cream
                         ? "@7xl/page:leading-[59px] text-black"
                         : "@7xl/page:leading-[70.56px] text-white"
@@ -1275,7 +1293,7 @@ function TextImage({ data }: SectionProps) {
             </Display>
             {str(data.body) && (
               <div
-                className={`t-body [&_li]:ml-6 [&_li]:list-disc [&_p]:mb-[22px] [&_p:last-child]:mb-0 ${
+                className={`t-body [&_li]:ml-6 [&_li]:list-disc [&_p]:mb-6 [&_p:last-child]:mb-0 @2xl/page:[&_p]:mb-[22px] ${
                   cream ? "text-black/70" : "max-w-[554px] text-white/80"
                 }`}
                 dangerouslySetInnerHTML={{ __html: str(data.body) }}
@@ -1283,7 +1301,7 @@ function TextImage({ data }: SectionProps) {
             )}
           </div>
           {str(data.buttonLabel) && (
-            <div>
+            <div className="@max-2xl/page:pt-2">
               <Pill
                 label={str(data.buttonLabel)}
                 action={link(data.buttonAction)}
@@ -1296,7 +1314,7 @@ function TextImage({ data }: SectionProps) {
         <Photo
           image={image}
           className={first ? "@2xl/page:order-1" : ""}
-          minHeight="min-h-[320px]"
+          minHeight="min-h-[260px] @2xl/page:min-h-[320px]"
         />
       </section>
     );
@@ -1326,17 +1344,21 @@ function TextImage({ data }: SectionProps) {
            top, which is the section margin everywhere else on the site —
            so the horizontal padding is the shared one and only the
            vertical is the panel's own. */
-        className={`flex flex-col justify-center px-4 py-10 nb-measure @2xl/page:px-10 @2xl/page:py-[66px] ${
+        className={`flex flex-col justify-center px-4 py-8 nb-measure @2xl/page:px-10 @2xl/page:py-[66px] ${
           yellow
-            ? "gap-10 @7xl/page:py-[50px]"
+            ? "gap-4 @2xl/page:gap-10 @7xl/page:py-[50px]"
             : sage
-              ? `@7xl/page:py-[60px] ${marks.length > 0 ? "gap-14" : "gap-10"}`
+              ? `gap-4 @7xl/page:py-[60px] ${marks.length > 0 ? "@2xl/page:gap-14" : "@2xl/page:gap-10"}`
               : "gap-4"
         } ${first ? "@2xl/page:order-2" : ""}`}
       >
         <div
           className={`flex flex-col ${
-            story ? "gap-[38px]" : sage ? "gap-5" : "gap-4"
+            story
+              ? "gap-4 @2xl/page:gap-[38px]"
+              : sage
+                ? "gap-4 @2xl/page:gap-5"
+                : "gap-4"
           }`}
         >
           {yellow ? (
@@ -1353,9 +1375,9 @@ function TextImage({ data }: SectionProps) {
             <Eyebrow>{str(data.eyebrow)}</Eyebrow>
           )}
           <Display
-            className={`whitespace-pre-line font-medium ${
+            className={`font-medium @2xl/page:whitespace-pre-line ${
               story
-                ? "text-[40px] leading-[1.1] text-black @7xl/page:text-[58px] @7xl/page:leading-[54px]"
+                ? "text-[30px] leading-[34px] text-black @2xl/page:text-[40px] @2xl/page:leading-[1.1] @7xl/page:text-[58px] @7xl/page:leading-[54px]"
                 : `${str(data.headingSize) === "panel" ? "t-h2-panel" : "t-h2"} ${
                     yellow
                       ? "max-w-[533px] text-black"
@@ -1372,10 +1394,10 @@ function TextImage({ data }: SectionProps) {
               className={`t-body [&_a]:text-[#ffaf00] ${
                 yellow
                   ? story
-                    ? "max-w-[576px] pt-[12.7px] text-black/60"
+                    ? "max-w-[576px] text-black/60 @2xl/page:pt-[12.7px]"
                     : str(data.bodyStyle) === "full"
                       ? "max-w-[576px] text-black/80"
-                      : "max-w-[486px] pt-3 text-black/60"
+                      : "max-w-[486px] text-black/60 @2xl/page:pt-3"
                   : sage
                     ? "max-w-[634px] text-black/70"
                     : "max-w-[634px] text-white/65"
@@ -1418,7 +1440,11 @@ function TextImage({ data }: SectionProps) {
         )}
       </div>
 
-      <Photo image={image} className={first ? "@2xl/page:order-1" : ""} />
+      <Photo
+        image={image}
+        className={first ? "@2xl/page:order-1" : ""}
+        minHeight="min-h-[260px] @2xl/page:min-h-[240px]"
+      />
     </section>
   );
 }
@@ -2566,25 +2592,25 @@ function SplitCta({ data }: SectionProps) {
     return (
       <section className="nb-measure-split grid @2xl/page:grid-cols-2 @7xl/page:min-h-[450px]">
         <div
-          className={`flex flex-col justify-center bg-[#ffb81c] px-4 py-10 nb-measure @2xl/page:px-10 @7xl/page:py-[60px] ${
-            roomy ? "gap-[60px]" : "gap-[30px]"
+          className={`flex flex-col justify-center gap-4 bg-[#ffb81c] px-4 py-8 nb-measure @2xl/page:px-10 @2xl/page:py-12 @7xl/page:py-[60px] ${
+            roomy ? "@2xl/page:gap-[60px]" : "@2xl/page:gap-[30px]"
           } ${imageFirst(data) ? "@2xl/page:order-2" : ""}`}
         >
-          <div className={`flex flex-col ${roomy ? "gap-4" : "gap-2.5"}`}>
+          <div className={`flex flex-col gap-4 ${roomy ? "@2xl/page:gap-4" : "@2xl/page:gap-2.5"}`}>
             <div
-              className={`flex flex-col text-black ${roomy ? "gap-4" : "gap-2"}`}
+              className={`flex flex-col gap-4 text-black ${roomy ? "@2xl/page:gap-4" : "@2xl/page:gap-2"}`}
             >
               {str(data.eyebrow) && (
                 <span className="t-tag font-bold">{str(data.eyebrow)}</span>
               )}
-              <Display className="t-h2 whitespace-pre-line font-medium">
+              <Display className="t-h2 font-medium @2xl/page:whitespace-pre-line">
                 {str(data.heading) || "Untitled heading"}
               </Display>
             </div>
             {str(data.body) && (
               <p
                 className={`max-w-[576px] t-body text-black/60 ${
-                  roomy ? "" : "pt-3"
+                  roomy ? "" : "@2xl/page:pt-3"
                 }`}
               >
                 {str(data.body)}
@@ -2592,12 +2618,12 @@ function SplitCta({ data }: SectionProps) {
             )}
           </div>
           {str(data.buttonLabel) && (
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-col gap-3 pt-2 @2xl/page:flex-row @2xl/page:flex-wrap @2xl/page:pt-0">
               <Pill
                 label={str(data.buttonLabel)}
                 action={link(data.buttonAction)}
                 tone="ink"
-                className="!bg-black"
+                className="!bg-black @max-2xl/page:w-full @max-2xl/page:justify-center"
                 padX={7}
               />
               {str(data.secondButtonLabel) && (
@@ -2605,6 +2631,7 @@ function SplitCta({ data }: SectionProps) {
                   label={str(data.secondButtonLabel)}
                   action={link(data.secondButtonAction)}
                   tone="outlineDark"
+                  className="@max-2xl/page:w-full @max-2xl/page:justify-center"
                   padX={7}
                 />
               )}
@@ -2757,6 +2784,69 @@ function useScrolled(): boolean {
  * lays it over the opening screen — so its own ground is only a fallback
  * for a page that opens on something else.
  */
+/*
+ * One entry of the phone menu: a link, or a heading that folds its
+ * pages open and shut. The drawing shows every group open, so they
+ * start that way.
+ */
+function MobileMenuGroup({
+  item,
+  onNavigate,
+}: {
+  item: Record<string, unknown>;
+  onNavigate: () => void;
+}) {
+  const under = rows(item.links);
+  const [shown, setShown] = React.useState(true);
+  const label = str(item.label) || "Menu item";
+  const row =
+    "flex w-full items-center gap-2 py-4 text-left text-base font-medium capitalize leading-6 text-white!";
+
+  return (
+    <div className="border-b border-white/15!">
+      {under.length === 0 ? (
+        <SiteLink href={str(item.href)} className={row} onClick={onNavigate}>
+          {label}
+        </SiteLink>
+      ) : (
+        <>
+          <button
+            type="button"
+            aria-expanded={shown}
+            onClick={() => setShown((was) => !was)}
+            className={row}
+          >
+            <span className="min-w-0 flex-1">{label}</span>
+            <ChevronDown
+              aria-hidden
+              className={`h-6 w-6 shrink-0 transition-transform ${
+                shown ? "rotate-180" : ""
+              }`}
+            />
+          </button>
+          {shown && (
+            <div className="flex flex-col gap-2 pb-3 pl-4">
+              {under.map((entry, index) => (
+                <SiteLink
+                  key={index}
+                  href={str(entry.href)}
+                  onClick={onNavigate}
+                  className="flex items-center gap-2 py-2.5 pr-1 text-base capitalize leading-6 text-white/80!"
+                >
+                  <span className="min-w-0 flex-1">
+                    {str(entry.label) || "Page"}
+                  </span>
+                  <ArrowRight aria-hidden className="h-4 w-4 shrink-0" />
+                </SiteLink>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 function ResidentialHeader({ data, activeItem = null }: SectionProps) {
   const logo = ref(data.logo);
   const menu = rows(data.menu);
@@ -2764,6 +2854,15 @@ function ResidentialHeader({ data, activeItem = null }: SectionProps) {
   /* Below the measure the two rows fold into one panel behind a button,
      as the Industrial header does: a bar of 64 instead of 300. */
   const [open, setOpen] = React.useState(false);
+  /* Laid over a photograph the bar has no ground of its own, so it takes
+     one once the page has moved under it. */
+  const [scrolled, setScrolled] = React.useState(false);
+  React.useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   /*
    * The side switch, worked out the same way as the other header's.
@@ -2806,12 +2905,113 @@ function ResidentialHeader({ data, activeItem = null }: SectionProps) {
   };
 
   return (
-    <header className="nb-res-header relative z-20 bg-[#0f1115]">
-      {/* 16 on the phone and 40 from the tablet up, which is what every
-          section on every page pads to. This row used to pad 24 on the
-          phone, so the mark stood eight pixels inside the words beneath
-          it on all twelve residential pages. */}
-      <div className="nb-measure px-4 @2xl/page:px-10">
+    <header
+      className="nb-res-header relative z-20 bg-[#0f1115]"
+      data-open={open}
+      data-solid={open || scrolled}
+    >
+      {/* The phone: a bar of 48 with the plate hanging from it, then the
+          whole menu on the dark when the button is pressed. */}
+      <div className="@5xl/page:hidden">
+        <div className="relative flex h-12 items-start gap-2 border-b border-white/20 px-4">
+          <SiteLink
+            href="/residential"
+            aria-label="Nickel Bros home"
+            className="relative z-10 shrink-0"
+          >
+            {logo?.url ? (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={fileUrl(logo.url)}
+                alt="Nickel Bros"
+                className="h-auto w-[76px]"
+              />
+            ) : (
+              <span className="flex h-[50px] w-[76px] items-center justify-center bg-white text-[11px] font-extrabold leading-[1.1] text-slate-900">
+                NICKEL BROS
+              </span>
+            )}
+          </SiteLink>
+
+          <div className="flex h-full min-w-0 flex-1 items-center justify-end gap-2">
+            {(str(data.switchIndustrial) || str(data.switchResidential)) && (
+              <span className="flex min-w-0 max-w-[186px] flex-1 overflow-hidden rounded-full border border-white/40">
+                {[0, 1].map((half) => (
+                  <SiteLink
+                    key={half}
+                    href={str(
+                      half === 0
+                        ? data.switchIndustrialHref
+                        : data.switchResidentialHref,
+                    )}
+                    onClick={() => {
+                      const to = str(
+                        half === 0
+                          ? data.switchIndustrialHref
+                          : data.switchResidentialHref,
+                      );
+                      setPressed({ half, from: side });
+                      crossing(to, window.location.pathname);
+                    }}
+                    className={`flex h-9 min-w-0 flex-1 items-center justify-center px-2 text-sm font-medium capitalize leading-5 text-[#171813] ${
+                      (lit || took) && marked === half
+                        ? "bg-[#ffaf00]"
+                        : "bg-white"
+                    }`}
+                  >
+                    {half === 0
+                      ? str(data.switchIndustrial) || "Industrial"
+                      : str(data.switchResidential) || "Residential"}
+                  </SiteLink>
+                ))}
+              </span>
+            )}
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-label={open ? "Close menu" : "Open menu"}
+              onClick={(e) => {
+                e.stopPropagation();
+                setOpen((was) => !was);
+              }}
+              className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-end text-white"
+            >
+              {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+            </button>
+          </div>
+        </div>
+
+        {open && (
+          <div className="flex max-h-[calc(100svh-48px)] flex-col gap-6 overflow-y-auto px-4 py-10">
+            {str(data.tagline) && (
+              <p className="w-full text-xs font-bold uppercase leading-[18px] tracking-[0.86px] text-white!">
+                {str(data.tagline)}
+              </p>
+            )}
+            <nav className="flex flex-col">
+              {[...topLinks, ...menu].map((item, index) => (
+                <MobileMenuGroup
+                  key={index}
+                  item={item}
+                  onNavigate={() => setOpen(false)}
+                />
+              ))}
+            </nav>
+            {str(data.ctaLabel) && (
+              <SiteLink
+                href={hrefOf(link(data.ctaAction))}
+                onClick={() => setOpen(false)}
+                className="flex w-full items-center justify-center gap-4 rounded-full bg-[#ffaf00] px-6 py-[14px] text-base font-medium capitalize leading-6 text-[#121212]"
+              >
+                {str(data.ctaLabel)}
+                <ArrowRight aria-hidden className="h-4 w-4" />
+              </SiteLink>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className="nb-measure hidden px-6 @2xl/page:px-10 @5xl/page:block">
         <div className="relative">
           <div className="flex items-center justify-between py-3 @5xl/page:contents">
           {/* The mark goes to the front of the whole company, not to
@@ -3512,21 +3712,21 @@ function FooterGroup({
   const [open, setOpen] = React.useState(false);
 
   return (
-    <div className={`border-b border-white/10 ${className}`}>
+    <div className={`border-b border-white/15 ${className}`}>
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((was) => !was)}
-        className="flex w-full cursor-pointer items-center justify-between py-5 text-left"
+        className="flex w-full cursor-pointer items-center justify-between gap-2 py-4 text-left"
       >
         <span
-          className="text-[13px] font-bold uppercase tracking-[0.18em]"
+          className="text-sm font-bold uppercase leading-5 tracking-[2.6px]"
           style={{ color: AMBER }}
         >
           {str(column.title) || "Column"}
         </span>
         <ChevronDown
-          className={`h-5 w-5 shrink-0 text-white/70 transition-transform duration-300 motion-reduce:transition-none ${
+          className={`h-6 w-6 shrink-0 text-white transition-transform duration-300 motion-reduce:transition-none ${
             open ? "-rotate-180" : ""
           }`}
           aria-hidden
@@ -3534,11 +3734,11 @@ function FooterGroup({
       </button>
 
       <Collapse open={open}>
-        <ul className="space-y-2 pb-5">
+        <ul className="space-y-1 pb-4">
           {links.map((entry, index) => (
             <li
               key={index}
-              className="text-[15px] leading-[22px] text-white/70"
+              className="text-sm leading-5 text-white/70"
             >
               <SiteLink href={str(entry.href)} className="hover:text-white">
                 {str(entry.label) || "Link"}
@@ -3573,14 +3773,21 @@ function SiteFooter({ data, activeItem = null }: SectionProps) {
   const officeList = offices.length > 0 && (
     <div>
       <span
-        className="block text-[13px] font-bold uppercase tracking-[0.18em]"
+        className={`block font-bold uppercase ${
+          narrow
+            ? "text-sm leading-5 tracking-[2.6px]"
+            : "text-[13px] tracking-[0.18em]"
+        }`}
         style={{ color: AMBER }}
       >
         Office Locations
       </span>
-      <ul className="mt-5 space-y-6">
+      <ul className={`mt-5 ${narrow ? "space-y-5" : "space-y-6"}`}>
         {offices.map((office, index) => (
-          <li key={index} className="text-[15px] leading-[22px]">
+          <li
+            key={index}
+            className={narrow ? "text-sm leading-5" : "text-[15px] leading-[22px]"}
+          >
             <span className="block text-white">
               {str(office.name) || "Location"}
             </span>
@@ -3599,6 +3806,75 @@ function SiteFooter({ data, activeItem = null }: SectionProps) {
       </ul>
     </div>
   );
+
+  /* The phone's footer is its own drawing: brand, contact, three folded
+     groups, the offices left open, and the legal line over the socials
+     in two rows of two. */
+  if (narrow) {
+    const legalType =
+      "text-xs font-bold uppercase leading-[18px] tracking-[2.25px] text-white/50";
+    return (
+      <footer
+        ref={root}
+        className="flex flex-col gap-8 px-4 pb-6 pt-10"
+        style={{ background: "#171813" }}
+      >
+        <div className="flex flex-col gap-4">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/seed/residential/shared/footer-wordmark.svg"
+            alt="Nickel Bros"
+            className="h-[17.659px] w-[190.96px]"
+          />
+          <p className="text-sm leading-5 text-white/50">{str(data.tagline)}</p>
+        </div>
+
+        <div className="flex flex-col">
+          <span className="flex min-h-11 items-center text-lg font-bold leading-[26px] text-white">
+            {bracket > 0 ? (
+              <>
+                {phone.slice(0, bracket)}
+                <span className="whitespace-pre text-white/50">
+                  {phone.slice(bracket)}
+                </span>
+              </>
+            ) : (
+              phone
+            )}
+          </span>
+          <span
+            className="flex min-h-11 items-center text-sm leading-5"
+            style={{ color: AMBER }}
+          >
+            {str(data.email)}
+          </span>
+        </div>
+
+        <div className="border-t border-white/15">
+          {columns.map((column, index) => (
+            <FooterGroup
+              key={index}
+              column={column}
+              className={itemOutline(index, activeItem)}
+            />
+          ))}
+        </div>
+
+        {officeList}
+
+        <div className="flex flex-col gap-3 border-t border-white/15 pt-6">
+          <p className={legalType}>{str(data.legal)}</p>
+          <p className="grid grid-cols-2 gap-x-2">
+            {social.map((item, index) => (
+              <span key={index} className={`py-[13px] ${legalType}`}>
+                {str(item.network) || "Network"}
+              </span>
+            ))}
+          </p>
+        </div>
+      </footer>
+    );
+  }
 
   return (
     <footer
@@ -4154,8 +4430,8 @@ function CtaBanner({ data }: SectionProps) {
            where every drawing of this bar puts it — until one carries a
            sentence under the heading as well, and then the drawing
            centres it on the block instead. */
-        className={`flex flex-wrap justify-between gap-x-10 gap-y-6 px-4 py-10 nb-measure @2xl/page:gap-y-8 @2xl/page:px-10 @7xl/page:py-[50px] ${
-          str(data.subtext) ? "items-center" : "items-end"
+        className={`flex flex-col items-start gap-6 px-4 py-10 nb-measure @2xl/page:flex-row @2xl/page:flex-wrap @2xl/page:justify-between @2xl/page:gap-x-10 @2xl/page:gap-y-8 @2xl/page:px-10 @2xl/page:py-12 @7xl/page:py-[50px] ${
+          str(data.subtext) ? "@2xl/page:items-center" : "@2xl/page:items-end"
         }`}
         style={{ background: amber ? AMBER : "#ffb81c" }}
       >
@@ -4164,7 +4440,7 @@ function CtaBanner({ data }: SectionProps) {
             about one word wide, and a 36px heading broken into five
             lines is not a heading. */}
         <div
-          className={`flex min-w-0 flex-1 basis-full flex-col gap-4 @2xl/page:basis-0 ${amber ? "" : "@2xl/page:gap-5"}`}
+          className={`flex w-full min-w-0 flex-1 flex-col gap-4 @2xl/page:w-auto ${amber ? "" : "@2xl/page:gap-5"}`}
         >
           {/* The six residential bands that draw this shape carry no
               tag, so this line appears only where one has been
@@ -4973,13 +5249,13 @@ function OfferForm({ data }: SectionProps) {
   return (
     <section
       data-tone="cream"
-      className="bg-[#f4f1e9] px-4 pb-10 pt-8 nb-measure @2xl/page:px-10 @7xl/page:pb-[50px] @7xl/page:pt-[42px]"
+      className="bg-[#f4f1e9] px-4 pb-10 pt-6 nb-measure @2xl/page:pt-8 @2xl/page:px-10 @7xl/page:pb-[50px] @7xl/page:pt-[42px]"
     >
-      <div className="mx-auto flex max-w-[643px] flex-col items-center gap-[13px] text-center">
+      <div className="mx-auto flex max-w-[643px] flex-col items-center gap-2 text-center @2xl/page:gap-[13px]">
         {crumbs.length > 0 && (
           <nav
             aria-label="Breadcrumb"
-            className="flex flex-wrap items-center justify-center gap-x-[14px] gap-y-1 text-sm uppercase leading-[normal] tracking-[1px] text-[#6f6b62]"
+            className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0 text-sm uppercase @2xl/page:gap-x-[14px] @2xl/page:gap-y-1 leading-[normal] tracking-[1px] text-[#6f6b62]"
           >
             {crumbs.map((crumb, index) => {
               const last = index === crumbs.length - 1;
@@ -4991,11 +5267,11 @@ function OfferForm({ data }: SectionProps) {
                     <img src={`${OFFER_SEED}/chevron.svg`} alt="" className="h-[7px] w-[5px]" />
                   )}
                   {href && !last ? (
-                    <Link href={href} className="hover:text-black">
+                    <Link href={href} className="flex min-h-11 items-center leading-5 hover:text-black @2xl/page:min-h-0 @2xl/page:leading-[normal]">
                       {str(crumb.label)}
                     </Link>
                   ) : (
-                    <span className={last ? "font-bold text-[#ffaf00]" : ""}>
+                    <span className={`flex min-h-11 items-center leading-5 @2xl/page:min-h-0 @2xl/page:leading-[normal] ${last ? "text-xs font-semibold text-[#171813] @2xl/page:text-sm @2xl/page:font-bold @2xl/page:text-[#ffaf00]" : ""}`}>
                       {str(crumb.label)}
                     </span>
                   )}
@@ -5004,14 +5280,14 @@ function OfferForm({ data }: SectionProps) {
             })}
           </nav>
         )}
-        <Display className="t-h2 font-medium text-black">
+        <Display className="t-h2 font-medium text-black @max-2xl/page:text-[38px]! @max-2xl/page:leading-[38px]!">
           {str(data.heading) || "Untitled heading"}
         </Display>
       </div>
 
       <form
         onSubmit={send}
-        className={`mx-auto mt-10 flex max-w-[1000px] flex-col gap-8 bg-white p-5 @2xl/page:p-8 ${
+        className={`mx-auto mt-6 flex max-w-[1000px] flex-col gap-6 bg-white px-4 py-6 @2xl/page:mt-10 @2xl/page:gap-8 @2xl/page:p-8 ${
           inEditor ? "[&_input]:pointer-events-none" : ""
         }`}
       >
@@ -5030,26 +5306,26 @@ function OfferForm({ data }: SectionProps) {
             <button
               type="button"
               onClick={() => !inEditor && window.print()}
-              className="flex h-14 items-center gap-2 rounded-full bg-[#ffb81c] px-6 text-base text-black print:hidden"
+              className="flex h-[52px] items-center gap-3 rounded-full bg-[#ffb81c] px-4 text-base text-black print:hidden @2xl/page:h-14 @2xl/page:gap-2 @2xl/page:px-6"
             >
               {str(data.printLabel)}
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`${OFFER_SEED}/printer.svg`} alt="" className="h-6 w-6" />
+              <img src={`${OFFER_SEED}/printer.svg`} alt="" className="h-[18px] w-[18px] @2xl/page:h-6 @2xl/page:w-6" />
             </button>
           )}
         </div>
 
         {str(data.title) && (
-          <p className="text-2xl tracking-[0.02em] text-black">{str(data.title)}</p>
+          <p className="text-xl leading-7 tracking-[0.02em] text-black @2xl/page:text-2xl @2xl/page:leading-normal">{str(data.title)}</p>
         )}
 
-        <div className="flex flex-col gap-10">
+        <div className="flex flex-col gap-6 @2xl/page:gap-10">
           {blocks.map((block, b) => {
             if (str(block.kind) === "notice") {
               return (
                 <div
                   key={b}
-                  className="rounded-lg bg-[#f9fafb] p-4 text-xs tracking-[0.02em] text-black [&_p]:mb-4 [&_p:last-child]:mb-0"
+                  className="rounded-lg bg-[#f9fafb] p-4 text-sm leading-5 tracking-[0.02em] text-black @2xl/page:text-xs @2xl/page:leading-normal [&_p]:mb-4 [&_p:last-child]:mb-0"
                   dangerouslySetInnerHTML={{ __html: str(block.notice) }}
                 />
               );
@@ -5061,6 +5337,8 @@ function OfferForm({ data }: SectionProps) {
               <div
                 key={b}
                 className={`flex flex-col gap-4 ${
+                  b > 0 ? "border-t border-black/10 pt-6 @2xl/page:border-0 @2xl/page:pt-0" : ""
+                } ${
                   rules === "both"
                     ? "border-y border-black/10 py-[19px]"
                     : rules === "bottom"
@@ -5101,7 +5379,7 @@ function OfferForm({ data }: SectionProps) {
                       return (
                         <label
                           key={f}
-                          className="flex items-end gap-1.5 text-xs font-semibold leading-[normal] text-black"
+                          className="flex min-h-11 w-full items-center justify-between gap-3 text-sm font-semibold leading-5 text-black @2xl/page:min-h-0 @2xl/page:w-auto @2xl/page:items-end @2xl/page:justify-start @2xl/page:gap-1.5 @2xl/page:text-xs @2xl/page:leading-[normal]"
                         >
                           {label}
                           <input
@@ -5110,7 +5388,7 @@ function OfferForm({ data }: SectionProps) {
                             onChange={(e) =>
                               setTicks((all) => ({ ...all, [key]: e.target.checked }))
                             }
-                            className="mb-[3px] h-3 w-3 rounded-[2px] border border-[#d1d5db]"
+                            className="h-5 w-5 shrink-0 rounded-[3px] border border-[#12121299] @2xl/page:mb-[3px] @2xl/page:h-3 @2xl/page:w-3 @2xl/page:border-[#d1d5db]"
                           />
                         </label>
                       );
@@ -5122,10 +5400,10 @@ function OfferForm({ data }: SectionProps) {
                         key={f}
                         className={`flex flex-col gap-2 @7xl/page:h-[67px] ${width}`}
                       >
-                        <span className="text-xs font-semibold leading-normal text-black">
+                        <span className="text-sm font-semibold leading-5 text-black @2xl/page:text-xs @2xl/page:leading-normal">
                           {label}
                           {small && (
-                            <span className="ml-1 text-[8px]">{small}</span>
+                            <span className="ml-1 @2xl/page:text-[8px]">{small}</span>
                           )}
                           {Boolean(field.required) && (
                             <span className="ml-0.5 text-[#c0392b]" aria-hidden>
@@ -5134,10 +5412,10 @@ function OfferForm({ data }: SectionProps) {
                           )}
                         </span>
                         <span
-                          className={`flex h-12 items-center gap-2 bg-white p-[14px] ${
+                          className={`flex h-[50px] items-center gap-2 bg-white p-[14px] @2xl/page:h-12 ${
                             field.boxed
                               ? "rounded-xl border border-[#f3f4f6]"
-                              : "border-b border-[#f3f4f6]"
+                              : "border-b border-[#b2b4b3] @2xl/page:border-[#f3f4f6]"
                           } ${office ? "bg-[#f9fafb]" : ""}`}
                         >
                           <input
@@ -5155,7 +5433,7 @@ function OfferForm({ data }: SectionProps) {
                               (type === "date" ? "DD/MM/YY" : "Enter")
                             }
                             aria-label={str(field.label)}
-                            className="w-full min-w-0 flex-1 bg-transparent text-xs text-black outline-none placeholder:text-[#b2ada7]"
+                            className="w-full min-w-0 flex-1 bg-transparent text-base text-black outline-none placeholder:text-black/65 @2xl/page:text-xs @2xl/page:placeholder:text-[#b2ada7]"
                           />
                           {type === "date" && (
                             /* eslint-disable-next-line @next/next/no-img-element */
@@ -5279,13 +5557,19 @@ function ContactForm({ data, activeItem = null }: SectionProps) {
      no box, no fill, just the rule and what is written above it. */
   const lineClass = (long: boolean, wide = false) =>
     amber
-      ? `mt-1 flex items-center justify-between gap-2 border-b border-black/50 pl-1 pr-4 t-body @2xl/page:mt-1.5 @2xl/page:border-black/25 ${
+      ? `flex items-center justify-between gap-2 border-b border-black/25 t-body ${
           cream
-            ? wide && !long
-              ? "py-3 @2xl/page:py-4"
-              : "py-3 @2xl/page:py-[15px]"
-            : "py-3 @2xl/page:py-3.5"
-        } ${long ? (cream ? "!pb-[74px]" : "pb-10") : ""}`
+            ? `mt-1 px-0 py-3 @max-2xl/page:border-black/50 @2xl/page:mt-1.5 @2xl/page:pl-1 @2xl/page:pr-4 ${
+                wide && !long ? "@2xl/page:py-4" : "@2xl/page:py-[15px]"
+              }`
+            : "mt-1.5 py-3.5 pl-1 pr-4"
+        } ${
+          long
+            ? cream
+              ? "items-start @max-2xl/page:min-h-[120px] @2xl/page:pb-[74px]!"
+              : "pb-10"
+            : ""
+        }`
       : `mt-1.5 flex items-center justify-between gap-2 border-b pb-1.5 text-[11px] ${
           dark ? "border-white/20" : "border-slate-200"
         } ${long ? "pb-8" : ""}`;
@@ -5319,7 +5603,7 @@ function ContactForm({ data, activeItem = null }: SectionProps) {
       }
     >
       <div
-        className={`grid gap-8 ${
+        className={`grid ${cream ? "gap-6" : "gap-8"} ${
           cream
             ? "@5xl/page:grid-cols-[minmax(0,437fr)_minmax(0,899fr)] @7xl/page:gap-6"
             : amber
@@ -5333,7 +5617,7 @@ function ContactForm({ data, activeItem = null }: SectionProps) {
           <span
             className={
               amber
-                ? "t-tag font-bold text-[#171813]"
+                ? `t-tag font-bold text-[#171813] ${cream ? "@max-2xl/page:leading-[normal]!" : ""}`
                 : `block text-[10px] font-bold uppercase tracking-[0.18em] ${
                     dark ? "text-white/45" : "text-slate-400"
                   }`
@@ -5344,7 +5628,11 @@ function ContactForm({ data, activeItem = null }: SectionProps) {
           <Display
             className={
               amber
-                ? "t-h2 font-medium text-[#171813]"
+                ? `t-h2 font-medium text-[#171813] ${
+                    cream
+                      ? "@max-2xl/page:text-[38px]! @max-2xl/page:leading-[38px]!"
+                      : ""
+                  }`
                 : `mt-2 text-3xl font-extrabold @2xl/page:text-4xl ${
                     dark ? "text-white" : "text-slate-900"
                   }`
@@ -5390,7 +5678,7 @@ function ContactForm({ data, activeItem = null }: SectionProps) {
             className={`grid grid-cols-1 @2xl/page:grid-cols-2 ${
               amber
                 ? cream
-                  ? "gap-x-5 gap-y-[30px] self-start"
+                  ? "gap-x-5 gap-y-6 self-start @2xl/page:gap-y-[30px]"
                   : "gap-x-5 gap-y-6 self-start"
                 : "gap-x-4 gap-y-5"
             }`}
@@ -5409,12 +5697,16 @@ function ContactForm({ data, activeItem = null }: SectionProps) {
                     str(field.width) === "full"
                       ? "@2xl/page:col-span-2"
                       : "@2xl/page:col-span-1"
-                  } ${cream && long ? "mt-2.5" : ""} ${itemOutline(index, activeItem)}`}
+                  } ${cream && long ? "@2xl/page:mt-2.5" : ""} ${itemOutline(index, activeItem)}`}
                 >
                   <span
                     className={
                       amber
-                        ? "t-tag block font-bold text-black"
+                        ? `t-tag block font-bold text-black ${
+                            cream
+                              ? "@max-2xl/page:leading-[18px]! @max-2xl/page:tracking-[2.25px]!"
+                              : ""
+                          }`
                         : `block text-[10px] font-bold uppercase tracking-wide ${
                             dark ? "text-white/50" : "text-slate-500"
                           }`
@@ -5509,7 +5801,7 @@ function ContactForm({ data, activeItem = null }: SectionProps) {
                         placeholder={hint}
                         tabIndex={inEditor ? -1 : undefined}
                         aria-label={label}
-                        className={`${inputClass} resize-none`}
+                        className={`${inputClass} resize-none overflow-hidden ${cream ? "@max-2xl/page:min-h-[72px]" : ""}`}
                       />
                     ) : (
                       <input
@@ -5547,15 +5839,19 @@ function ContactForm({ data, activeItem = null }: SectionProps) {
 
             <span
               className={`@2xl/page:col-span-2 ${
-                cream ? "-mt-2.5 flex justify-end" : amber ? "pt-2" : ""
+                cream
+                  ? "flex @2xl/page:-mt-2.5 @2xl/page:justify-end"
+                  : amber
+                    ? "pt-2"
+                    : ""
               }`}
             >
               <button
                 type="submit"
                 disabled={sending || inEditor}
-                className={`w-full rounded-full disabled:opacity-70 @2xl/page:w-auto ${
-                  inEditor ? "pointer-events-none" : ""
-                }`}
+                className={`rounded-full disabled:opacity-70 ${
+                  cream ? "@max-2xl/page:w-full" : ""
+                } ${inEditor ? "pointer-events-none" : ""}`}
               >
                 {amber ? (
                   <Pill
@@ -5566,9 +5862,11 @@ function ContactForm({ data, activeItem = null }: SectionProps) {
                     }
                     tone="ink"
                     padX={8}
-                    className={`w-full justify-center @2xl/page:w-auto ${
-                      cream ? "!bg-[#171813]" : ""
-                    }`}
+                    className={
+                      cream
+                        ? "bg-[#171813]! @max-2xl/page:w-full @max-2xl/page:justify-center"
+                        : ""
+                    }
                   />
                 ) : (
                   <span
@@ -6049,107 +6347,25 @@ function ProjectGallery({ data, record }: SectionProps) {
   );
 }
 
+/** A stored button as the home-details sections take it. */
+const homeLink = (value: unknown, fallback = ""): { label: string; href: string } => ({
+  label: linkLabel(value) || fallback,
+  href: hrefOf(link(value)),
+});
+
+const houseOf = (record?: ItemRecord | null) =>
+  record?.kind === "house" ? (record.raw as House) : null;
+
 function HomeSummary({ data, record }: SectionProps) {
-  const house = record?.kind === "house" ? (record.raw as House) : null;
-  const photos = house?.gallery ?? [];
-
   return (
-    <section style={{ background: INK }}>
-      <Linked>
-        <span className="grid grid-cols-4 gap-1">
-          <span className="col-span-2 row-span-2 block aspect-4/3 bg-white/10">
-            {photos[0]?.url ? (
-              /* eslint-disable-next-line @next/next/no-img-element */
-              <img
-                src={fileUrl(photos[0].url)}
-                alt=""
-                className="h-full w-full object-cover"
-              />
-            ) : null}
-          </span>
-          {[1, 2, 3, 4].map((i) => (
-            <span key={i} className="block aspect-4/3 bg-white/10">
-              {photos[i]?.url ? (
-                /* eslint-disable-next-line @next/next/no-img-element */
-                <img
-                  src={fileUrl(photos[i].url)}
-                  alt=""
-                  className="h-full w-full object-cover"
-                />
-              ) : null}
-            </span>
-          ))}
-        </span>
-      </Linked>
-
-      <div className="grid gap-6 px-4 py-8 @2xl/page:grid-cols-2 nb-measure @2xl/page:px-10">
-        <div className="space-y-3">
-          <Linked className="w-fit">
-            <Display className="px-1 text-3xl font-extrabold text-white">
-              {house ? localText(house.title) : "Listing name"}
-            </Display>
-          </Linked>
-          <Linked>
-            <p className="px-1 text-[13px] leading-relaxed text-white/60">
-              {plainText(localText(house?.excerpt)) ||
-                "The summary written on the listing."}
-            </p>
-          </Linked>
-          <Linked>
-            <span className="grid grid-cols-2 gap-3 px-1 pt-2">
-              {["Reference", "Square footage", "Region", "Listing status"].map(
-                (label) => (
-                  <span key={label} className="block">
-                    <span className="block text-[9px] font-bold uppercase tracking-[0.14em] text-white/35">
-                      {label}
-                    </span>
-                    <span className="block text-xs font-semibold text-white/80">
-                      —
-                    </span>
-                  </span>
-                ),
-              )}
-            </span>
-          </Linked>
-        </div>
-
-        <div className="space-y-3">
-          <span className="block text-[9px] font-bold uppercase tracking-[0.16em] text-white/35">
-            Asking price
-          </span>
-          <Linked className="w-fit">
-            <Display className="px-1 text-4xl font-extrabold text-[#ffaf00]">
-              {house
-                ? new Intl.NumberFormat("en-CA", {
-                    style: "currency",
-                    currency: house.currency || "CAD",
-                    maximumFractionDigits: 0,
-                  }).format(house.price ?? 0)
-                : "$—"}
-            </Display>
-          </Linked>
-          <p className="text-[11px] leading-relaxed text-white/55">
-            {str(data.priceNote)}
-          </p>
-
-          <ActionButton
-            label={linkLabel(data.mainButton) || "Download Purchase Offer Form"}
-            action={link(data.mainButton)}
-          />
-
-          {data.showPrint !== false && (
-            <span className="block rounded-sm bg-white/10 py-2 text-center text-[11px] font-bold text-white">
-              Print Listing
-            </span>
-          )}
-          {data.showContact !== false && (
-            <span className="block text-center text-[11px] font-semibold text-white/60 underline underline-offset-2">
-              Contact Us
-            </span>
-          )}
-        </div>
-      </div>
-    </section>
+    <HomeSummaryView
+      house={houseOf(record)}
+      priceNote={str(data.priceNote)}
+      offerForm={homeLink(data.mainButton, "Download Purchase Offer Form")}
+      showPrint={data.showPrint !== false}
+      showContact={data.showContact !== false}
+      contact={homeLink(data.contact, "Contact Us")}
+    />
   );
 }
 
@@ -6161,67 +6377,48 @@ const linkLabel = (value: unknown) =>
     : "";
 
 function HomeVideo({ data, record }: SectionProps) {
-  const house = record?.kind === "house" ? (record.raw as House) : null;
-  if (data.hideWhenEmpty !== false && record && !house?.videoUrl) return null;
-
   return (
-    <section className="px-4 py-10 nb-measure @2xl/page:px-10" style={{ background: INK }}>
-      <Display className="text-2xl font-extrabold text-white">
-        {str(data.heading) || "House Video"}
-      </Display>
-      <Linked className="mt-4">
-        <span className="flex aspect-16/9 w-full items-center justify-center bg-white/10 text-[11px] font-semibold text-white/40">
-          {house?.videoUrl || "No video on this home"}
-        </span>
-      </Linked>
-    </section>
+    <HomeVideoView
+      house={houseOf(record)}
+      heading={str(data.heading)}
+      hideWhenEmpty={data.hideWhenEmpty !== false}
+    />
   );
 }
 
 function HomeAbout({ data, record }: SectionProps) {
-  const house = record?.kind === "house" ? (record.raw as House) : null;
-
   return (
-    <section className="px-4 py-10 nb-measure @2xl/page:px-10" style={{ background: INK }}>
-      <Display className="text-2xl font-extrabold text-white">
-        {str(data.heading) || "About The Home"}
-      </Display>
-      <Linked className="mt-4">
-        <div
-          className="max-w-[70ch] px-1 text-[13px] leading-relaxed text-white/60 [&_a]:text-[#ffaf00]"
-          dangerouslySetInnerHTML={{
-            __html:
-              localText(house?.description) ||
-              "<p>The description written on the listing.</p>",
-          }}
-        />
-      </Linked>
-    </section>
+    <HomeAboutView
+      house={houseOf(record)}
+      eyebrow={str(data.eyebrow)}
+      heading={str(data.heading)}
+      floorNote={str(data.floorNote)}
+    />
   );
 }
 
 function HomeLocation({ data, record }: SectionProps) {
-  const house = record?.kind === "house" ? (record.raw as House) : null;
-  const where = [house?.currentLocation?.city, house?.currentLocation?.province]
-    .filter(Boolean)
-    .join(", ");
-
   return (
-    <section className="px-4 py-10 nb-measure @2xl/page:px-10" style={{ background: INK }}>
-      <Display className="text-2xl font-extrabold text-white">
-        {str(data.heading) || "Home Location"}
-      </Display>
-      <Linked className="mt-3 w-fit">
-        <span className="block px-1 text-[13px] text-white/65">
-          {where || "Where the house stands today"}
-        </span>
-      </Linked>
-      {data.showMap !== false && (
-        <span className="mt-4 flex aspect-21/9 w-full items-center justify-center rounded-sm bg-[#e8eef3] text-[11px] font-semibold text-slate-400">
-          Map
-        </span>
-      )}
-    </section>
+    <HomeLocationView
+      house={houseOf(record)}
+      eyebrow={str(data.eyebrow)}
+      heading={str(data.heading)}
+      directionsLabel={str(data.directionsLabel)}
+      showMap={data.showMap !== false}
+    />
+  );
+}
+
+function HomeCta({ data }: SectionProps) {
+  return (
+    <HomeCtaView
+      eyebrow={str(data.eyebrow)}
+      heading={str(data.heading)}
+      body={str(data.body)}
+      primary={homeLink(data.primary)}
+      secondary={homeLink(data.secondary)}
+      photo={ref(data.image)}
+    />
   );
 }
 
@@ -6272,13 +6469,14 @@ function HeroGateway({ data, activeItem = null }: SectionProps) {
     <span
       key={index}
       data-nb="hero-action"
-      className={itemOutline(index, activeItem)}
+      className={`@max-2xl/page:block ${itemOutline(index, activeItem)}`}
     >
       <Pill
         label={str(row.label)}
         action={link(row.action)}
         tone={str(row.tone) === "outline" ? "outline" : "amber"}
         padX={lead ? 6 : 8}
+        className="@max-2xl/page:w-full @max-2xl/page:justify-center"
       />
     </span>
   ));
@@ -6386,15 +6584,7 @@ function HeroGateway({ data, activeItem = null }: SectionProps) {
           : 600;
     return (
       <section
-        className={`nb-hero-shape relative isolate flex min-h-[420px] flex-col justify-end overflow-hidden @2xl/page:min-h-[520px] ${
-          /* The phone drawing for the Our Work heroes stands at 560,
-             not the 420 every other hero of this family takes. It is
-             a photograph you are meant to see, and at 420 the words
-             sat almost on the horizon. */
-          str(data.size) === "project" || statement
-            ? "@max-2xl/page:min-h-[560px] "
-            : ""
-        }${
+        className={`relative isolate flex min-h-[560px] flex-col justify-end overflow-hidden @2xl/page:min-h-[520px] ${
           short
             ? "@7xl/page:min-h-[500px]"
             : tall || resource
@@ -6427,7 +6617,7 @@ function HeroGateway({ data, activeItem = null }: SectionProps) {
             sweep missed, and it stood a sixteenth of the screen further
             in than the band below it. */}
         <div
-          className={`px-4 pb-8 pt-28 nb-measure @2xl/page:px-10 ${
+          className={`px-4 pb-10 pt-[120px] nb-measure @2xl/page:px-10 @2xl/page:pb-8 @2xl/page:pt-28 ${
             wide
               ? "@7xl/page:pb-10"
               : statement
@@ -6443,11 +6633,11 @@ function HeroGateway({ data, activeItem = null }: SectionProps) {
             }
             className={`flex flex-col ${blockWidth ? "nb-hero-block " : ""}${
               tall
-                ? "w-full max-w-[1003px] gap-3"
+                ? "w-full max-w-[1003px] gap-6 @2xl/page:gap-3"
                 : resource
-                  ? "w-full max-w-[761px] gap-3"
+                  ? "w-full max-w-[761px] gap-6 @2xl/page:gap-3"
                   : project
-                    ? "w-full max-w-[779px] gap-3"
+                    ? "w-full max-w-[779px] gap-6 @2xl/page:gap-3"
                     : wide
                       ? "w-full max-w-[1112px] gap-[23px]"
                       : statement
@@ -6472,32 +6662,40 @@ function HeroGateway({ data, activeItem = null }: SectionProps) {
             )}
             <Display
               data-nb="hero-heading"
+              /* The phone drawings set this at 38 over 38 — but only
+                 the ones with a tall opening. The service drawings keep
+                 the scale's 36, and at 38 the second line of
+                 "Expanded Capability" falls to a third. */
               className={`t-h2 block whitespace-pre-line text-white ${
+                wide || statement
+                  ? ""
+                  : "@max-2xl/page:text-[38px]! @max-2xl/page:leading-[38px]!"
+              } ${
                 tall
                   ? "max-w-[1003px] font-bold"
                   : wide
                     ? "max-w-[1112px] font-medium"
                     : statement
-                      /* The Resources drawings hug this to the heading, so
-                         the cap only stops a long one running the width of
-                         the page. 880 clears the longest of them: at 815
-                         "Frequently Asked Questions", which measures 865,
-                         broke after the first word. */
-                      ? "max-w-[880px] font-medium"
-                    : "max-w-[815px] font-medium"
+                      ? /* The Resources drawings hug this to the heading, so
+                           the cap only stops a long one running the width of
+                           the page. 880 clears the longest of them: at 815
+                           "Frequently Asked Questions", which measures 865,
+                           broke after the first word. */
+                        "max-w-[880px] font-medium"
+                      : "max-w-[815px] font-medium"
               } ${statement ? "capitalize @7xl/page:pb-[9px]" : ""}`}
             >
               {str(data.heading) || "Untitled heading"}
             </Display>
             {project ? (
               <div
-                className={`flex flex-wrap items-center justify-between border-t border-white/30 pt-6 ${
+                className={`flex flex-col items-stretch justify-between border-t border-white/30 pt-6 @2xl/page:flex-row @2xl/page:flex-wrap @2xl/page:items-center ${
                   tall ? "gap-x-10 gap-y-6" : "gap-6"
                 }`}
               >
                 {lead && (
                   <p
-                    className={`t-body text-[#d9d9d9] ${
+                    className={`t-body text-white/70 @2xl/page:text-[#d9d9d9] ${
                       tall
                         ? "max-w-[447px]"
                         : resource
@@ -6509,7 +6707,9 @@ function HeroGateway({ data, activeItem = null }: SectionProps) {
                   </p>
                 )}
                 {links.length > 0 && (
-                  <div className="flex flex-wrap gap-3">{buttons}</div>
+                  <div className="flex flex-col gap-3 @2xl/page:flex-row @2xl/page:flex-wrap">
+                    {buttons}
+                  </div>
                 )}
               </div>
             ) : (wide || statement) && lead && links.length > 0 ? (
@@ -7200,7 +7400,7 @@ function PhotoRow({ data, activeItem = null }: SectionProps) {
         data-nb="rail"
         className={`nb-rail flex overflow-x-auto ${
           pair
-            ? "gap-5"
+            ? "gap-2 @2xl/page:gap-5"
             : framed
               ? "gap-5 px-4 nb-measure @2xl/page:px-10"
               : "justify-end-safe gap-[15px] @2xl/page:gap-2"
@@ -7228,7 +7428,7 @@ function PhotoRow({ data, activeItem = null }: SectionProps) {
                */
               className={`relative shrink-0 ${
                 pair
-                  ? "aspect-[768/521] w-[85%] @2xl/page:w-[calc((100%-20px)/2)]"
+                  ? "h-[240px] w-[340px] @2xl/page:aspect-[768/521] @2xl/page:h-auto @2xl/page:w-[calc((100%-20px)/2)]"
                   : framed
                   ? "h-[220px] aspect-[768/521] @2xl/page:h-[340px] @5xl/page:h-[440px] @7xl/page:h-[604px]"
                   : `h-[298px] @2xl/page:h-[340px] @5xl/page:h-[440px] @7xl/page:h-[543px] ${
@@ -7266,7 +7466,7 @@ function PhotoRow({ data, activeItem = null }: SectionProps) {
           railRef={railRef}
           at={rail.at}
           className={`px-4 nb-measure @2xl/page:px-10 ${
-            pair ? "mt-6 @7xl/page:mt-[43px]" : "mt-5"
+            pair ? "mt-4 @max-2xl/page:[&_button]:h-14 @max-2xl/page:[&_button]:w-14 @2xl/page:mt-6 @7xl/page:mt-[43px]" : "mt-5"
           }`}
         />
       )}
@@ -7967,7 +8167,7 @@ function ServiceCards({ data, activeItem = null }: SectionProps) {
       }`}
       style={dark ? { background: "#181a16" } : undefined}
     >
-      <div className={`flex flex-col ${steps ? "gap-8" : "gap-10"}`}>
+      <div className={`flex flex-col ${steps ? "gap-6 @2xl/page:gap-8" : "gap-10"}`}>
         <div
           className={`gap-6 @5xl/page:flex-row @5xl/page:items-end @5xl/page:justify-between ${
             headed ? "flex flex-col" : "hidden"
@@ -8053,7 +8253,7 @@ function ServiceCards({ data, activeItem = null }: SectionProps) {
                   } ${
                     four
                       ? "aspect-[358/240] @2xl/page:aspect-[328/293]"
-                      : `h-[240px] @2xl/page:h-[280px] ${
+                      : `${steps ? "h-[280px]" : "h-[240px]"} @2xl/page:h-[280px] ${
                           steps
                             ? "@7xl/page:h-[400px]"
                             : story
@@ -8077,7 +8277,7 @@ function ServiceCards({ data, activeItem = null }: SectionProps) {
                     dark
                       ? "gap-2 border-b border-l border-r border-white/[0.06] bg-white/[0.04] px-4 pb-2 pt-4 @2xl/page:gap-5 @2xl/page:pb-6 @2xl/page:pt-6"
                       : steps
-                        ? "gap-6 bg-[#faf7ee] p-6 @7xl/page:h-[184px] @7xl/page:grow-0"
+                        ? "gap-6 bg-[#faf7ee] px-4 pb-6 pt-4 @2xl/page:p-6 @7xl/page:h-[184px] @7xl/page:grow-0"
                         : "gap-6 p-6"
                   }`}
                 >
@@ -8087,7 +8287,7 @@ function ServiceCards({ data, activeItem = null }: SectionProps) {
                         dark
                           ? "text-lg font-bold leading-[26px] text-white @2xl/page:text-2xl @2xl/page:font-semibold @2xl/page:leading-[31px]"
                           : steps
-                            ? "border-b border-black/[0.12] pb-4 text-2xl font-semibold leading-7 text-[#171714]"
+                            ? "border-b border-black/[0.12] pb-4 text-lg font-semibold leading-[26px] text-[#171714] @2xl/page:text-2xl @2xl/page:leading-7"
                             : story
                             ? "border-b border-black/10 pb-6 text-2xl font-semibold leading-10 tracking-[-1px] text-[#171813] @7xl/page:pb-4"
                             : "t-h3 border-b border-black/10 pb-6 text-[#171813]"
@@ -8169,13 +8369,13 @@ function SectionHeading({ data }: SectionProps) {
   if (str(data.align) === "center") {
     return (
       <section
-        className="flex flex-col items-center gap-[13px] border-b border-black/[0.16] bg-white px-6 pb-10 pt-8 text-center nb-measure @2xl/page:px-10 @7xl/page:pb-[50px] @7xl/page:pt-[47px]"
+        className="flex flex-col items-center gap-4 border-b border-black/[0.16] bg-white px-4 pb-10 pt-10 text-center @2xl/page:gap-[13px] @2xl/page:px-6 @2xl/page:pt-8 nb-measure @2xl/page:px-10 @7xl/page:pb-[50px] @7xl/page:pt-[47px]"
       >
         <Display className="t-h2 whitespace-pre-line font-medium text-black">
           {str(data.heading) || "Untitled heading"}
         </Display>
         {str(data.subheading) && (
-          <p className="max-w-[553px] text-xl leading-[30px] text-[#121212]/80">
+          <p className="max-w-[553px] text-base leading-6 text-[#121212]/80 @2xl/page:text-xl @2xl/page:leading-[30px]">
             {str(data.subheading)}
           </p>
         )}
@@ -8605,18 +8805,18 @@ function ProjectSpotlight({ data, activeItem = null }: SectionProps) {
 
   return (
     <section
-      className="px-4 py-10 nb-measure @2xl/page:px-10 @7xl/page:py-[50px]"
+      className="px-4 py-10 nb-measure @2xl/page:px-10 @2xl/page:py-12 @7xl/page:py-[50px]"
       style={{ background: "#f4f1e9" }}
     >
       <div className="flex flex-col gap-6">
-        <div className="flex flex-col gap-6 @5xl/page:flex-row @5xl/page:items-center @5xl/page:gap-[54px]">
+        <div className="flex flex-col gap-4 @2xl/page:gap-6 @5xl/page:flex-row @5xl/page:items-center @5xl/page:gap-[54px]">
           <div className="flex min-w-0 flex-col gap-5 @5xl/page:flex-1">
             {str(data.eyebrow) && (
               <span className="t-tag font-bold text-[#171813]">
                 {str(data.eyebrow)}
               </span>
             )}
-            <Display className="t-h2 whitespace-pre-line font-medium text-[#171813]">
+            <Display className="t-h2 font-medium @2xl/page:whitespace-pre-line text-[#171813]">
               {str(data.heading) || "Untitled heading"}
             </Display>
           </div>
@@ -8633,7 +8833,7 @@ function ProjectSpotlight({ data, activeItem = null }: SectionProps) {
               </p>
             )}
             {str(data.buttonLabel) && (
-              <div>
+              <div className="@max-2xl/page:pt-2">
                 <Pill
                   label={str(data.buttonLabel)}
                   action={link(data.buttonAction)}
@@ -8650,12 +8850,12 @@ function ProjectSpotlight({ data, activeItem = null }: SectionProps) {
             {figures.map((row, index) => (
               <div
                 key={index}
-                className={`flex flex-col gap-2 border-y-[0.5px] border-l-[0.5px] border-black/30 p-5 ${itemOutline(index, activeItem)}`}
+                className={`flex flex-col border-y-[0.5px] border-l-[0.5px] border-black/30 py-4 pl-4 pr-3 gap-1 @2xl/page:p-5 @2xl/page:gap-2 ${itemOutline(index, activeItem)}`}
               >
-                <span className="text-sm leading-[normal] text-black">
+                <span className="text-sm leading-5 text-black @2xl/page:leading-[normal]">
                   {str(row.label)}
                 </span>
-                <span className="text-[26px] font-medium leading-10 tracking-[-1px] text-black @7xl/page:text-[32px] @7xl/page:leading-[48px]">
+                <span className="text-[22px] font-medium leading-8 tracking-[-0.7px] text-black @2xl/page:text-[26px] @2xl/page:leading-10 @2xl/page:tracking-[-1px] @7xl/page:text-[32px] @7xl/page:leading-[48px]">
                   {str(row.value)}
                 </span>
               </div>
@@ -8678,18 +8878,18 @@ function FilmStats({ data, activeItem = null }: SectionProps) {
 
   return (
     <section id="film" className="bg-[#171813]">
-      <div className="overflow-hidden bg-[#1c1e1a] @7xl/page:h-[665px]">
-        <div className="relative h-[360px] bg-[#1c1e1a] @2xl/page:h-[440px] @7xl/page:h-[504px]">
+      <div className="flex flex-col overflow-hidden bg-[#1c1e1a] @7xl/page:h-[665px]">
+        <div className="relative h-[320px] bg-[#1c1e1a] @2xl/page:h-[440px] @7xl/page:h-[504px]">
           <Cover image={ref(data.image)} />
           <div className="absolute inset-0 bg-gradient-to-b from-[#0a0e0b]/0 from-[40%] to-[#0a0e0b]/75" />
-          <div className="absolute inset-0 flex items-end justify-between p-6 @2xl/page:p-10">
-            <div className="flex flex-col gap-4">
+          <div className="absolute inset-0 flex items-end justify-between p-4 @2xl/page:p-10">
+            <div className="flex flex-col gap-1 @2xl/page:gap-4">
               {str(data.kicker) && (
                 <span className="t-tag font-bold text-[#ffaf00]">
                   {str(data.kicker)}
                 </span>
               )}
-              <p className="text-2xl font-medium leading-9 tracking-[-1px] text-white @7xl/page:text-[32px] @7xl/page:leading-[48px]">
+              <p className="text-[22px] font-medium leading-8 tracking-[-0.7px] text-white @2xl/page:text-2xl @2xl/page:leading-9 @2xl/page:tracking-[-1px] @7xl/page:text-[32px] @7xl/page:leading-[48px]">
                 {str(data.title)}
               </p>
             </div>
@@ -8708,18 +8908,18 @@ function FilmStats({ data, activeItem = null }: SectionProps) {
           <SiteLink
             href={href}
             aria-label="Play the film"
-            className="absolute left-1/2 top-1/2 flex h-24 w-24 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#ffaf00] shadow-[0_0_0_14px_rgba(255,255,255,0.15)]"
+            className="absolute left-1/2 top-1/2 flex h-[72px] w-[72px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#ffaf00] shadow-[0_0_0_10.5px_rgba(255,255,255,0.15)] @2xl/page:h-24 @2xl/page:w-24 @2xl/page:shadow-[0_0_0_14px_rgba(255,255,255,0.15)]"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/seed/residential/project/icon-play.svg"
               alt=""
-              className="h-10 w-10"
+              className="h-[30px] w-[30px] @2xl/page:h-10 @2xl/page:w-10"
             />
           </SiteLink>
         </div>
 
-        <div className="grid grid-cols-2 gap-y-8 px-6 py-8 @2xl/page:px-10 @5xl/page:flex @5xl/page:h-[161px] @5xl/page:items-center @5xl/page:gap-10 @5xl/page:py-0">
+        <div className="order-first grid grid-cols-2 border border-white/[0.16] @2xl/page:order-none @2xl/page:gap-y-8 @2xl/page:border-0 @2xl/page:px-10 @2xl/page:py-8 @5xl/page:flex @5xl/page:h-[161px] @5xl/page:items-center @5xl/page:gap-10 @5xl/page:py-0">
           {stats.map((stat, index) => (
             <React.Fragment key={index}>
               {index > 0 && (
@@ -8729,15 +8929,15 @@ function FilmStats({ data, activeItem = null }: SectionProps) {
                 />
               )}
               <div
-                className={`flex min-w-0 flex-1 flex-col gap-4 ${itemOutline(
+                className={`flex min-w-0 flex-1 flex-col gap-1 py-4 pl-4 pr-3 @2xl/page:gap-4 @2xl/page:p-0 ${index % 2 === 1 ? "border-l border-white/[0.16] @2xl/page:border-0" : ""} ${index >= 2 ? "border-t border-white/[0.16] @2xl/page:border-0" : ""} ${itemOutline(
                   index,
                   activeItem,
                 )}`}
               >
-                <span className="text-base uppercase leading-[22px] tracking-[0.04em] text-[#ffaf00]">
+                <span className="text-base uppercase leading-6 text-[#ffaf00] @2xl/page:leading-[22px] @2xl/page:tracking-[0.04em]">
                   {str(stat.label)}
                 </span>
-                <span className="text-2xl font-medium leading-9 tracking-[-1px] text-white @7xl/page:text-[32px] @7xl/page:leading-[48px]">
+                <span className="text-[22px] font-medium leading-8 tracking-[-0.7px] text-white @2xl/page:text-2xl @2xl/page:leading-9 @2xl/page:tracking-[-1px] @7xl/page:text-[32px] @7xl/page:leading-[48px]">
                   {str(stat.value)}
                 </span>
               </div>
@@ -8762,8 +8962,8 @@ function StorySplit({ data, activeItem = null }: SectionProps) {
   return (
     <section className="nb-measure-split grid @2xl/page:grid-cols-2 @7xl/page:h-[527px]">
       <div
-        className={`flex flex-col justify-center px-4 py-10 nb-measure @2xl/page:px-10 @7xl/page:p-[60px] ${
-          tone === "cream" ? "gap-[30px]" : "gap-14"
+        className={`flex flex-col justify-center px-4 py-8 nb-measure @2xl/page:px-10 @2xl/page:py-12 @7xl/page:p-[60px] ${
+          tone === "cream" ? "gap-4 @2xl/page:gap-[30px]" : "gap-4 @2xl/page:gap-14"
         } ${first ? "@2xl/page:order-2" : ""}`}
         style={{ background: ground }}
       >
@@ -8787,14 +8987,14 @@ function StorySplit({ data, activeItem = null }: SectionProps) {
               )}
             </div>
             {str(data.body) && (
-              <p className="max-w-[575px] text-xl leading-[30px] text-[#121212]/80">
+              <p className="max-w-[575px] text-base leading-6 text-[#121212]/80 @2xl/page:text-xl @2xl/page:leading-[30px]">
                 {str(data.body)}
               </p>
             )}
           </>
         ) : (
           <>
-            <div className={`flex flex-col ${ink ? "gap-4" : "gap-5"}`}>
+            <div className={`flex flex-col ${ink ? "gap-4" : "gap-4 @2xl/page:gap-5"}`}>
               <Display
                 className={`t-h2 whitespace-pre-line font-medium ${
                   ink ? "text-white" : "text-[#121212]"
@@ -8807,7 +9007,7 @@ function StorySplit({ data, activeItem = null }: SectionProps) {
                   className={`${
                     ink
                       ? "t-body text-white/80"
-                      : "text-xl leading-[30px] text-[#121212]/80"
+                      : "text-base leading-6 text-[#121212]/80 @2xl/page:text-xl @2xl/page:leading-[30px]"
                   }`}
                 >
                   {str(data.body)}
@@ -8816,13 +9016,44 @@ function StorySplit({ data, activeItem = null }: SectionProps) {
             </div>
 
             {tone === "sage" && route.length > 0 && (
-              <div className="flex gap-2">
+              <div className="flex flex-col pt-2 @2xl/page:hidden">
+                {route.map((stop, i) => {
+                  const end = i === 0 || i === route.length - 1;
+                  return (
+                    <React.Fragment key={i}>
+                      <div
+                        className={`flex items-center gap-3 ${itemOutline(i, activeItem)}`}
+                      >
+                        <span
+                          aria-hidden
+                          className={`h-5 w-5 shrink-0 rounded-full border border-[#121212] ${
+                            end ? "bg-[#252723]" : "border-2 bg-transparent"
+                          }`}
+                        />
+                        <span className="t-body text-[#121212]">
+                          {str(stop.label)}
+                        </span>
+                      </div>
+                      {i < route.length - 1 && (
+                        <span
+                          aria-hidden
+                          className="relative ml-[10px] block h-7 w-px bg-[#121212] after:absolute after:-left-[3px] after:bottom-0 after:h-[7px] after:w-[7px] after:rotate-45 after:border-b after:border-r after:border-[#121212]"
+                        />
+                      )}
+                    </React.Fragment>
+                  );
+                })}
+              </div>
+            )}
+
+            {tone === "sage" && route.length > 0 && (
+              <div className="hidden gap-2 @2xl/page:flex">
                 {route.map((stop, i) => {
                   const end = i === 0 || i === route.length - 1;
                   return (
                     <div
                       key={i}
-                      className={`flex flex-col gap-2 ${
+                      className={`flex min-w-0 flex-col gap-2 ${
                         i === route.length - 1 ? "" : "flex-1"
                       } ${itemOutline(i, activeItem)}`}
                     >
@@ -8840,7 +9071,7 @@ function StorySplit({ data, activeItem = null }: SectionProps) {
                           />
                         )}
                       </div>
-                      <span className="whitespace-nowrap t-body text-[#121212]">
+                      <span className="t-body text-[#121212] @2xl/page:whitespace-nowrap">
                         {str(stop.label)}
                       </span>
                     </div>
@@ -8850,21 +9081,21 @@ function StorySplit({ data, activeItem = null }: SectionProps) {
             )}
 
             {ink && (
-              <div className="flex flex-wrap items-center gap-4 @5xl/page:flex-nowrap">
-                <div className="flex flex-1 flex-col gap-2 bg-white/5 p-6 text-white">
-                  <span className="t-tag font-bold opacity-40">
+              <div className="flex items-center gap-2 pt-2 @2xl/page:flex-wrap @2xl/page:gap-4 @2xl/page:pt-0 @5xl/page:flex-nowrap">
+                <div className="flex min-w-0 flex-1 flex-col bg-white/5 px-3 py-4 text-white @2xl/page:gap-2 @2xl/page:p-6">
+                  <span className="t-tag min-h-9 font-bold opacity-40 @2xl/page:min-h-0">
                     {str(data.beforeLabel)}
                   </span>
-                  <Display className="t-h2 font-medium">
+                  <Display className="t-h2 font-medium @max-2xl/page:text-[30px]! @max-2xl/page:leading-[34px]!">
                     {str(data.beforeValue)}
                   </Display>
                 </div>
-                <span className="text-[32px] font-medium leading-[48px] tracking-[-1px] text-[#ffaf00]">
+                <span className="text-[32px] font-medium leading-8 tracking-[-1px] text-[#ffaf00] @2xl/page:leading-[48px]">
                   →
                 </span>
-                <div className="flex flex-1 flex-col gap-2 bg-[#ffaf00] p-6 text-[#121212]">
-                  <span className="t-tag font-bold">{str(data.afterLabel)}</span>
-                  <Display className="t-h2 font-medium">
+                <div className="flex min-w-0 flex-1 flex-col bg-[#ffaf00] px-3 py-4 text-[#121212] @2xl/page:gap-2 @2xl/page:p-6">
+                  <span className="t-tag min-h-9 font-bold @2xl/page:min-h-0">{str(data.afterLabel)}</span>
+                  <Display className="t-h2 font-medium @max-2xl/page:text-[30px]! @max-2xl/page:leading-[34px]!">
                     {str(data.afterValue)}
                   </Display>
                 </div>
@@ -8933,10 +9164,10 @@ function ContactPanel({ data, activeItem = null }: SectionProps) {
       <div
         /* Half the page each on black, which is how that drawing cuts
            it; left to itself the text side takes the wider share. */
-        className={`flex flex-1 flex-col justify-center px-4 py-10 @2xl/page:p-10 ${
+        className={`flex flex-1 flex-col justify-center gap-6 px-4 py-10 @2xl/page:p-10 ${
           ink
-            ? "gap-6 bg-[#121212] @5xl/page:basis-1/2 @7xl/page:px-10 @7xl/page:py-[60px]"
-            : "gap-10 bg-[#ffaf00] @7xl/page:p-[60px]"
+            ? "bg-[#121212] @5xl/page:basis-1/2 @7xl/page:px-10 @7xl/page:py-[60px]"
+            : "bg-[#ffaf00] @2xl/page:gap-10 @7xl/page:p-[60px]"
         }`}
       >
         <Display
@@ -8944,7 +9175,7 @@ function ContactPanel({ data, activeItem = null }: SectionProps) {
         >
           {str(data.heading) || "Untitled heading"}
         </Display>
-        <ul className={`flex flex-col ${ink ? "" : "gap-4"}`}>
+        <ul className={`flex flex-col ${ink ? "" : "@2xl/page:gap-4"}`}>
           {lines.map((line, index) => {
             const email = str(line.kind) === "email";
             const value = str(line.value);
@@ -8960,7 +9191,7 @@ function ContactPanel({ data, activeItem = null }: SectionProps) {
                       : email
                         ? "bg-[#ffaf00]/[0.14] px-5 py-4"
                         : "border-b border-white/[0.08] px-5 py-5"
-                    : "border-b border-black/20 pb-5"
+                    : "border-b border-black/20 py-4 @2xl/page:py-0 @2xl/page:pb-5"
                 } ${itemOutline(index, activeItem)}`}
               >
                 <SiteLink
@@ -9002,13 +9233,13 @@ function ContactPanel({ data, activeItem = null }: SectionProps) {
                     <span
                       className={
                         big
-                          ? `font-site text-2xl font-medium @7xl/page:text-[32px] @7xl/page:leading-[56px] ${
+                          ? `font-site text-[22px] font-medium leading-7 @2xl/page:text-2xl @2xl/page:leading-8 @7xl/page:text-[32px] @7xl/page:leading-[56px] ${
                               ink ? "text-[#121212]" : "text-[#121212]"
                             }`
-                          : `break-words font-site text-xl leading-6 ${
+                          : `break-words font-site ${
                               ink
-                                ? "font-medium text-white"
-                                : "font-semibold leading-7 text-[#171813]"
+                                ? "text-xl font-medium leading-6 text-white"
+                                : "text-lg font-bold leading-[26px] text-[#171813] @2xl/page:text-xl @2xl/page:font-semibold @2xl/page:leading-7"
                             }`
                       }
                     >
@@ -9030,7 +9261,7 @@ function ContactPanel({ data, activeItem = null }: SectionProps) {
         </ul>
       </div>
       <div
-        className={`relative min-h-[320px] flex-1 overflow-hidden ${
+        className={`relative min-h-[280px] flex-1 overflow-hidden @2xl/page:min-h-[320px] ${
           ink
             ? "bg-[#121212] @5xl/page:basis-1/2 @7xl/page:min-h-[664px]"
             : "bg-[#ffaf00] @7xl/page:min-h-[706px]"
@@ -9046,11 +9277,11 @@ function ContactPanel({ data, activeItem = null }: SectionProps) {
 function SpotlightCards({ data, activeItem = null }: SectionProps) {
   const cards = rows(data.cards);
   return (
-    <section className="flex flex-col items-center gap-10 bg-white px-4 py-10 nb-measure @2xl/page:px-10 @7xl/page:py-[50px]">
+    <section className="flex flex-col items-center gap-6 bg-white px-4 py-10 nb-measure @2xl/page:gap-10 @2xl/page:px-10 @7xl/page:py-[50px]">
       <Display className="t-h2 text-center font-medium text-[#121212]">
         {str(data.heading) || "Untitled heading"}
       </Display>
-      <div className="grid w-full gap-6 @2xl/page:grid-cols-2 @5xl/page:grid-cols-3">
+      <div className="grid w-full gap-4 @2xl/page:grid-cols-2 @2xl/page:gap-6 @5xl/page:grid-cols-3">
         {cards.map((card, index) => {
           const image = ref(card.image);
           const facts = rows(card.facts);
@@ -9062,30 +9293,30 @@ function SpotlightCards({ data, activeItem = null }: SectionProps) {
                 activeItem,
               )}`}
             >
-              <Photo image={image} minHeight="min-h-[220px] @7xl/page:h-[300px]" />
-              <div className="flex flex-1 flex-col gap-3 px-6 pb-[12px] pt-6">
-                <div className="flex flex-col gap-2">
+              <Photo image={image} minHeight="min-h-[240px] @2xl/page:min-h-[220px] @7xl/page:h-[300px]" />
+              <div className="flex flex-1 flex-col gap-4 px-4 py-5 @2xl/page:gap-3 @2xl/page:px-6 @2xl/page:pb-[12px] @2xl/page:pt-6">
+                <div className="flex flex-col gap-1 @2xl/page:gap-2">
                   {str(card.eyebrow) && (
-                    <span className="text-[10px] font-medium uppercase leading-[14px] tracking-[2px] text-[#252723]">
+                    <span className="text-xs font-medium uppercase leading-[18px] tracking-[2.25px] text-[#252723] @2xl/page:text-[10px] @2xl/page:leading-[14px] @2xl/page:tracking-[2px]">
                       {str(card.eyebrow)}
                     </span>
                   )}
-                  <span className="text-[28px] font-semibold leading-[30px] tracking-[-1px] text-[#121212]">
+                  <span className="text-[22px] font-semibold leading-8 tracking-[-0.7px] text-[#121212] @2xl/page:text-[28px] @2xl/page:leading-[30px] @2xl/page:tracking-[-1px]">
                     {str(card.title)}
                   </span>
                 </div>
-                <div className="flex flex-col gap-3 border-t border-[#eee] py-3">
+                <div className="flex flex-col gap-4 @2xl/page:gap-3 @2xl/page:border-t @2xl/page:border-[#eee] @2xl/page:py-3">
                   {facts.map((fact, i) => (
                     <div
                       key={i}
-                      className={`flex flex-col gap-1 ${
-                        i < facts.length - 1 ? "border-b border-[#eee]" : ""
-                      } ${i === 0 && facts.length > 1 ? "pb-1.5" : ""}`}
+                      className={`flex flex-col gap-1 border-t border-[#eee] pt-3 @2xl/page:border-t-0 @2xl/page:pt-0 ${
+                        i < facts.length - 1 ? "@2xl/page:border-b" : ""
+                      } ${i === 0 && facts.length > 1 ? "@2xl/page:pb-1.5" : ""}`}
                     >
                       <span className="t-body text-[#121212]/70">
                         {str(fact.label)}
                       </span>
-                      <span className="text-xl font-semibold leading-7 text-[#121212]">
+                      <span className="text-lg font-bold leading-[26px] text-[#121212] @2xl/page:text-xl @2xl/page:font-semibold @2xl/page:leading-7">
                         {str(fact.value)}
                       </span>
                     </div>
@@ -9109,8 +9340,8 @@ function FeaturedMoves({ data, activeItem = null }: SectionProps) {
 
   return (
     <section className="bg-black px-4 py-10 nb-measure @2xl/page:px-10 @7xl/page:flex @7xl/page:min-h-[665px] @7xl/page:items-center @7xl/page:py-[25px]">
-      <div className="grid w-full items-center gap-8 @5xl/page:grid-cols-[minmax(0,1fr)_minmax(0,760px)] @5xl/page:gap-0">
-        <div className="flex flex-col gap-10 @2xl/page:p-6 @7xl/page:gap-[41px] @7xl/page:p-[60px]">
+      <div className="grid w-full items-center gap-6 @2xl/page:gap-8 @5xl/page:grid-cols-[minmax(0,1fr)_minmax(0,760px)] @5xl/page:gap-0">
+        <div className="flex flex-col gap-6 @2xl/page:gap-10 @2xl/page:p-6 @7xl/page:gap-[41px] @7xl/page:p-[60px]">
           <div className="flex flex-col gap-4">
             {str(data.eyebrow) && (
               <span className="t-tag font-bold text-white">
@@ -9121,7 +9352,7 @@ function FeaturedMoves({ data, activeItem = null }: SectionProps) {
               {str(slide.heading) || "Untitled heading"}
             </Display>
             {str(slide.body) && (
-              <p className="text-xl leading-[30px] text-white/80">
+              <p className="text-base leading-6 text-white/80 @2xl/page:text-xl @2xl/page:leading-[30px]">
                 {str(slide.body)}
               </p>
             )}
@@ -9155,7 +9386,7 @@ function FeaturedMoves({ data, activeItem = null }: SectionProps) {
           )}
         </div>
         <div
-          className={`relative aspect-[760/521] w-full border-[6px] border-[#ffaf00] bg-[#171813] ${itemOutline(
+          className={`relative order-first h-60 w-full border-[6px] border-[#ffaf00] bg-[#171813] @2xl/page:h-auto @2xl/page:aspect-[760/521] @5xl/page:order-last ${itemOutline(
             current,
             activeItem,
           )}`}
@@ -9191,9 +9422,9 @@ function LegacyGrid({ data, activeItem = null }: SectionProps) {
   ].filter((f) => f.label && options(f.field).length > 0);
 
   return (
-    <section className="bg-white px-4 py-10 nb-measure @2xl/page:px-10 @7xl/page:py-[60px]">
-      <div className="flex flex-col gap-10">
-        <div className="flex flex-col gap-4 @5xl/page:flex-row @5xl/page:items-center @5xl/page:justify-between">
+    <section className="bg-white px-4 py-10 nb-measure @2xl/page:py-12 @2xl/page:px-10 @7xl/page:py-[60px]">
+      <div className="flex flex-col gap-6 @2xl/page:gap-10">
+        <div className="flex flex-col gap-6 @2xl/page:gap-4 @5xl/page:flex-row @5xl/page:items-center @5xl/page:justify-between">
           <div className="flex flex-col gap-4">
             {str(data.eyebrow) && (
               <span className="t-tag font-bold text-[#121212]">
@@ -9205,7 +9436,7 @@ function LegacyGrid({ data, activeItem = null }: SectionProps) {
             </Display>
           </div>
           {filters.length > 0 && (
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap gap-2 @2xl/page:gap-3">
               {filters.map((f) => (
                 <div key={f.id} className="relative">
                   <button
@@ -9214,7 +9445,7 @@ function LegacyGrid({ data, activeItem = null }: SectionProps) {
                       e.stopPropagation();
                       setOpenMenu(openMenu === f.id ? null : f.id);
                     }}
-                    className="flex h-14 cursor-pointer items-center gap-4 rounded-full border border-[#121212]/50 px-6 text-base font-medium text-[#121212]"
+                    className="flex h-[50px] cursor-pointer items-center gap-3 rounded-full @2xl/page:gap-4 border border-[#121212]/50 px-6 @2xl/page:h-14 text-base font-medium text-[#121212]"
                   >
                     {f.value || f.label}
                     <span aria-hidden className="text-xs">▾</span>
@@ -9245,14 +9476,14 @@ function LegacyGrid({ data, activeItem = null }: SectionProps) {
           )}
         </div>
 
-        <div className="flex flex-col items-center gap-10">
-          <div className="grid w-full gap-6 @2xl/page:grid-cols-2 @5xl/page:grid-cols-3">
+        <div className="flex flex-col items-center gap-6 @2xl/page:gap-10">
+          <div className="grid w-full gap-4 @2xl/page:gap-6 @2xl/page:grid-cols-2 @5xl/page:grid-cols-3">
             {visible.slice(0, shown).map((move) => {
               const index = moves.indexOf(move);
               const href = hrefOf(link(move.action));
               const card = (
                 <>
-                  <div className="relative h-[300px] shrink-0 bg-[#171813] @7xl/page:h-[422px]">
+                  <div className="relative h-[320px] shrink-0 bg-[#171813] @2xl/page:h-[300px] @7xl/page:h-[422px]">
                     <Cover image={ref(move.image)} />
                     {move.spotlight === true && (
                       <span className="absolute left-6 top-6 rounded-[30px] border border-white/10 bg-[#ffaf00] px-4 py-2 text-base font-medium leading-6 text-black">
@@ -9260,8 +9491,8 @@ function LegacyGrid({ data, activeItem = null }: SectionProps) {
                       </span>
                     )}
                   </div>
-                  <div className="flex flex-1 items-center px-6 py-4">
-                    <p className="text-xl font-semibold leading-7 text-[#121212]">
+                  <div className="flex flex-1 items-center px-4 py-5 @2xl/page:px-6 @2xl/page:py-4">
+                    <p className="text-lg font-semibold leading-[26px] text-[#121212] @2xl/page:text-xl @2xl/page:leading-7">
                       {str(move.title) || "Move"}
                     </p>
                   </div>
@@ -9314,15 +9545,15 @@ function IntroCards({ data, activeItem = null }: SectionProps) {
   const cards = rows(data.cards);
 
   return (
-    <section className="bg-white px-4 py-10 nb-measure @2xl/page:px-10 @7xl/page:py-[50px]">
-      <div className="grid gap-8 @5xl/page:grid-cols-[457px_minmax(0,1fr)] @7xl/page:gap-10">
-        <div className="flex flex-col gap-2">
+    <section className="bg-white px-4 py-10 nb-measure @2xl/page:px-10 @2xl/page:py-12 @7xl/page:py-[50px]">
+      <div className="grid gap-6 @2xl/page:gap-8 @5xl/page:grid-cols-[457px_minmax(0,1fr)] @7xl/page:gap-10">
+        <div className="flex flex-col gap-4 @2xl/page:gap-2">
           {str(data.eyebrow) && (
             <span className="t-tag font-bold text-[#ffaf00]">
               {str(data.eyebrow)}
             </span>
           )}
-          <Display className="whitespace-pre-line text-[40px] font-medium leading-[1.1] text-[#121212] @7xl/page:text-[58px] @7xl/page:leading-[70.56px]">
+          <Display className="whitespace-pre-line text-[30px] font-medium leading-[34px] text-[#121212] @2xl/page:text-[40px] @2xl/page:leading-[1.1] @7xl/page:text-[58px] @7xl/page:leading-[70.56px]">
             {str(data.heading) || "Untitled heading"}
           </Display>
           {str(data.body) && (
@@ -9339,11 +9570,11 @@ function IntroCards({ data, activeItem = null }: SectionProps) {
                 activeItem,
               )}`}
             >
-              <div className="relative h-[220px] bg-[#171813] @7xl/page:h-[279px]">
+              <div className="relative h-[280px] bg-[#171813] @2xl/page:h-[220px] @7xl/page:h-[279px]">
                 <Cover image={ref(card.image)} />
               </div>
-              <div className="flex flex-col gap-4 bg-[#faf7ee] p-6 @7xl/page:h-[171px]">
-                <p className="border-b border-black/[0.12] pb-4 text-2xl font-semibold leading-7 text-[#171714]">
+              <div className="flex flex-col gap-4 bg-[#faf7ee] px-4 pb-6 pt-4 @2xl/page:p-6 @7xl/page:h-[171px]">
+                <p className="border-b border-black/[0.12] pb-4 text-lg font-semibold leading-[26px] text-[#171714] @2xl/page:text-2xl @2xl/page:leading-7">
                   {str(card.title) || "Card title"}
                 </p>
                 <p className="t-body text-[#6f6b62]">{str(card.body)}</p>
@@ -9362,29 +9593,29 @@ function ChecklistPanel({ data, activeItem = null }: SectionProps) {
 
   return (
     <section className="grid @2xl/page:grid-cols-2 @7xl/page:min-h-[832px]">
-      <div className="relative min-h-[260px] bg-[#171813] @2xl/page:min-h-0">
+      <div className="relative order-last min-h-[260px] bg-[#171813] @2xl/page:order-none @2xl/page:min-h-0">
         <Cover image={image} />
       </div>
-      <div className="flex flex-col gap-5 bg-[#ffb81c] px-6 py-12 @2xl/page:px-10 @7xl/page:py-[50px]">
-        <div className="flex flex-col gap-2.5">
-          <Display className="t-h2 whitespace-pre-line font-medium text-black">
+      <div className="flex flex-col gap-4 bg-[#ffb81c] px-4 py-8 @2xl/page:gap-5 @2xl/page:px-10 @2xl/page:py-12 @7xl/page:py-[50px]">
+        <div className="flex flex-col gap-4 @2xl/page:gap-2.5">
+          <Display className="t-h2 @2xl/page:whitespace-pre-line font-medium text-black">
             {str(data.heading) || "Untitled heading"}
           </Display>
           {str(data.body) && (
-            <p className="max-w-[486px] pt-3 t-body text-black/60">
+            <p className="max-w-[486px] t-body @2xl/page:pt-3 text-black/60">
               {str(data.body)}
             </p>
           )}
         </div>
 
         {items.length > 0 && (
-          <ul className="flex flex-col gap-4">
+          <ul className="flex flex-col gap-3 @2xl/page:gap-4">
             {items.map((row, index) => (
               <li
                 key={index}
-                className={`flex items-center gap-2 border-b border-black/10 pb-4 ${itemOutline(index, activeItem)}`}
+                className={`flex items-start gap-2 border-b border-black/10 pb-3 @2xl/page:items-center @2xl/page:pb-4 ${itemOutline(index, activeItem)}`}
               >
-                <span className="h-2 w-2 shrink-0 rounded-full bg-black" />
+                <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-black @2xl/page:mt-0" />
                 <span className="t-body font-medium text-black/80">
                   {str(row.text)}
                 </span>
@@ -9394,7 +9625,7 @@ function ChecklistPanel({ data, activeItem = null }: SectionProps) {
         )}
 
         {str(data.buttonLabel) && (
-          <div>
+          <div className="@max-2xl/page:pt-2">
             <Pill
               label={str(data.buttonLabel)}
               action={link(data.buttonAction)}
@@ -9469,6 +9700,7 @@ const RENDERERS: Record<string, React.ComponentType<SectionProps>> = {
   home_video: HomeVideo,
   home_about: HomeAbout,
   home_location: HomeLocation,
+  home_cta: HomeCta,
   /* Same band as the ordinary CTA; the extra setting is editor-side. */
   item_cta: CtaBanner,
 

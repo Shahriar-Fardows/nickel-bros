@@ -115,6 +115,16 @@ export const PAGE_TEMPLATES: PageTemplateDef[] = [
     ],
   },
   {
+    id: "residential_listings",
+    label: "Homes for sale (search & map)",
+    description:
+      "The listings page as designed: the search bar, the results beside the map, and nothing else.",
+    pageType: "collection",
+    surfaces: ["residential"],
+    stored: "landing",
+    slots: [{ type: "listings_search", name: "Listings search & map" }],
+  },
+  {
     id: "house_moving",
     label: "House moving",
     description:

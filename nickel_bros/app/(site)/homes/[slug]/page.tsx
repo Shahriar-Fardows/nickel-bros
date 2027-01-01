@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import HomeBoard from "@/components/site/HomeBoard";
 import SitePage from "@/components/site/SitePage";
 import { House, text as localText } from "@/lib/types";
-import { SITE_TAG, loadGlobals } from "@/lib/siteLoad";
+import { SITE_TAG, loadGlobals, normalise } from "@/lib/siteLoad";
+import { PageSectionData, sampleSection } from "@/lib/sections";
 
 /**
  * One home for sale.
@@ -59,6 +59,36 @@ async function loadHome(slug: string): Promise<House | null> {
   }
 }
 
+/*
+ * The layout every home is drawn in: the item template saved in the
+ * editor for the Residential side, or — until one is saved — the
+ * sections as the design has them, so a new site is not an empty one.
+ */
+const DEFAULT_LAYOUT = [
+  "home_summary",
+  "home_video",
+  "home_about",
+  "home_location",
+  "home_cta",
+] as const;
+
+async function loadLayout(): Promise<PageSectionData[]> {
+  try {
+    const res = await fetch(
+      `${API}/pages?pageType=item_template&surface=residential&limit=1`,
+      { next: { revalidate: 300, tags: [SITE_TAG] } },
+    );
+    if (res.ok) {
+      const body = await res.json();
+      const stored = normalise(body?.data?.[0] ?? null);
+      if (stored.length) return stored;
+    }
+  } catch {
+    /* Fall through to the design's own layout. */
+  }
+  return DEFAULT_LAYOUT.map((type, i) => sampleSection(type, i));
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -82,15 +112,15 @@ export default async function HomePage({
   const home = await loadHome((await params).slug);
   if (!home) notFound();
 
-  const globals = await loadGlobals();
+  const [globals, sections] = await Promise.all([loadGlobals(), loadLayout()]);
 
   return (
     <SitePage
-      sections={[]}
+      sections={sections}
       header={globals["header-residential"]}
       footer={globals.footer}
-    >
-      <HomeBoard home={home} />
-    </SitePage>
+      side="residential"
+      record={{ _id: home._id, kind: "house", title: localText(home.title), raw: home }}
+    />
   );
 }

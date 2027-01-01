@@ -2854,6 +2854,12 @@ const HOME_SUMMARY: SectionDef = {
       kind: "toggle",
       group: "Same on every home",
     },
+    {
+      name: "contact",
+      label: "Contact Us link",
+      kind: "link",
+      group: "Same on every home",
+    },
   ],
 };
 
@@ -2914,8 +2920,24 @@ const HOME_ABOUT: SectionDef = {
       label: "Heading",
       kind: "text",
       group: "Same on every home",
-      placeholder: "About The Home",
+      placeholder: "About the Home",
       maxLength: 40,
+    },
+    {
+      name: "eyebrow",
+      label: "Small heading above",
+      kind: "text",
+      group: "Same on every home",
+      placeholder: "The Home",
+      maxLength: 30,
+    },
+    {
+      name: "floorNote",
+      label: "Floor plan note",
+      kind: "textarea",
+      group: "Same on every home",
+      maxLength: 240,
+      help: "The dark bar under the details grid. Leave empty to hide it.",
     },
   ],
 };
@@ -2948,6 +2970,37 @@ const HOME_LOCATION: SectionDef = {
       kind: "toggle",
       group: "Same on every home",
     },
+    {
+      name: "eyebrow",
+      label: "Small heading above",
+      kind: "text",
+      group: "Same on every home",
+      maxLength: 30,
+    },
+    {
+      name: "directionsLabel",
+      label: "Directions button",
+      kind: "text",
+      group: "Same on every home",
+      placeholder: "Get Directions",
+      maxLength: 30,
+    },
+  ],
+};
+
+const HOME_CTA: SectionDef = {
+  type: "home_cta",
+  label: "Buying This Home",
+  description: "Photo beside a yellow panel with two buttons.",
+  scope: "item",
+  thumb: "cta",
+  fields: [
+    { name: "eyebrow", label: "Small heading", kind: "text", group: "Content", maxLength: 30 },
+    { name: "heading", label: "Heading", kind: "textarea", group: "Content", maxLength: 60 },
+    { name: "body", label: "Text", kind: "textarea", group: "Content", maxLength: 240 },
+    { name: "image", label: "Photo", kind: "image", group: "Content" },
+    { name: "primary", label: "First button", kind: "link", group: "Buttons" },
+    { name: "secondary", label: "Second button", kind: "link", group: "Buttons" },
   ],
 };
 
@@ -5012,6 +5065,7 @@ export const SECTION_LIBRARY: SectionDef[] = [
   HOME_VIDEO,
   HOME_ABOUT,
   HOME_LOCATION,
+  HOME_CTA,
   ITEM_CTA,
 
   HEADER,
@@ -5572,10 +5626,37 @@ const SAMPLES: Record<string, Record<string, unknown>> = {
   home_summary: {
     priceNote:
       "The house, local delivery, and lowering onto the foundation. Price may vary based on final location, site accessibility, utility line work, or barging requirements.",
+    mainButton: {
+      label: "Download Purchase Offer Form",
+      mode: "page",
+      href: "/residential/purchase-offer",
+    },
+    contact: {
+      label: "Contact Us",
+      mode: "page",
+      href: "/residential/get-expert-advice",
+    },
   },
   home_video: { heading: "House Video" },
-  home_about: { heading: "About The Home" },
-  home_location: { heading: "Home Location" },
+  home_about: {
+    eyebrow: "The Home",
+    heading: "About the Home",
+    floorNote:
+      "Floor plans are drawn to give a sense of layout and are not to scale. Ask us for the full plan set.",
+  },
+  home_location: {
+    eyebrow: "Where it stands",
+    heading: "Home Location",
+    directionsLabel: "Get Directions",
+  },
+  home_cta: {
+    eyebrow: "Buying this home",
+    heading: "We Move It.\nYou Own It.",
+    body: "We handle the move, the delivery and the lowering onto your foundation. Talk to us about what it takes to bring this house to your land.",
+    image: { url: "/seed/residential/home-details/cta.png", alt: "A house being moved on a trailer" },
+    primary: { label: "Get Expert Advice", mode: "page", href: "/residential/get-expert-advice" },
+    secondary: { label: "Why Upcycled Homes", mode: "page", href: "/residential/why-upcycled-homes" },
+  },
   item_cta: {
     eyebrow: "GET STARTED",
     heading: "Have A Similar Project?",

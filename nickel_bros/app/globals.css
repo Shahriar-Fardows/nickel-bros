@@ -1221,6 +1221,43 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 }
 
 /*
+ * The Residential header on a phone: a bar of 48 laid over the
+ * photograph with no ground of its own, taking one once the page has
+ * moved under it or the menu is open. Where a page opens with content
+ * it stays white, and only the open menu goes dark.
+ */
+@container page (max-width: 1023px) {
+  .nb-header-over:has(.nb-res-header) {
+    margin-bottom: -48px;
+  }
+
+  /* The bar carries its own hairline. */
+  .nb-header-stick .nb-res-header {
+    border-bottom: 0;
+  }
+
+  .nb-header-over .nb-res-header {
+    background: transparent;
+  }
+
+  .nb-header-over .nb-res-header[data-solid="true"] {
+    background: #171813;
+  }
+
+  .nb-header-stick .nb-res-header[data-open="true"] {
+    background: #171813 !important;
+  }
+
+  .nb-header-stick .nb-res-header[data-open="true"] .text-white {
+    color: #ffffff;
+  }
+
+  .nb-header-stick .nb-res-header[data-open="true"] [class*="border-white"] {
+    border-color: rgba(255, 255, 255, 0.2);
+  }
+}
+
+/*
  * The editor's frame is a stand-in for a screen, not a screen: it is
  * 1100 wide inside a panel of some other height entirely, and svh
  * there would measure the application window. Nor can it be one flex

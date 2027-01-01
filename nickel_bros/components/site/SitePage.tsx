@@ -2,8 +2,8 @@ import React from "react";
 
 import SectionRenderer from "@/components/site/SectionRenderer";
 import SiteMotion from "@/components/site/SiteMotion";
-import { ItemRecord } from "@/lib/itemPreview";
 import { PageSectionData } from "@/lib/sections";
+import type { ItemRecord } from "@/lib/itemPreview";
 import { headerOverHero, openingLength } from "@/lib/opening";
 
 /**

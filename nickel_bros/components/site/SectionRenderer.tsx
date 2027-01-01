@@ -985,6 +985,10 @@ const AUDIENCE_LOOK: Record<
     /* Whether the paragraph hangs apart from the heading, taking the
        panel's own gap, rather than sitting inside the heading's group. */
     apart?: boolean;
+    /* The height the photograph takes before the panel sits beside it
+       rather than over it. Most of these drawings give it 320; the
+       Partnerships one gives 260. */
+    photo?: string;
   }
 > = {
   cream: {
@@ -1022,10 +1026,13 @@ const AUDIENCE_LOOK: Record<
      eyebrow over it, and the panel simply leaves the slot empty. */
   onyx: {
     min: "@7xl/page:min-h-[455px]",
-    panel: "bg-[#171813] justify-center gap-14",
+    /* The phone drawing gives this panel 32 of padding and 16 between
+       its two blocks, where the wide one gives 60 and 56. */
+    panel: "bg-[#171813] justify-center gap-4 !py-8 @7xl/page:gap-14 @7xl/page:!py-[3.75em]",
+    photo: "min-h-[260px] @2xl/page:min-h-[320px]",
     eyebrow: "text-[#ffaf00]",
     heading:
-      "capitalize text-[40px] leading-[1.14] text-[#f5f6f7] @7xl/page:text-[3.5em] @7xl/page:leading-[1.1429]",
+      "capitalize text-[30px] leading-[34px] text-[#f5f6f7] @2xl/page:text-[40px] @2xl/page:leading-[1.14] @7xl/page:text-[3.5em] @7xl/page:leading-[1.1429]",
     body: "text-[#f5f6f7]",
     /* The paragraph hangs its own 56 off the heading. Held inside the
        heading's group it took that group's 15, and the panel read as
@@ -1232,7 +1239,7 @@ function TextImage({ data }: SectionProps) {
           className={`${tall ? "nb-audience-photo" : ""} ${
             first ? "@2xl/page:order-1" : ""
           }`}
-          minHeight="min-h-[320px]"
+          minHeight={look.photo ?? "min-h-[320px]"}
         />
       </section>
     );
@@ -3789,16 +3796,22 @@ function ImageBullets({ data, activeItem = null }: SectionProps) {
         <Photo
           image={ref(data.image)}
           minHeight="min-h-[260px]"
-          className={`nb-audience-photo ${first ? "" : "@2xl/page:order-2"}`}
+          /* Second on a phone, whichever side the drawing gives it
+             once there is room for two columns. Every one of these
+             bands is drawn with the words first and the photograph
+             under them. */
+          className={`nb-audience-photo order-2 ${
+            first ? "@2xl/page:order-1" : "@2xl/page:order-2"
+          }`}
         />
 
         <div
-          className={`flex flex-col justify-center gap-5 px-4 py-10 nb-measure @2xl/page:px-10 @7xl/page:gap-[25px] @7xl/page:px-[60px] @7xl/page:py-5 ${
-            first ? "" : "@2xl/page:order-1"
+          className={`order-1 flex flex-col justify-center gap-4 px-4 py-8 nb-measure @2xl/page:px-10 @7xl/page:gap-[25px] @7xl/page:px-[60px] @7xl/page:py-5 ${
+            first ? "@2xl/page:order-2" : "@2xl/page:order-1"
           } ${amber ? "" : "border-white/[0.08] @2xl/page:border-b @2xl/page:border-l @2xl/page:border-r"}`}
         >
           <Display
-            className={`t-h2-panel capitalize font-medium @7xl/page:leading-[55px] ${
+            className={`capitalize font-medium text-[30px] leading-[34px] @2xl/page:text-[40px] @2xl/page:leading-[46px] @7xl/page:text-[48px] @7xl/page:leading-[55px] ${
               amber ? "text-black" : "text-white"
             }`}
           >
@@ -3811,7 +3824,7 @@ function ImageBullets({ data, activeItem = null }: SectionProps) {
                  at the size the drawing gives it, not at the body size
                  this block uses elsewhere. */
               <div
-                className={`font-body t-h3 font-medium tracking-[-1px] ${
+                className={`font-body t-h3 font-medium tracking-[-0.7px] @7xl/page:tracking-[-1px] ${
                   amber ? "text-black" : "text-white"
                 }`}
                 dangerouslySetInnerHTML={{ __html: str(data.body) }}
@@ -3819,19 +3832,25 @@ function ImageBullets({ data, activeItem = null }: SectionProps) {
             )}
 
             {bullets.length > 0 && (
-              <ul className="flex flex-col gap-4">
+              <ul className="flex flex-col gap-3 @7xl/page:gap-4">
                 {bullets.map((bullet, index) => (
                   <li
                     key={index}
-                    className={`flex items-center gap-4 py-2 ${itemOutline(
+                    /* The dot sits level with the first line of the
+                       point on a phone and in the middle of it once
+                       the band is two columns, which is how the two
+                       drawings set it. */
+                    className={`flex items-start gap-3 @7xl/page:items-center @7xl/page:gap-4 @7xl/page:py-2 ${itemOutline(
                       index,
                       activeItem,
                     )}`}
                   >
-                    <span
-                      className="h-2 w-2 shrink-0 rounded-full"
-                      style={{ background: amber ? "#000000" : AMBER }}
-                    />
+                    <span className="flex h-6 w-2 shrink-0 items-center justify-center @7xl/page:h-2">
+                      <span
+                        className="h-2 w-2 rounded-full"
+                        style={{ background: amber ? "#000000" : AMBER }}
+                      />
+                    </span>
                     <span
                       className={`min-w-0 flex-1 t-body @7xl/page:leading-[22px] ${
                         amber ? "text-black" : "text-white"
@@ -8210,7 +8229,7 @@ function SectionHeading({ data }: SectionProps) {
              Partnerships drawing sets it: pills at 56 with a half-white
              hairline, 16 between them, and 40 under the heading — the
              20 this band already leaves, and 20 more. */
-          <div className="flex flex-wrap gap-3 @2xl/page:gap-4 @7xl/page:mt-5">
+          <div className="mt-1 flex flex-wrap gap-2 @2xl/page:gap-4 @7xl/page:mt-5">
             {headingTags.map((tag, index) => {
               const label = str(tag.label);
               const href = hrefOf(link(tag.href));

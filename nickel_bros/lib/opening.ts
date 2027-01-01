@@ -32,7 +32,9 @@ const isBanner = (section: PageSectionData) =>
   section.data?.size === "service_short" ||
   section.data?.size === "project" ||
   section.data?.size === "tall" ||
-  section.data?.size === "resource";
+  section.data?.size === "resource" ||
+  section.data?.size === "statement" ||
+  section.data?.size === "statement_wide";
 
 /**
  * Whether the page opens on a photograph the header is written over.

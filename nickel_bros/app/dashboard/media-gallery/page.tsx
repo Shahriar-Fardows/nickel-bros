@@ -3,9 +3,11 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowUpDown,
+  Check,
   Edit3,
   Folder,
   Link2,
+  Lock,
   Plus,
   Search,
   SlidersHorizontal,
@@ -14,7 +16,7 @@ import {
 } from "lucide-react";
 import SlideOver from "@/components/ui/SlideOver";
 import { ConfirmationModal, SuccessModal } from "@/components/ui/ModalPopup";
-import { api, ApiError, fileUrl } from "@/lib/api";
+import { api, ApiError, fileUrl, getAccessToken } from "@/lib/api";
 import { useCollection } from "@/lib/useCollection";
 import { MediaAsset, formatBytes } from "@/lib/types";
 import {
@@ -26,6 +28,90 @@ import {
 } from "@/components/ui/RecordList";
 
 const SORT_OPTIONS = ["A to Z", "Z to A", "Oldest", "Newest"];
+
+/*
+ * A picture the site ships with: a file in public/seed rather than an
+ * upload. Nearly every photograph on the site is one of these, because
+ * an upload takes its address from the host that sent it and one made
+ * through localhost is broken for everyone else. They were invisible
+ * here until now, which is why this page looked empty.
+ */
+type SiteFile = {
+  url: string;
+  name: string;
+  folder: string;
+  size: number;
+  type: "image";
+  extension: string;
+  modified: string;
+  usedBy: string[];
+};
+
+/** The two kinds of picture, told apart only where they differ. */
+type Row = {
+  key: string;
+  title: string;
+  url: string;
+  thumbnailUrl: string;
+  size: number;
+  type: string;
+  origin: "upload" | "site";
+  folder: string;
+  usedBy: string[];
+  modified: string;
+  asset?: MediaAsset;
+};
+
+/* An icon is a drawing on nothing: cropping it to fill a box cuts it
+   in half, so it is shown whole, on white, with room around it. */
+const drawing = (url: string) => url.toLowerCase().endsWith(".svg");
+
+/**
+ * Copy the address, and say so.
+ *
+ * Copying is silent by nature — nothing on the page changes and the
+ * clipboard is somewhere else — so the button answers for it: the
+ * link turns into a tick and the word Copied slides out beside it,
+ * then both go back on their own.
+ */
+function CopyLink({
+  copied,
+  onCopy,
+}: {
+  copied: boolean;
+  onCopy: () => void;
+}) {
+  return (
+    <button
+      onClick={onCopy}
+      title="Copy link"
+      aria-live="polite"
+      className={`flex cursor-pointer items-center gap-1 rounded p-0.5 transition-colors duration-200 ${
+        copied ? "text-emerald-600" : "text-slate-500 hover:text-slate-900"
+      }`}
+    >
+      <span className="relative block h-4 w-4">
+        <Link2
+          className={`absolute inset-0 h-4 w-4 stroke-[1.75] transition-all duration-200 ${
+            copied ? "scale-50 opacity-0" : "scale-100 opacity-100"
+          }`}
+        />
+        <Check
+          className={`absolute inset-0 h-4 w-4 stroke-[2.5] transition-all duration-200 ${
+            copied ? "scale-100 opacity-100" : "scale-50 opacity-0"
+          }`}
+        />
+      </span>
+      <span
+        className={`overflow-hidden whitespace-nowrap text-[11px] font-bold transition-all duration-200 ${
+          copied ? "max-w-[60px] opacity-100" : "max-w-0 opacity-0"
+        }`}
+      >
+        Copied
+      </span>
+    </button>
+  );
+}
 
 export default function MediaGalleryPage() {
   const [search, setSearch] = useState("");
@@ -43,6 +129,38 @@ export default function MediaGalleryPage() {
     ...(typeFilter !== "All" ? { type: typeFilter } : {}),
     ...(search.trim() ? { search: search.trim() } : {}),
   });
+
+  /* The site's own files, read from the app rather than the API. */
+  const [siteFiles, setSiteFiles] = useState<SiteFile[]>([]);
+  const [siteError, setSiteError] = useState<string | null>(null);
+  const [siteReload, setSiteReload] = useState(0);
+
+  useEffect(() => {
+    let live = true;
+    fetch("/api/site-media")
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
+      .then((body) => {
+        if (live) setSiteFiles(body?.data ?? []);
+      })
+      .catch(() => {
+        if (live) setSiteError("Could not read the site's own image files.");
+      });
+    return () => {
+      live = false;
+    };
+  }, [siteReload]);
+
+  /* Which row last had its link copied, so it can say so. */
+  const [copied, setCopied] = useState<string | null>(null);
+  const copyLink = (key: string, url: string) => {
+    const full = url.startsWith("/") ? window.location.origin + url : fileUrl(url);
+    navigator.clipboard?.writeText(full);
+    setCopied(key);
+    window.setTimeout(
+      () => setCopied((was) => (was === key ? null : was)),
+      1600
+    );
+  };
 
   const [showFilter, setShowFilter] = useState(false);
   const [showSort, setShowSort] = useState(false);
@@ -63,7 +181,7 @@ export default function MediaGalleryPage() {
 
   // Confirmations
   const [confirm, setConfirm] = useState<null | "add" | "delete">(null);
-  const [deleteTarget, setDeleteTarget] = useState<MediaAsset | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Row | null>(null);
   const [success, setSuccess] = useState<null | { title: string; message: React.ReactNode }>(
     null
   );
@@ -81,19 +199,62 @@ export default function MediaGalleryPage() {
     return () => document.removeEventListener("mousedown", onClickOutside);
   }, []);
 
-  const visible = useMemo(() => {
+  /*
+   * The two sources as one list.
+   *
+   * The API does the searching and sorting for what it holds; the
+   * site's own files are in hand already, so the same search and the
+   * same order are applied to them here rather than asked for twice.
+   */
+  const visible = useMemo<Row[]>(() => {
+    const uploads: Row[] = assets.map((asset) => ({
+      key: `upload:${asset._id}`,
+      title: asset.alt || asset.originalName,
+      url: asset.url,
+      thumbnailUrl: asset.thumbnailUrl || asset.url,
+      size: asset.size,
+      type: asset.type,
+      origin: "upload",
+      folder: asset.folder ?? "library",
+      usedBy: [],
+      modified: asset.createdAt ?? "",
+      asset,
+    }));
+
+    const needle = search.trim().toLowerCase();
+    const mine: Row[] = siteFiles
+      .filter((file) => typeFilter === "All" || typeFilter === file.type)
+      .filter(
+        (file) =>
+          !needle ||
+          file.name.toLowerCase().includes(needle) ||
+          file.folder.toLowerCase().includes(needle)
+      )
+      .map((file) => ({
+        key: `site:${file.url}`,
+        title: file.name,
+        url: file.url,
+        thumbnailUrl: file.url,
+        size: file.size,
+        type: file.type,
+        origin: "site",
+        folder: file.folder,
+        usedBy: file.usedBy,
+        modified: file.modified,
+      }));
+
+    const all = [...uploads, ...mine];
     if (sortBy === "A to Z") {
-      return [...assets].sort((a, b) =>
-        (a.alt || a.originalName).localeCompare(b.alt || b.originalName)
-      );
+      return all.sort((a, b) => a.title.localeCompare(b.title));
     }
     if (sortBy === "Z to A") {
-      return [...assets].sort((a, b) =>
-        (b.alt || b.originalName).localeCompare(a.alt || a.originalName)
-      );
+      return all.sort((a, b) => b.title.localeCompare(a.title));
     }
-    return assets;
-  }, [assets, sortBy]);
+    const order = sortBy === "Oldest" ? 1 : -1;
+    return all.sort(
+      (a, b) => order * a.modified.localeCompare(b.modified)
+    );
+  }, [assets, siteFiles, search, typeFilter, sortBy]);
 
   const openAdd = () => {
     setEditingId(null);
@@ -165,14 +326,38 @@ export default function MediaGalleryPage() {
     }
   };
 
+  /*
+   * Deleting.
+   *
+   * An upload is the API's to remove, file and record together. One of
+   * the site's own files is a file in this app's public folder, so the
+   * app removes it — which works where the files can be written, on a
+   * developer's machine, and is refused on the live site, where they
+   * are part of the deployment. The answer from there says so.
+   */
   const commitDelete = async () => {
     if (!deleteTarget) return;
-    const name = deleteTarget.alt || deleteTarget.originalName;
+    const name = deleteTarget.title;
     try {
-      await api.delete(`/media/${deleteTarget._id}`);
+      if (deleteTarget.origin === "site") {
+        const res = await fetch(
+          `/api/site-media?url=${encodeURIComponent(deleteTarget.url)}`,
+          {
+            method: "DELETE",
+            headers: { Authorization: `Bearer ${getAccessToken() ?? ""}` },
+          }
+        );
+        if (!res.ok) {
+          const body = await res.json().catch(() => ({}));
+          throw new Error(body?.error || "Could not delete that file.");
+        }
+        setSiteReload((round) => round + 1);
+      } else {
+        await api.delete(`/media/${deleteTarget.asset!._id}`);
+        reload();
+      }
       setConfirm(null);
       setDeleteTarget(null);
-      reload();
       setSuccess({
         title: "Media Deleted Successfully!",
         message: (
@@ -186,7 +371,9 @@ export default function MediaGalleryPage() {
       setConfirm(null);
       setDeleteTarget(null);
       setSaveError(
-        err instanceof ApiError ? err.message : "Could not delete the media."
+        err instanceof ApiError || err instanceof Error
+          ? err.message
+          : "Could not delete the media."
       );
     }
   };
@@ -200,7 +387,8 @@ export default function MediaGalleryPage() {
             Media Gallery
           </h1>
           <p className="mt-1 max-w-[640px] text-xs sm:text-sm font-normal leading-relaxed text-slate-500">
-            Upload and manage photos, video, and drone footage. Assets are
+            Every picture the site shows: the files it ships with, in
+            public/seed, and anything uploaded here. Uploads are
             auto-compressed to keep pages under the three-second load target.
           </p>
         </div>
@@ -303,6 +491,15 @@ export default function MediaGalleryPage() {
         </div>
       </div>
 
+      {siteError && (
+        <p
+          role="alert"
+          className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-semibold text-amber-800"
+        >
+          {siteError}
+        </p>
+      )}
+
       {saveError && (
         <p
           role="alert"
@@ -322,78 +519,117 @@ export default function MediaGalleryPage() {
                 <th className="px-6 py-4 text-sm font-bold text-slate-900">Image Title</th>
                 <th className="px-6 py-4 text-sm font-bold text-slate-900">File Size</th>
                 <th className="px-6 py-4 text-sm font-bold text-slate-900">Asset Type</th>
+                <th className="px-6 py-4 text-sm font-bold text-slate-900">Used On</th>
                 <th className="px-6 py-4 text-sm font-bold text-slate-900">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr>
-                  <td colSpan={4} className="px-6 py-12 text-center text-sm font-medium text-slate-400">
+                  <td colSpan={5} className="px-6 py-12 text-center text-sm font-medium text-slate-400">
                     Loading media…
                   </td>
                 </tr>
               ) : error ? (
                 <tr>
-                  <td colSpan={4} className="px-6 py-12 text-center text-sm font-semibold text-rose-600">
+                  <td colSpan={5} className="px-6 py-12 text-center text-sm font-semibold text-rose-600">
                     {error}
                   </td>
                 </tr>
               ) : visible.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="px-6 py-12 text-center text-sm font-medium text-slate-400">
+                  <td colSpan={5} className="px-6 py-12 text-center text-sm font-medium text-slate-400">
                     No media yet. Upload your first asset.
                   </td>
                 </tr>
               ) : (
-                visible.map((asset) => (
-                  <tr key={asset.id} className="transition-colors duration-150 hover:bg-slate-50/60">
-                    <td className="px-6 py-2.5">
-                      <div className="flex items-center gap-3">
-                        <div className="relative h-5 w-7 shrink-0 overflow-hidden rounded bg-slate-100">
+                visible.map((row) => (
+                  <tr key={row.key} className="transition-colors duration-150 hover:bg-slate-50/60">
+                    <td className="px-6 py-2">
+                      <div className="flex items-center gap-3.5">
+                        {/* Big enough to tell two photographs apart. At the
+                           20x28 it used to be, every row looked the same. */}
+                        <div
+                          className={`relative h-14 w-20 shrink-0 overflow-hidden rounded-md border border-slate-200 ${
+                            drawing(row.url) ? "bg-white p-1.5" : "bg-slate-100"
+                          }`}
+                        >
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
-                            src={fileUrl(asset.thumbnailUrl || asset.url)}
+                            src={fileUrl(row.thumbnailUrl)}
                             alt=""
-                            className="h-full w-full object-cover"
+                            loading="lazy"
+                            className={`h-full w-full ${
+                              drawing(row.url) ? "object-contain" : "object-cover"
+                            }`}
                           />
                         </div>
-                        <span className="text-sm font-normal text-slate-800">
-                          {asset.alt || asset.originalName}
+                        <span className="truncate text-sm font-normal text-slate-800">
+                          {row.title}
                         </span>
+                        {row.origin === "site" && (
+                          <span
+                            title={`Ships with the site — public/seed/${row.folder}`}
+                            className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-500"
+                          >
+                            Site file
+                          </span>
+                        )}
                       </div>
                     </td>
-                    <td className="px-6 py-2.5 text-sm font-normal tabular-nums text-slate-800">
-                      {formatBytes(asset.size)}
+                    <td className="px-6 py-2 text-sm font-normal tabular-nums text-slate-800">
+                      {formatBytes(row.size)}
                     </td>
-                    <td className="px-6 py-2.5 text-sm font-normal text-slate-800">
-                      <span className="capitalize">{asset.type}</span>
+                    <td className="px-6 py-2 text-sm font-normal text-slate-800">
+                      <span className="capitalize">{row.type}</span>
                     </td>
-                    <td className="px-6 py-2.5">
+                    <td className="px-6 py-2 text-sm font-normal text-slate-600">
+                      {row.usedBy.length === 0 ? (
+                        <span className="text-slate-400">—</span>
+                      ) : (
+                        <span title={row.usedBy.join(", ")}>
+                          {row.usedBy.length === 1
+                            ? row.usedBy[0]
+                            : `${row.usedBy.length} places`}
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-6 py-2">
                       <div className="flex items-center gap-3">
                         <button
                           onClick={() => {
-                            setDeleteTarget(asset);
+                            setDeleteTarget(row);
                             setConfirm("delete");
                           }}
-                          title="Delete media"
+                          title={
+                            row.origin === "site"
+                              ? "Delete this file from the site"
+                              : "Delete media"
+                          }
                           className="cursor-pointer rounded p-0.5 text-rose-500 transition-colors hover:text-rose-700"
                         >
                           <Trash2 className="h-4 w-4 stroke-[1.75]" />
                         </button>
-                        <button
-                          onClick={() => openEdit(asset)}
-                          title="Edit media"
-                          className="cursor-pointer rounded p-0.5 text-slate-500 transition-colors hover:text-slate-900"
-                        >
-                          <Edit3 className="h-4 w-4 stroke-[1.75]" />
-                        </button>
-                        <button
-                          onClick={() => navigator.clipboard?.writeText(fileUrl(asset.url))}
-                          title="Copy link"
-                          className="cursor-pointer rounded p-0.5 text-slate-500 transition-colors hover:text-slate-900"
-                        >
-                          <Link2 className="h-4 w-4 stroke-[1.75]" />
-                        </button>
+                        {row.asset ? (
+                          <button
+                            onClick={() => openEdit(row.asset!)}
+                            title="Edit media"
+                            className="cursor-pointer rounded p-0.5 text-slate-500 transition-colors hover:text-slate-900"
+                          >
+                            <Edit3 className="h-4 w-4 stroke-[1.75]" />
+                          </button>
+                        ) : (
+                          <span
+                            title="A site file is renamed in the code, not here"
+                            className="rounded p-0.5 text-slate-300"
+                          >
+                            <Lock className="h-4 w-4 stroke-[1.75]" />
+                          </span>
+                        )}
+                        <CopyLink
+                          copied={copied === row.key}
+                          onCopy={() => copyLink(row.key, row.url)}
+                        />
                       </div>
                     </td>
                   </tr>
@@ -405,28 +641,55 @@ export default function MediaGalleryPage() {
           <RecordList empty="No media uploaded yet.">
             {!loading &&
               !error &&
-              visible.map((asset) => (
+              visible.map((row) => (
                 <RecordRow
-                  key={asset._id}
-                  thumbnail={{ url: asset.url, thumbnailUrl: asset.thumbnailUrl }}
-                  title={asset.alt || asset.originalName}
-                  value={formatBytes(asset.size)}
-                  meta={[<span key="type" className="capitalize">{asset.type}</span>]}
+                  key={row.key}
+                  thumbnail={{ url: row.url, thumbnailUrl: row.thumbnailUrl }}
+                  title={row.title}
+                  value={formatBytes(row.size)}
+                  meta={[
+                    <span key="type" className="capitalize">
+                      {row.type}
+                    </span>,
+                    <span key="origin">
+                      {row.origin === "site" ? "Site file" : "Uploaded"}
+                    </span>,
+                  ]}
                   actions={
                     <>
                       <button
-                        onClick={() => setDeleteTarget(asset)}
+                        onClick={() => {
+                          setDeleteTarget(row);
+                          setConfirm("delete");
+                        }}
                         title="Delete media"
                         className={`${RECORD_ACTION} text-rose-400 hover:bg-rose-50 hover:text-rose-600`}
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
+                      {row.asset && (
+                        <button
+                          onClick={() => openEdit(row.asset!)}
+                          title="Edit media"
+                          className={`${RECORD_ACTION} text-slate-500 hover:bg-slate-100 hover:text-slate-900`}
+                        >
+                          <Edit3 className="h-4 w-4" />
+                        </button>
+                      )}
                       <button
-                        onClick={() => openEdit(asset)}
-                        title="Edit media"
-                        className={`${RECORD_ACTION} text-slate-500 hover:bg-slate-100 hover:text-slate-900`}
+                        onClick={() => copyLink(row.key, row.url)}
+                        title="Copy link"
+                        className={`${RECORD_ACTION} ${
+                          copied === row.key
+                            ? "text-emerald-600"
+                            : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                        }`}
                       >
-                        <Edit3 className="h-4 w-4" />
+                        {copied === row.key ? (
+                          <Check className="h-4 w-4" />
+                        ) : (
+                          <Link2 className="h-4 w-4" />
+                        )}
                       </button>
                     </>
                   }
@@ -584,9 +847,26 @@ export default function MediaGalleryPage() {
           <>
             You are about to delete{" "}
             <strong className="font-extrabold text-slate-900">
-              {deleteTarget ? deleteTarget.alt || deleteTarget.originalName : ""}
+              {deleteTarget?.title ?? ""}
             </strong>
             . Would you want to proceed with this?
+            {deleteTarget?.origin === "site" && (
+              <>
+                {" "}
+                This one ships with the site, so it is the file itself that
+                goes — on this machine. Push the change to take it off the
+                live site.
+                {deleteTarget.usedBy.length > 0 && (
+                  <>
+                    {" "}
+                    <strong className="font-extrabold text-rose-700">
+                      It is shown on {deleteTarget.usedBy.join(", ")}
+                    </strong>
+                    , which will lose the picture.
+                  </>
+                )}
+              </>
+            )}
           </>
         }
         confirmText="Delete Media"

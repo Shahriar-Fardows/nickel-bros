@@ -8,6 +8,17 @@ import { PageSectionData, blankSection } from "./sections";
  * else. A separate model would have meant a second of everything.
  */
 
+/**
+ * Where Contact Us goes, in one place.
+ *
+ * Discuss Your Project is the page the company answers on: the form,
+ * the four numbers and the address. The header button points here, the
+ * Contact Us link in both headers and in the footer points here, and
+ * so does every /contact-us written into a page's own buttons — see
+ * hrefOf in SectionRenderer.
+ */
+export const CONTACT = "/industrial/discuss-your-project";
+
 export interface GlobalKind {
   /** Used as the editor's route id: /dashboard/website-pages/header-industrial */
   id: string;
@@ -91,7 +102,7 @@ export function defaultGlobal(kind: GlobalKind): PageSectionData {
           links: [
             { label: "Heavy Lift & Installation", href: "/industrial/heavy-lift-and-installation" },
             { label: "Heavy Transport", href: "/industrial/heavy-transport" },
-            { label: "Heavy Barge Transport", href: "/industrial/heavy-barge-transport" },
+            { label: "Marine Transport", href: "/industrial/marine-transport" },
             { label: "Project Cargo", href: "/industrial/project-cargo" },
             { label: "Consulting", href: "/industrial/consulting" },
             { label: "Case Studies", href: "/industrial/case-studies" },
@@ -117,7 +128,7 @@ export function defaultGlobal(kind: GlobalKind): PageSectionData {
           links: [
             { label: "About Us", href: "/about-us" },
             { label: "Careers", href: "/careers" },
-            { label: "Contact Us", href: "/contact-us" },
+            { label: "Contact Us", href: CONTACT },
             { label: "FAQ", href: "/faq" },
             { label: "News", href: "/news" },
           ],
@@ -205,7 +216,7 @@ export function defaultGlobal(kind: GlobalKind): PageSectionData {
             label: "Services",
             kind: "dropdown",
             links: [
-              { label: "Heavy Barge Transport", href: "/industrial/heavy-barge-transport" },
+              { label: "Marine Transport", href: "/industrial/marine-transport" },
               { label: "Heavy Transport", href: "/industrial/heavy-transport" },
               { label: "Heavy Lift & Installation", href: "/industrial/heavy-lift-and-installation" },
               { label: "Logistic Management", href: "/industrial/logistic-management" },
@@ -241,7 +252,7 @@ export function defaultGlobal(kind: GlobalKind): PageSectionData {
       ? [
           { label: "About Us", href: "/about-us", kind: "link" },
           { label: "Impact", href: "/impact", kind: "dropdown" },
-          { label: "Contact Us", href: "/contact-us", kind: "link" },
+          { label: "Contact Us", href: CONTACT, kind: "link" },
         ]
       : [
       {
@@ -253,7 +264,7 @@ export function defaultGlobal(kind: GlobalKind): PageSectionData {
         ],
       },
       { label: "News", kind: "link", href: "/news" },
-      { label: "Contact Us", kind: "link", href: "/contact-us" },
+      { label: "Contact Us", kind: "link", href: CONTACT },
       ],
     /* Which half of the business this header belongs to. The switch
        fills that half, so somebody can see where they are standing
@@ -277,14 +288,15 @@ export function defaultGlobal(kind: GlobalKind): PageSectionData {
     switchIndustrialHref: "/industrial",
     switchResidentialHref: "/residential",
     /*
-     * Only the Residential header carries a button. On the Industrial
-     * side the design gives the nav the whole row, and the call to
-     * action belongs to the page rather than to the frame around it.
+     * Both headers carry a button at the right of the second row, each
+     * asking for the thing its side of the business sells: a look at
+     * the homes for sale, or a conversation about a lift.
      */
-    ctaLabel: residential ? "Get Expert Advice" : "",
-    ctaAction: residential
-      ? { mode: "page", href: "/residential/get-expert-advice" }
-      : { mode: "page", href: "" },
+    ctaLabel: residential ? "Get Expert Advice" : "Discuss Your Project",
+    ctaAction: {
+      mode: "page",
+      href: residential ? "/residential/get-expert-advice" : CONTACT,
+    },
   };
   return section;
 }

@@ -1,19 +1,23 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Info, Search, X } from "lucide-react";
 import {
   SECTION_CATEGORIES,
   SectionDef,
   addableSections,
 } from "@/lib/sections";
+import { SectionMini, liveData } from "@/components/editor/SectionMini";
+import { useCollection } from "@/lib/useCollection";
+import { SitePage } from "@/lib/types";
 
 /**
  * The section library.
  *
- * Tiles are drawn wireframes rather than screenshots: a screenshot goes stale
- * the moment a section's layout changes, and at this size the shape is the
- * only thing that reads anyway.
+ * Each tile is the section itself, drawn small by the same code that draws
+ * the site and filled with the site's own words where a page already uses
+ * that section. A wireframe stands in until the tile is scrolled to, so
+ * opening the dialog does not wait on forty sections at once.
  */
 /*
  * Mounted only while open, so every visit starts with no search text and
@@ -35,6 +39,13 @@ export default function AddSectionDialog({
   const [picked, setPicked] = useState<string | null>(null);
 
   const all = useMemo(() => addableSections(), []);
+
+  /* The site's own content, so a tile shows the section as the visitor
+     meets it rather than as a page of placeholder text. */
+  const { items: pages } = useCollection<SitePage>("/pages", {
+    limit: 200,
+    sort: "order path",
+  });
 
   const counts = useMemo(() => {
     const map: Record<string, number> = { "All sections": all.length };
@@ -63,7 +74,7 @@ export default function AddSectionDialog({
         role="dialog"
         aria-modal="true"
         aria-label="Add section"
-        className="flex max-h-[86vh] w-full max-w-[860px] flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xl animate-in fade-in zoom-in-95 duration-150"
+        className="flex max-h-[88vh] w-full max-w-[1180px] flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xl animate-in fade-in zoom-in-95 duration-150"
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4">
@@ -86,7 +97,7 @@ export default function AddSectionDialog({
 
         <div className="flex min-h-0 flex-1">
           {/* Categories */}
-          <div className="w-[190px] shrink-0 border-r border-slate-200 p-3">
+          <div className="w-[216px] shrink-0 border-r border-slate-200 p-3">
             <div className="relative mb-3">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
               <input
@@ -129,21 +140,33 @@ export default function AddSectionDialog({
                 No layout matches “{query}”.
               </p>
             ) : (
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {visible.map((section) => (
-                  <button
+                  <div
                     key={section.type}
-                    type="button"
+                    role="button"
+                    tabIndex={0}
                     onClick={() => setPicked(section.type)}
                     onDoubleClick={() => onAdd(section.type)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") onAdd(section.type);
+                      else if (event.key === " ") {
+                        event.preventDefault();
+                        setPicked(section.type);
+                      }
+                    }}
                     aria-pressed={picked === section.type}
-                    className={`overflow-hidden rounded-[6px] border bg-white text-left transition-colors cursor-pointer ${
+                    className={`cursor-pointer overflow-hidden rounded-[6px] border bg-white text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#fca311] ${
                       picked === section.type
                         ? "border-[#fca311] ring-1 ring-[#fca311]"
                         : "border-slate-200 hover:border-slate-300"
                     }`}
                   >
-                    <Thumb kind={section.thumb} />
+                    <Preview
+                      type={section.type}
+                      thumb={section.thumb}
+                      live={liveData(section.type, pages)}
+                    />
                     <span className="block px-3 py-2.5">
                       <span className="block text-xs font-bold text-slate-900">
                         {section.label}
@@ -152,7 +175,7 @@ export default function AddSectionDialog({
                         {section.description}
                       </span>
                     </span>
-                  </button>
+                  </div>
                 ))}
               </div>
             )}
@@ -192,6 +215,55 @@ export default function AddSectionDialog({
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Height of a tile in the grid. */
+const TILE = 124;
+
+/**
+ * The section, drawn once the tile is near the screen.
+ *
+ * Forty-odd live sections mounted at once is a slow dialog and a lot of
+ * pictures fetched for rows nobody scrolls to, so each tile waits its
+ * turn behind the wireframe that used to be all there was.
+ */
+function Preview({
+  type,
+  thumb,
+  live,
+}: {
+  type: string;
+  thumb?: SectionDef["thumb"];
+  live?: Record<string, unknown>;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(false);
+
+  useEffect(() => {
+    const node = box.current;
+    if (!node || near) return;
+    const watch = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setNear(true);
+          watch.disconnect();
+        }
+      },
+      { root: null, rootMargin: "300px" },
+    );
+    watch.observe(node);
+    return () => watch.disconnect();
+  }, [near]);
+
+  return (
+    <div ref={box} style={{ height: TILE }} className="bg-[#0f1115]">
+      {near ? (
+        <SectionMini type={type} live={live} height={TILE} />
+      ) : (
+        <Thumb kind={thumb} />
+      )}
     </div>
   );
 }
@@ -536,6 +608,6 @@ function Thumb({ kind }: { kind?: SectionDef["thumb"] }) {
   };
 
   return (
-    <span className="block h-[92px] w-full bg-[#0f1115]">{body()}</span>
+    <span className="block h-full w-full">{body()}</span>
   );
 }

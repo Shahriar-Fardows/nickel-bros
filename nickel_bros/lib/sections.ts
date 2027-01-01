@@ -357,7 +357,7 @@ const FEATURE_GRID: SectionDef = {
         { value: "ink", label: "Dark", swatch: "#0f1115" },
         { value: "light", label: "Light", swatch: "#ffffff" },
       ],
-      help: "Light puts cream cards, each with a round icon, on white, the way the Residential pages draw them.",
+      help: "Light puts cream cards, each with a round icon, on white, the way the Residential pages draw them. Dark is the same grid on charcoal, with the icon in a filled amber square.",
     },
     {
       name: "columns",
@@ -371,6 +371,19 @@ const FEATURE_GRID: SectionDef = {
       ],
       help: "Light cards only. Three makes the cards wider, with a slightly smaller icon tile.",
       showWhen: { field: "tone", equals: "light" },
+    },
+    {
+      name: "variant",
+      label: "Grid style",
+      kind: "select",
+      group: "Style",
+      display: "segmented",
+      options: [
+        { value: "panel", label: "Panel" },
+        { value: "band", label: "Page band" },
+      ],
+      help: "Page band is the Logistic Management drawing: the charcoal of the other bands, the band's own heading rhythm, and the tile titles in the text face.",
+      showWhen: { field: "tone", equals: "ink" },
     },
     {
       name: "tileSize",
@@ -499,6 +512,19 @@ const SPLIT_CTA: SectionDef = {
       help: "Residential yellow is the closing panel of the Residential pages: a short line under the heading and a black button. Cream sets the button in yellow and the text larger, as on a division panel. Dark is the portfolio panel: white text on charcoal with an outlined button.",
     },
     {
+      name: "spacing",
+      label: "Spacing",
+      kind: "select",
+      group: "Style",
+      display: "segmented",
+      showWhen: { field: "tone", equals: "yellow" },
+      options: [
+        { value: "", label: "Close" },
+        { value: "roomy", label: "Roomy" },
+      ],
+      help: "Roomy is how the Resources drawings set the panel out: 16 between the lines and 60 down to the button.",
+    },
+    {
       name: "arrangement",
       label: "Arrangement",
       kind: "select",
@@ -530,6 +556,18 @@ const TEXT_IMAGE: SectionDef = {
       maxLength: 80,
     },
     { name: "body", label: "Body", kind: "richtext", group: "Content" },
+    {
+      name: "headingSize",
+      label: "Heading size",
+      kind: "select",
+      group: "Style",
+      display: "segmented",
+      options: [
+        { value: "", label: "Section" },
+        { value: "panel", label: "Panel" },
+      ],
+      help: "Panel is the smaller 48 the Resources drawings use beside a photograph; Section is the 68 a full-width heading takes.",
+    },
     { name: "image", label: "Image", kind: "image", group: "Image" },
     IMAGE_POSITION,
     {
@@ -544,10 +582,23 @@ const TEXT_IMAGE: SectionDef = {
         { value: "yellow", label: "Yellow", swatch: "#ffb81c" },
         { value: "cream", label: "Cream", swatch: "#f4f1e9" },
         { value: "charcoal", label: "Charcoal", swatch: "#171813" },
+        { value: "slate", label: "Slate", swatch: "#252723" },
+        { value: "onyx", label: "Charcoal, big heading", swatch: "#171813" },
         { value: "white", label: "White", swatch: "#ffffff" },
         { value: "amber", label: "Amber", swatch: "#ffaf00" },
       ],
       help: "Cream and Charcoal are the Residential service panels: a 56px heading, with a bulleted body on cream and a yellow button on charcoal. White and Amber are for the Audience panel style.",
+    },
+    {
+      name: "panelHeight",
+      label: "Panel height",
+      kind: "slider",
+      group: "Style",
+      min: 0,
+      max: 800,
+      step: 1,
+      unit: "px",
+      help: "The height the drawing gives this band. At zero the panel takes the height of what is in it, with a floor set by the panel style. Only the audience panels read it.",
     },
     {
       name: "variant",
@@ -584,6 +635,26 @@ const TEXT_IMAGE: SectionDef = {
       ],
       help: "Yellow panels only.",
       showWhen: { field: "tone", equals: "yellow" },
+    },
+    {
+      name: "logos",
+      label: "Certification marks",
+      kind: "repeater",
+      group: "Marks",
+      maxItems: 6,
+      itemNoun: "mark",
+      itemTitleField: "name",
+      itemFields: [
+        { name: "image", label: "Image", kind: "image" },
+        {
+          name: "name",
+          label: "Name",
+          kind: "text",
+          maxLength: 40,
+          help: "Read out where the picture will not load.",
+        },
+      ],
+      help: "A row of marks below the paragraph, as the Credentials panel has them. Sage and yellow panels only.",
     },
     {
       name: "buttonLabel",
@@ -645,6 +716,18 @@ const CHECKLIST: SectionDef = {
     { name: "body", label: "Body", kind: "richtext", group: "Content" },
     { name: "image", label: "Image", kind: "image", group: "Image" },
     IMAGE_POSITION,
+    {
+      name: "skin",
+      label: "Panel style",
+      kind: "select",
+      group: "Style",
+      display: "segmented",
+      options: [
+        { value: "", label: "Standard" },
+        { value: "resource", label: "Resources page" },
+      ],
+      help: "The Resources style keeps the band inside the page margin and gives every checklist line a tile of its own.",
+    },
     {
       name: "columns",
       label: "Columns",
@@ -730,6 +813,19 @@ const TAG_LIST: SectionDef = {
         { value: "grid", label: "Ticked grid" },
       ],
       help: "Chips run the labels together in a line. The grid gives each one a tile of its own with a tick.",
+    },
+    {
+      name: "columns",
+      label: "Tiles per line",
+      kind: "select",
+      group: "Style",
+      display: "segmented",
+      showWhen: { field: "layout", equals: "grid" },
+      options: [
+        { value: "", label: "Three" },
+        { value: "row", label: "All in one line" },
+      ],
+      help: "One line suits five short covers; three to a line suits six longer ones.",
     },
   ],
 };
@@ -876,9 +972,11 @@ const CASE_STUDIES: SectionDef = {
       display: "segmented",
       options: [
         { value: "grid", label: "Two columns" },
+        { value: "cards", label: "Three cards" },
         { value: "feature", label: "One at a time" },
+        { value: "rows", label: "Full-width bands" },
       ],
-      help: "One at a time gives the project the full width of the page, with its name over the foot of the photograph and arrows to step through the rest.",
+      help: "Three cards is the portfolio card, three to a line: photograph on top, then the client, a line about the job and a link to it. One at a time gives the project the full width of the page, with its name over the foot of the photograph and arrows to step through the rest. Full-width bands give each project a band of its own, half photograph and half words, with the photograph changing sides down the page and room for three figures.",
     },
     {
       name: "cardSource",
@@ -918,12 +1016,15 @@ const CASE_STUDIES: SectionDef = {
       showWhen: { field: "cardSource", equals: "manual" },
       itemFields: [
         { name: "image", label: "Image", kind: "image", group: "Card" },
+        { name: "action", label: "Card links to", kind: "link", group: "Card" },
         {
           name: "label",
           label: "Line above the title",
           kind: "text",
           group: "Card",
-          maxLength: 60,
+          /* Long enough for the client, the place and the years, which
+             is what this line carries in the bands. */
+          maxLength: 80,
         },
         {
           name: "title",
@@ -933,11 +1034,51 @@ const CASE_STUDIES: SectionDef = {
           maxLength: 60,
         },
         {
+          name: "place",
+          label: "Place",
+          kind: "text",
+          group: "Card",
+          maxLength: 40,
+          help: "Sits under the label, as Chilliwack, BC does on Heavy Lift and Installation.",
+        },
+        {
+          name: "year",
+          label: "Year",
+          kind: "text",
+          group: "Card",
+          maxLength: 16,
+          help: "Shown at the right of the label line.",
+        },
+        {
           name: "summary",
           label: "Summary",
           kind: "textarea",
           group: "Card",
-          maxLength: 160,
+          /* A card wants a line or two; a band is given a paragraph. */
+          maxLength: 340,
+          help: "On the two-column layout this is the Challenge.",
+        },
+        {
+          name: "solution",
+          label: "Solution",
+          kind: "textarea",
+          group: "Card",
+          maxLength: 340,
+          help: "Shown by the two-column layout under the summary, as a project page shows it. A project picked from the portfolio brings its own.",
+        },
+        {
+          name: "figures",
+          label: "Figures",
+          kind: "repeater",
+          group: "Card",
+          maxItems: 3,
+          itemNoun: "figure",
+          itemTitleField: "value",
+          help: "Shown by the full-width bands only, as a row of boxes under the paragraph.",
+          itemFields: [
+            { name: "value", label: "Figure", kind: "text", group: "Figure", maxLength: 12 },
+            { name: "label", label: "What it counts", kind: "text", group: "Figure", maxLength: 28 },
+          ],
         },
       ],
     },
@@ -958,6 +1099,17 @@ const CASE_STUDIES: SectionDef = {
       ],
     },
     {
+      name: "cardHeight",
+      label: "Band height",
+      kind: "slider",
+      group: "Layout",
+      min: 0,
+      max: 900,
+      step: 1,
+      unit: "px",
+      help: "The height the drawing gives each band of this run. At zero every band takes the height of what is in it, with a 516 floor. Only the two-column layout reads it.",
+    },
+    {
       name: "cardColours",
       label: "Card colours",
       kind: "select",
@@ -967,6 +1119,35 @@ const CASE_STUDIES: SectionDef = {
         { value: "mixed", label: "Dark / yellow" },
         { value: "dark", label: "All dark" },
       ],
+    },
+    {
+      name: "buttonLabel",
+      label: "Button label",
+      kind: "text",
+      group: "Button",
+      help: "The button under the row — leave it empty and there is no button.",
+    },
+    {
+      name: "buttonAction",
+      label: "Button action",
+      kind: "link",
+      group: "Button",
+    },
+    {
+      name: "noteLabel",
+      label: "Label beside the note",
+      kind: "text",
+      group: "Content",
+      placeholder: "Also trusted with",
+      showWhen: { field: "layout", equals: "cards" },
+    },
+    {
+      name: "note",
+      label: "Other clients",
+      kind: "textarea",
+      group: "Content",
+      showWhen: { field: "layout", equals: "cards" },
+      help: "A run of further project names under the cards, separated by | as the drawings have them.",
     },
     {
       name: "linkText",
@@ -1319,6 +1500,40 @@ const IMAGE_BULLETS: SectionDef = {
     },
     { name: "body", label: "Body", kind: "richtext", group: "Content" },
     BULLETS,
+    {
+      name: "variant",
+      label: "Style",
+      kind: "select",
+      group: "Style",
+      display: "segmented",
+      options: [
+        { value: "panel", label: "Panel" },
+        { value: "band", label: "Page band" },
+      ],
+      help: "Page band is the Partnerships drawing: a full band of the page at a set height, with the words centred in it.",
+    },
+    {
+      name: "tone",
+      label: "Band colour",
+      kind: "select",
+      group: "Style",
+      display: "segmented",
+      options: [
+        { value: "ink", label: "Charcoal", swatch: "#171813" },
+        { value: "amber", label: "Amber", swatch: "#ffaf00" },
+      ],
+      help: "The drawings run these turn and turn about down the page.",
+      showWhen: { field: "variant", equals: "band" },
+    },
+    {
+      name: "bandHeight",
+      label: "Band height",
+      kind: "slider",
+      group: "Layout",
+      min: 300, max: 900, step: 1, unit: "px",
+      help: "The height the drawing gives the band. The photograph takes its shape from it, and the words sit in the middle.",
+      showWhen: { field: "variant", equals: "band" },
+    },
   ],
 };
 
@@ -1948,6 +2163,35 @@ const PROJECT_GRID: SectionDef = {
   thumb: "grid",
   fields: [
     {
+      name: "eyebrow",
+      label: "Eyebrow",
+      kind: "text",
+      group: "Content",
+      placeholder: "PROVEN ON THE JOB",
+    },
+    {
+      name: "heading",
+      label: "Heading",
+      kind: "textarea",
+      group: "Content",
+      maxLength: 80,
+      help: "Left out, the band starts straight at the cards — which is how the Portfolio page has it, where the hero carries the heading.",
+    },
+    {
+      name: "noteLabel",
+      label: "Label beside the note",
+      kind: "text",
+      group: "Content",
+      placeholder: "Also trusted with",
+    },
+    {
+      name: "note",
+      label: "Other clients",
+      kind: "textarea",
+      group: "Content",
+      help: "A run of further project names under the cards, separated by | as the drawings have them.",
+    },
+    {
       name: "source",
       label: "Show items from",
       kind: "select",
@@ -1985,6 +2229,10 @@ const PROJECT_GRID: SectionDef = {
       kind: "select",
       group: "Source",
       options: [
+        /* "As arranged" is the order number each project carries in the
+           admin list. A portfolio usually has an order its owner chose
+           — the biggest job first — and no date or weight gives it. */
+        { value: "order", label: "As arranged" },
         { value: "newest", label: "Newest first" },
         { value: "oldest", label: "Oldest first" },
         { value: "weight", label: "Heaviest first" },
@@ -2400,6 +2648,38 @@ const PROJECT_HERO: SectionDef = {
   ],
 };
 
+const PROJECT_OVERVIEW: SectionDef = {
+  type: "project_overview",
+  label: "Project overview",
+  description: "The headline and the paragraph that open the story.",
+  scope: "item",
+  thumb: "split",
+  fields: [
+    {
+      name: "heading",
+      label: "Headline",
+      kind: "linked",
+      group: "Content from the project",
+      linkedFrom: "Subtext",
+    },
+    {
+      name: "body",
+      label: "Paragraph",
+      kind: "linked",
+      group: "Content from the project",
+      linkedFrom: "Project description",
+    },
+    {
+      name: "eyebrow",
+      label: "Eyebrow",
+      kind: "text",
+      group: "Layout (all project pages)",
+      placeholder: "Project Overview",
+      maxLength: 40,
+    },
+  ],
+};
+
 const PROJECT_CHALLENGE: SectionDef = {
   type: "project_challenge",
   label: "Challenge & Solution",
@@ -2436,6 +2716,15 @@ const PROJECT_CHALLENGE: SectionDef = {
       group: "Layout (all project pages)",
       placeholder: "The Solution",
       maxLength: 40,
+    },
+    {
+      /* The drawing puts the numbers directly under the pair, inside
+         the same band. Off, and the Project stats section can carry
+         them instead for a template that wants them somewhere else. */
+      name: "showFigures",
+      label: "Show the numbers under the cards",
+      kind: "toggle",
+      group: "Layout (all project pages)",
     },
   ],
 };
@@ -2492,6 +2781,13 @@ const PROJECT_GALLERY: SectionDef = {
         { value: "two", label: "2" },
         { value: "three", label: "3" },
       ],
+    },
+    {
+      name: "showArrows",
+      label: "Arrows beside the photos",
+      kind: "toggle",
+      group: "Layout (all project pages)",
+      help: "They appear only when there are more photos than fit on one row, and the page has been setting this without anywhere to say so.",
     },
   ],
 };
@@ -2693,7 +2989,10 @@ const ITEM_CTA: SectionDef = {
       group: "Button",
       maxLength: 30,
     },
-    { name: "buttonAction", label: "Link to", kind: "page", group: "Button" },
+    /* buttonLink, not buttonAction: this is the key the banner reads,
+       and while the editor wrote the other one the link it set did
+       nothing at all. */
+    { name: "buttonLink", label: "Link to", kind: "page", group: "Button" },
     {
       name: "prefill",
       label: "Pre-fill the name in the form",
@@ -2786,8 +3085,21 @@ const HERO_GATEWAY: SectionDef = {
         { value: "project", label: "Project page" },
         { value: "tall", label: "Winners page" },
         { value: "resource", label: "Developer Resources page" },
+        { value: "statement", label: "Resources page" },
+        { value: "statement_wide", label: "Service page, wide" },
       ],
       help: "A banner is a page's own opening, about two-thirds of a screen, with the sentence under the heading. A service page opening is a little shorter, with a rule and one line of text under the heading.",
+    },
+    {
+      name: "leadWidth",
+      label: "Sentence width",
+      kind: "slider",
+      group: "Content",
+      min: 0,
+      max: 900,
+      step: 1,
+      unit: "px",
+      help: "The width the drawing gives the sentence under the rule. At zero it takes the width the opening's style sets — 445 on a Resources page, 528 on a service page. Only those two openings read it.",
     },
     {
       name: "headingSize",
@@ -3172,8 +3484,9 @@ const FAQ_ACCORDION: SectionDef = {
       options: [
         { value: "standard", label: "Standard" },
         { value: "residential", label: "Residential" },
+        { value: "resource", label: "Resources page" },
       ],
-      help: "Residential sets the heading in a wide column that stays in view beside the questions, on white, with no button.",
+      help: "Residential sets the heading in a wide column that stays in view beside the questions, on white, with no button. Resources page gives the heading a wider column still, for a heading that is a sentence.",
     },
     {
       name: "eyebrow",
@@ -3218,6 +3531,7 @@ const FAQ_ACCORDION: SectionDef = {
           kind: "textarea",
           group: "Question",
           maxLength: 600,
+          help: "To point at another page from inside a sentence, write it as [Health & Safety](/industrial/health-and-safety).",
         },
         {
           name: "side",
@@ -3773,7 +4087,21 @@ const SECTION_HEADING: SectionDef = {
       label: "Line under it",
       kind: "textarea",
       group: "Content",
-      maxLength: 160,
+      maxLength: 320,
+    },
+    {
+      name: "tags",
+      label: "Categories",
+      kind: "repeater",
+      group: "Categories",
+      maxItems: 8,
+      itemNoun: "category",
+      itemTitleField: "label",
+      help: "A row of pills under the heading. Leave it empty and nothing is drawn.",
+      itemFields: [
+        { name: "label", label: "Label", kind: "text", maxLength: 32 },
+        { name: "href", label: "Goes to", kind: "page" },
+      ],
     },
     {
       name: "background",
@@ -3785,7 +4113,20 @@ const SECTION_HEADING: SectionDef = {
         { value: "bone", label: "Cream", swatch: "#f4f1e9" },
         { value: "white", label: "White", swatch: "#ffffff" },
         { value: "ink", label: "Dark", swatch: "#1c1e1a" },
+        { value: "charcoal", label: "Charcoal", swatch: "#171813" },
       ],
+    },
+    {
+      name: "variant",
+      label: "Spacing",
+      kind: "select",
+      group: "Style",
+      display: "segmented",
+      options: [
+        { value: "", label: "Standard" },
+        { value: "band", label: "Service band" },
+      ],
+      help: "Service band is the tighter block the Heavy Lift and Installation page uses: fifty above and below, and the line under the heading running the full measure.",
     },
     {
       name: "align",
@@ -4211,11 +4552,23 @@ const PHOTO_CTA: SectionDef = {
 const CONTACT_PANEL: SectionDef = {
   type: "contact_panel",
   label: "Phone numbers beside a photo",
-  description: "A yellow panel of ways to reach the team, with a photograph beside it.",
+  description: "A panel of ways to reach the team, with a photograph beside it.",
   scope: "template",
   category: "Calls to action",
   thumb: "cta",
   fields: [
+    {
+      name: "tone",
+      label: "Panel",
+      kind: "select",
+      group: "Style",
+      display: "segmented",
+      options: [
+        { value: "", label: "Yellow" },
+        { value: "ink", label: "Black" },
+      ],
+      help: "Black stacks the rows flush, the first on yellow and the last on a wash of it.",
+    },
     { name: "heading", label: "Heading", kind: "text", group: "Content", maxLength: 40 },
     {
       name: "lines",
@@ -4651,6 +5004,7 @@ export const SECTION_LIBRARY: SectionDef[] = [
   FEATURED_HOMES,
   PROJECT_GRID,
   PROJECT_HERO,
+  PROJECT_OVERVIEW,
   PROJECT_CHALLENGE,
   PROJECT_STATS,
   PROJECT_GALLERY,
@@ -5208,6 +5562,7 @@ const SAMPLES: Record<string, Record<string, unknown>> = {
     columns: "split",
   },
   project_hero: { overlay: 45 },
+  project_overview: { eyebrow: "Project Overview" },
   project_challenge: {
     challengeLabel: "The Challenge",
     solutionLabel: "The Solution",

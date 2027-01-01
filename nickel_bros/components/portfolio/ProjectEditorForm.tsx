@@ -26,6 +26,9 @@ export interface ProjectEditorValue {
   subtext: string;
   description: string;
   benefits: string;
+  /** The two cards on the project page: what was hard, what was done. */
+  challenge: string;
+  solution: string;
   sector: string;
   expertise: string;
   /** The designs label the client "Region"; the API field is `client`. */
@@ -44,6 +47,8 @@ export const emptyProjectValue = (): ProjectEditorValue => ({
   subtext: "",
   description: "",
   benefits: "",
+  challenge: "",
+  solution: "",
   sector: "",
   expertise: "",
   client: "",
@@ -232,6 +237,27 @@ export default function ProjectEditorForm({
               <RichTextEditor
                 value={value.benefits}
                 onChange={(html) => set("benefits", html)}
+              />
+            </div>
+
+            {/*
+              The pair the project page draws as two cards, side by
+              side. They had nowhere to be written until that page
+              existed, so a project could only get them from a script.
+            */}
+            <div>
+              <span className={labelClass}>The Challenge</span>
+              <RichTextEditor
+                value={value.challenge}
+                onChange={(html) => set("challenge", html)}
+              />
+            </div>
+
+            <div>
+              <span className={labelClass}>The Solution</span>
+              <RichTextEditor
+                value={value.solution}
+                onChange={(html) => set("solution", html)}
               />
             </div>
 

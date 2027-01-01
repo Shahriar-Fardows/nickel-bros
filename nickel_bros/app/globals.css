@@ -35,6 +35,19 @@ h1 {
 }
 
 /*
+ * Back to the text face.
+ *
+ * `h2` through `h6` are given the grotesque above, which is right for
+ * almost every heading on the site. A few drawings set a heading in
+ * the body face instead — the portfolio card is one — and they would
+ * otherwise have to stop being headings to get it.
+ */
+.font-body {
+  font-family: var(--font-inter), 'Inter', system-ui, -apple-system,
+    BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+/*
  * Section labels — h2 through h6 stay on the grotesque. Most of them sit at
  * 12-15px in this dashboard, and a Didone's hairlines all but disappear at
  * that size. Keeping them sans also preserves the tier separation now that
@@ -92,11 +105,11 @@ h2, h3, h4, h5, h6, .font-heading {
 }
 
 :where(
-    button:not(:disabled):not([data-flow]),
+    button:not(:disabled),
     summary,
-    [role="button"]:not([aria-disabled="true"]):not([data-flow]),
+    [role="button"]:not([aria-disabled="true"]),
     [role="tab"],
-    .nb-pill:not([data-flow])
+    .nb-pill
   ):hover {
   opacity: 0.85;
 }
@@ -512,6 +525,99 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 }
 
 /*
+ * A text-and-image band drawn to a shape.
+ *
+ * These bands are each set to their own height in the drawings, and
+ * the words inside sit space-between in it, so the height is what
+ * decides the gap. The height is held on the photograph as a shape
+ * rather than on the band as a number: at the 1440 the drawings are
+ * made at, the half is 720 wide and the two come to the same thing,
+ * and past it the band grows with the page instead of cropping the
+ * photograph to a letterbox. Only where the halves stand side by
+ * side; stacked, the photograph keeps its floor.
+ */
+@container page (min-width: 1280px) {
+  .nb-audience-photo {
+    aspect-ratio: var(--nb-audience-ar);
+  }
+}
+
+/*
+ * The words in one of those bands, at the same share of it.
+ *
+ * The band keeps the shape it is drawn to, so past 1440 it grows. Its
+ * words did not, and the space the drawing leaves between them — 56 on
+ * the slate panel, 25 on the yellow — took the whole difference: at
+ * 1920 a gap of 56 became one of 130, and the heading looked small in
+ * a panel it no longer filled.
+ *
+ * So the panel carries one size, a share of the page, and everything
+ * inside it is written as a multiple of that size. At 1440 it comes to
+ * the 16 the drawing sets and not a pixel moves; past it the whole
+ * block grows together and the gaps stay the gaps that were drawn.
+ */
+@container page (min-width: 1440px) {
+  .nb-band-panel {
+    font-size: 1.1111cqw;
+  }
+  .nb-band-panel .t-tag {
+    font-size: 1em;
+    line-height: 1.1875;
+    letter-spacing: 0.1875em;
+  }
+  .nb-band-panel .t-body {
+    font-size: 1em;
+    line-height: 1.375;
+  }
+}
+
+/*
+ * A page's opening, drawn to a width.
+ *
+ * The drawings put the opening photograph across the full 1440 they
+ * are made at and give it a height — 600 on most, 500, 659 and 700 on
+ * the rest. Held as that height alone the frame only widens, and the
+ * photograph inside it is cropped further the wider the screen gets.
+ * Held as the shape the two numbers make, the opening grows with the
+ * page and the photograph stays whole.
+ *
+ * The screen-height ceiling is for the very wide monitor, where the
+ * shape alone would ask for an opening taller than the window.
+ */
+/*
+ * The sentence under the rule in a page's opening, held to the width
+ * its own box has in the drawing.
+ *
+ * Each drawing gives it a different one — 445 on the Resources pages,
+ * 528 on the two service pages, 505 on Marine Transport — and the
+ * number is not decoration: at 528 Marine Transport's third line came
+ * up to join the second, and the sentence broke where the drawing does
+ * not. So the page carries it rather than the style preset.
+ */
+@container page (min-width: 1280px) {
+  .nb-hero-lead {
+    max-width: var(--nb-hero-lead);
+  }
+}
+
+/*
+ * The block an opening's words sit in, where the page sets its own
+ * width. It decides where the rule under the heading stops, and so
+ * where the button at the end of the line below it lands.
+ */
+@container page (min-width: 1280px) {
+  .nb-hero-block {
+    max-width: var(--nb-hero-block);
+  }
+}
+
+@container page (min-width: 1440px) {
+  .nb-hero-shape {
+    min-height: min(calc(100cqw * var(--nb-hero-r)), 92svh);
+  }
+}
+
+/*
  * The measure.
  *
  * Every section is drawn edge to edge, which is right for the amber
@@ -520,15 +626,20 @@ input[type="date"]::-webkit-calendar-picker-indicator {
  * a heading pinned to the far left with a third of the screen empty
  * beside it, and lines of body copy too long to track back from.
  *
- * So past 1440 the content stops widening and the surplus goes to the
- * margins. Backgrounds are untouched — this is padding, inside the
+ * So past the cap the content stops widening and the surplus goes to
+ * the margins. Backgrounds are untouched — this is padding, inside the
  * section, not a box around it.
+ *
+ * The cap is 1680, not the drawing's own 1440: on the monitors this is
+ * read on, 1440 left a quarter of the screen empty down both sides and
+ * the header looked shrunken inside it. Every section and the header
+ * take the same number, so their edges stay on one line.
  */
-@container page (min-width: 1520px) {
+@container page (min-width: 1760px) {
   .nb-measure {
     /* max() so the same class is harmless on a narrow half-panel, where
        the subtraction would otherwise go negative. */
-    padding-inline: max(2.5rem, calc((100% - 1440px) / 2));
+    padding-inline: max(2.5rem, calc((100% - 1680px) / 2));
   }
 
   /*
@@ -538,10 +649,10 @@ input[type="date"]::-webkit-calendar-picker-indicator {
    * than 200px to its left.
    */
   .nb-measure-split > :first-child {
-    padding-inline-start: max(1.5rem, calc((100cqw - 1440px) / 2));
+    padding-inline-start: max(1.5rem, calc((100cqw - 1680px) / 2));
   }
   .nb-measure-split > :last-child {
-    padding-inline-end: max(1.5rem, calc((100cqw - 1440px) / 2));
+    padding-inline-end: max(1.5rem, calc((100cqw - 1680px) / 2));
   }
 }
 
@@ -569,12 +680,24 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 .t-h2 {
   font-size: 36px;
   line-height: 38px;
-  letter-spacing: -0.01em;
+  /* None on the phone. The drawing sets the 36 without tracking, and a
+     negative em at this size closes up a heading that is already
+     turning three lines. */
+  letter-spacing: 0;
+}
+/* The heading on a panel that sits beside a photograph rather than
+   over one. The Resources drawings hold it at 48 where a section
+   heading goes to 68, because the panel is half the page wide and the
+   larger size turns two lines into four. */
+.t-h2-panel {
+  font-size: 32px;
+  line-height: 36px;
+  letter-spacing: 0;
 }
 .t-h3 {
-  font-size: 21px;
-  line-height: 1.45;
-  letter-spacing: -0.02em;
+  font-size: 22px;
+  line-height: 32px;
+  letter-spacing: -0.7px;
 }
 .t-h4 {
   font-size: 18px;
@@ -642,9 +765,9 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   }
 }
 
-@container page (min-width: 1520px) {
+@container page (min-width: 1760px) {
   .nb-bleed-end {
-    margin-inline-end: calc(-1 * max(2.5rem, (100cqw - 1440px) / 2));
+    margin-inline-end: calc(-1 * max(2.5rem, (100cqw - 1680px) / 2));
   }
 }
 
@@ -758,21 +881,39 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   }
 }
 
+/*
+ * The small line over a heading.
+ *
+ * Sixteen on the phone was the measure's size left where it stood, and
+ * it read as a second heading rather than a label over one. The phone
+ * drawing sets 12 with 2.6 of tracking, which is the same mark made
+ * quieter, and it is what every section of it uses.
+ */
 .t-tag {
-  font-size: 16px;
-  line-height: 1;
-  letter-spacing: 0.06em;
+  font-size: 12px;
+  line-height: 20px;
+  letter-spacing: 2.6px;
   text-transform: uppercase;
 }
 
 @container page (min-width: 672px) {
+  /* The two tracking values the phone no longer uses. Spelled out here
+     so that narrowing the phone's type did not quietly reletter every
+     width above it. */
   .t-h2 {
     font-size: 48px;
     line-height: 1.04;
+    letter-spacing: -0.01em;
+  }
+  .t-h2-panel {
+    font-size: 40px;
+    line-height: 46px;
+    letter-spacing: -0.5px;
   }
   .t-h3 {
     font-size: 26px;
     line-height: 1.5;
+    letter-spacing: -0.02em;
   }
   .t-h4 {
     font-size: 18px;
@@ -801,6 +942,11 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     font-size: 68px;
     line-height: 70.56px;
     letter-spacing: 0;
+  }
+  .t-h2-panel {
+    font-size: 48px;
+    line-height: 54px;
+    letter-spacing: -1px;
   }
   .t-h3 {
     font-size: 32px;
@@ -877,6 +1023,21 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   display: none;
 }
 
+/*
+ * The page margin the header has to stand at.
+ *
+ * Forty until the measure starts holding the content in, and then half
+ * of whatever the window has over 1680 — the same number .nb-measure
+ * gives every section. The plate is taken out of the rows flow and
+ * placed at it, and the rows begin past the plate, so both were
+ * written as the plain 40 the drawing shows. On a wider window that
+ * left the mark alone at the screen edge while every word beneath it
+ * had moved inward.
+ */
+.nb-header {
+  --nb-head-gutter: max(40px, calc((100cqw - 1680px) / 2));
+}
+
 @container page (min-width: 1280px) {
   .nb-header-stick .nb-header[data-rows="two"] {
     --nb-head-ink: #171813;
@@ -922,15 +1083,16 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     display: block;
     position: absolute;
     top: 0;
-    left: 40px;
+    left: var(--nb-head-gutter);
     z-index: 10;
     width: 180px;
     height: auto;
   }
 
+  /* 180 of plate and the 22 the drawing leaves after it. */
   .nb-header-stick [data-rows="two"] .nb-head-r1,
   .nb-header-stick [data-rows="two"] .nb-head-row2 {
-    padding-left: 242px;
+    padding-left: calc(var(--nb-head-gutter) + 202px);
   }
 
   /* Smaller here than the one written over the photograph: the band
@@ -1014,7 +1176,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   .nb-header-over[data-side="industrial"] [data-rows="two"] .nb-head-plate {
     position: absolute;
     top: 0;
-    left: 40px;
+    left: var(--nb-head-gutter);
     z-index: 10;
     width: 239px;
     height: auto;
@@ -1026,9 +1188,10 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     height: auto;
   }
 
+  /* 239 of plate and the 21 the drawing leaves after it. */
   .nb-header-over[data-side="industrial"] [data-rows="two"] .nb-head-r1,
   .nb-header-over[data-side="industrial"] [data-rows="two"] .nb-head-row2 {
-    padding-left: 300px;
+    padding-left: calc(var(--nb-head-gutter) + 260px);
   }
 
   .nb-header-over[data-side="industrial"] [data-rows="two"] .nb-head-r1 {
@@ -1393,69 +1556,4 @@ input[type="date"]::-webkit-calendar-picker-indicator {
    so the two read as one ground, as the drawing has them. */
 .nb-header-stick:has(~ main > [data-tone="cream"]:first-child) .nb-res-header {
   background: #f4f1e9;
-}
-/*
- * The flood.
- *
- * A button on this site is a thing that moves something. The company
- * lifts houses off their foundations and puts them down somewhere
- * else, so when a button answers the pointer it answers with mass:
- * a solid front enters from the edge the pointer crossed, travels
- * under the label, and carries on out the side the pointer leaves by.
- * It does not bloom from the middle, and it does not retreat the way
- * it came — nothing heavy does.
- *
- * Two colours only, and both are already the company's: amber floods
- * ink, ink floods amber. No third colour and no gradient, because a
- * gradient here would be decoration standing in for a decision.
- *
- * It is a pseudo-element and a transform, which is to say it is CSS.
- * The only thing the stylesheet cannot work out is which edge the
- * pointer crossed; FlowHover sets those two numbers and nothing else.
- */
-@media (hover: hover) {
-  [data-flow] {
-    position: relative;
-    overflow: hidden;
-    isolation: isolate;
-    transition: color 200ms ease;
-  }
-
-  /* Inset by a pixel so a bordered button is covered to its edge.
-     Negative z-index inside an isolated element paints above its own
-     background and below its label, which is exactly the layer a
-     flood belongs in. */
-  [data-flow]::before {
-    content: "";
-    position: absolute;
-    inset: -1px;
-    z-index: -1;
-    background: var(--nb-flood, #ffaf00);
-    transform: translate(var(--nb-flow-x, -101%), var(--nb-flow-y, 0));
-    /* Weight: quick to commit, slow to settle. 320ms rather than the
-       200 a plain button gets, because the distance is the point. */
-    transition: transform 320ms cubic-bezier(0.22, 0.61, 0.21, 1);
-  }
-
-  [data-flow]:hover::before,
-  [data-flow]:focus-visible::before {
-    transform: translate(0, 0);
-  }
-
-  [data-flow]:hover,
-  [data-flow]:focus-visible {
-    color: var(--nb-flood-ink, #0f1115);
-  }
-
-  /* The flood is the answer; it does not also need to dim. */
-  [data-flow]:hover,
-  [data-flow]:active {
-    opacity: 1;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  [data-flow]::before {
-    transition: none;
-  }
 }

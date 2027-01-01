@@ -2,6 +2,7 @@ import React from "react";
 
 import SectionRenderer from "@/components/site/SectionRenderer";
 import SiteMotion from "@/components/site/SiteMotion";
+import { ItemRecord } from "@/lib/itemPreview";
 import { PageSectionData } from "@/lib/sections";
 import { headerOverHero, openingLength } from "@/lib/opening";
 
@@ -18,6 +19,7 @@ export default function SitePage({
   header,
   footer,
   side,
+  record = null,
   children,
 }: {
   sections: PageSectionData[];
@@ -30,6 +32,15 @@ export default function SitePage({
      industrial drawing stands its menu in a second row, the universal
      home page keeps the single mixed row it has always had. */
   side?: string;
+  /*
+   * The one project or home an item template is being drawn for.
+   *
+   * An item template is a single page design that every project in the
+   * portfolio is shown through, so the sections carry the layout and
+   * the record carries the words. Pages that are not templates pass
+   * nothing and the sections never ask.
+   */
+  record?: ItemRecord | null;
   /* For the one page that is not built out of stored sections: the
      address the site does not hold. It is framed like every other page
      so that a visitor who mistyped a letter is still standing in the
@@ -98,6 +109,7 @@ export default function SitePage({
               key={section.key}
               section={section}
               activeItem={null}
+              record={record}
               /* The hero stretches into the leftover; the logo row keeps
                  the height its own contents ask for. */
               grow={index === 0}
@@ -111,6 +123,7 @@ export default function SitePage({
               key={section.key}
               section={section}
               activeItem={null}
+              record={record}
             />
           ))}
           {children}

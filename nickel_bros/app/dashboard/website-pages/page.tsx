@@ -77,27 +77,33 @@ const TYPE_ICON: Record<PageType, React.ComponentType<{ className?: string }>> =
  * photograph is shown by that photograph rather than by the fourth logo
  * in a row of partners further down.
  */
-function pagePicture(page: SitePage): { url: string; thumbnailUrl?: string } | null {
+type Picture = { url: string; thumbnailUrl?: string };
+
+/** The first file reference anywhere inside a value. */
+const pick = (value: unknown, deep: boolean): Picture | null => {
+  if (!value || typeof value !== "object") return null;
+  const record = value as Record<string, unknown>;
+  if (typeof record.url === "string" && record.url) return record as Picture;
+  if (!deep) return null;
+  for (const nested of Object.values(record)) {
+    const found = Array.isArray(nested)
+      ? nested.reduce<Picture | null>((hit, item) => hit ?? pick(item, true), null)
+      : pick(nested, true);
+    if (found) return found;
+  }
+  return null;
+};
+
+/** The first picture on a record of any kind — a project, a house. */
+function firstPicture(record: unknown): Picture | null {
+  return pick(record, true);
+}
+
+function pagePicture(page: SitePage): Picture | null {
   const set = page.thumbnail ?? page.heroImage;
   if (set?.url) return set;
 
   const sections = page.sections ?? [];
-
-  const pick = (value: unknown, deep: boolean): { url: string; thumbnailUrl?: string } | null => {
-    if (!value || typeof value !== "object") return null;
-    const record = value as Record<string, unknown>;
-    if (typeof record.url === "string" && record.url) {
-      return record as { url: string; thumbnailUrl?: string };
-    }
-    if (!deep) return null;
-    for (const nested of Object.values(record)) {
-      const found = Array.isArray(nested)
-        ? nested.reduce<ReturnType<typeof pick>>((hit, item) => hit ?? pick(item, true), null)
-        : pick(nested, true);
-      if (found) return found;
-    }
-    return null;
-  };
 
   for (const deep of [false, true]) {
     for (const section of sections) {
@@ -109,6 +115,30 @@ function pagePicture(page: SitePage): { url: string; thumbnailUrl?: string } | n
     }
   }
 
+  return null;
+}
+
+/**
+ * What a page draws its pictures from, when it holds none.
+ *
+ * Two pages were showing an empty grey box, and neither is missing
+ * anything: the project template and the listings board are drawn
+ * against records, so the photographs arrive with the record and are
+ * not stored on the page at all. The list borrows one from the first
+ * record of the right kind rather than leaving the column blank.
+ */
+function borrowsFrom(page: SitePage): "project" | "house" | null {
+  for (const section of page.sections ?? []) {
+    const type = String(section?.type ?? "");
+    if (type.startsWith("project_")) return "project";
+    if (
+      type.startsWith("home_") ||
+      type === "listings_search" ||
+      type === "featured_homes"
+    ) {
+      return "house";
+    }
+  }
   return null;
 }
 
@@ -130,6 +160,23 @@ function PagesScreen() {
     loading,
     error,
   } = useCollection<SitePage>("/pages", { limit: 200, sort: "order path" });
+
+  /* One of each, only so the two record-driven pages have a picture. */
+  const { items: firstProject } = useCollection<{ _id: string } & Record<string, unknown>>(
+    "/projects",
+    { limit: 1, sort: "-createdAt" }
+  );
+  const { items: firstHouse } = useCollection<{ _id: string } & Record<string, unknown>>(
+    "/houses",
+    { limit: 1, sort: "-createdAt" }
+  );
+  const borrowed = useMemo(
+    () => ({
+      project: firstPicture(firstProject[0]),
+      house: firstPicture(firstHouse[0]),
+    }),
+    [firstProject, firstHouse]
+  );
 
   /* Null until the admin picks a tab themselves: a page that has just been
      published decides the tab until then, so the row they were sent here to
@@ -438,6 +485,7 @@ function PagesScreen() {
                           <td className="px-5 py-2.5">
                             <PageIdentity
                               page={page}
+                              borrowed={borrowed}
                               isNew={page._id === justPublishedId}
                             />
                           </td>
@@ -511,7 +559,7 @@ function PagesScreen() {
                   <RecordRow
                     key={page._id}
                     href={`/dashboard/website-pages/${page._id}`}
-                    thumbnail={pagePicture(page) ?? undefined}
+                    thumbnail={shownPicture(page, borrowed) ?? undefined}
                     title={localText(page.title)}
                     value={`${page.sections?.length ?? 0} sections`}
                     meta={[
@@ -713,28 +761,51 @@ function PagesScreen() {
 /* Cells                                                               */
 /* ------------------------------------------------------------------ */
 
+type Borrowed = { project: Picture | null; house: Picture | null };
+
+/** The page's own picture, or the one its records lend it. */
+function shownPicture(page: SitePage, borrowed: Borrowed): Picture | null {
+  const own = pagePicture(page);
+  if (own) return own;
+  const from = borrowsFrom(page);
+  return from ? borrowed[from] : null;
+}
+
 function PageIdentity({
   page,
+  borrowed,
   isNew = false,
 }: {
   page: SitePage;
+  borrowed: Borrowed;
   /** Just published from the editor: worth a mark until the next load. */
   isNew?: boolean;
 }) {
-  const image = pagePicture(page);
+  const image = shownPicture(page, borrowed);
 
   return (
     <Link
       href={`/dashboard/website-pages/${page._id}`}
       className="group flex items-center gap-3"
     >
-      <span className="relative h-9 w-12 shrink-0 overflow-hidden rounded-lg border border-slate-200/60 bg-slate-100">
+      <span
+        className={`relative h-14 w-20 shrink-0 overflow-hidden rounded-lg border border-slate-200/60 ${
+          image && image.url.toLowerCase().endsWith(".svg")
+            ? "bg-white p-1.5"
+            : "bg-slate-100"
+        }`}
+      >
         {image?.url ? (
           /* eslint-disable-next-line @next/next/no-img-element */
           <img
             src={fileUrl(image.thumbnailUrl || image.url)}
             alt=""
-            className="h-full w-full object-cover"
+            loading="lazy"
+            className={`h-full w-full ${
+              image.url.toLowerCase().endsWith(".svg")
+                ? "object-contain"
+                : "object-cover"
+            }`}
           />
         ) : null}
       </span>

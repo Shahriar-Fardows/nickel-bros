@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import Image from "next/image";
 import { useParams, useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -629,13 +628,7 @@ export default function PageEditor() {
           <span>Exit</span>
         </button>
 
-        <Image
-          src="/login_Page_assisest/logo.png"
-          alt="Nickel Bros"
-          width={220}
-          height={65}
-          className="h-5 w-auto shrink-0 object-contain"
-        />
+
 
         <span className="hidden text-xs font-normal text-gray-400 sm:inline">
           {page.surface === "main"

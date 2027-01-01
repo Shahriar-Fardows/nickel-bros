@@ -141,6 +141,99 @@ const PAGES = {
     template: 'landing', group: 'Residential site',
     visibility: { showInHeader: false, showInFooter: false },
   },
+  /*
+   * The industrial featured projects.
+   *
+   * The only address in this list that was already being linked to
+   * from a built page: the industrial front page sends both "View Our
+   * Portfolio" and "View All Featured Projects" here, and until now
+   * both landed on the 404.
+   */
+  'featured-projects': {
+    path: '/industrial/featured-projects', title: 'Featured Projects',
+    slug: 'featured-projects', handle: 'industrial-featured-projects',
+    template: 'landing', group: 'Industrial site',
+    visibility: { showInHeader: false, showInFooter: false },
+  },
+
+  /*
+   * The industrial portfolio: every project, not just the featured
+   * ones. The featured projects page already sends "See the full
+   * portfolio" here, and until now that button landed on the 404.
+   */
+  /*
+   * The one page design every project in the portfolio is shown
+   * through. It has no address of its own — the route is
+   * /industrial/portfolio/<the projects slug> and the slug belongs to
+   * the record — so the path here is written as the pattern it is.
+   * Nothing serves it, and the colon keeps it from reading as a place
+   * a visitor could go.
+   */
+  "project-template": {
+    path: "/industrial/portfolio/:slug", title: "Project page",
+    slug: "project-page", handle: "industrial-project-template",
+    pageType: "item_template", template: "landing", group: "Industrial site",
+    visibility: { showInHeader: false, showInFooter: false },
+  },
+  portfolio: {
+    path: '/industrial/portfolio', title: 'Portfolio',
+    slug: 'portfolio', handle: 'industrial-portfolio',
+    template: 'landing', group: 'Industrial site',
+    visibility: { showInHeader: false, showInFooter: false },
+  },
+
+  /*
+   * The capability statement page. It already stood at this address
+   * with three rough bands in it, because the Industrial front page
+   * has sent "View Equipment and Capabilities" here from the start;
+   * the drawing is that page finished. No visibility here, so what the
+   * record already says about the header and the footer stands.
+   */
+  capabilities: {
+    path: '/industrial/capabilities', title: 'Capabilities',
+    slug: 'capabilities', handle: 'industrial-capabilities',
+    template: 'standard', group: 'Industrial site',
+  },
+  safety: {
+    path: '/industrial/health-and-safety', title: 'Health & Safety',
+    slug: 'health-and-safety', handle: 'industrial-health-and-safety',
+    template: 'standard', group: 'Industrial site',
+  },
+  faq: {
+    path: '/industrial/faq', title: 'Frequently Asked Questions',
+    slug: 'industrial-faq', handle: 'industrial-faq',
+    template: 'standard', group: 'Industrial site',
+  },
+  heavytransport: {
+    path: '/industrial/heavy-transport', title: 'Heavy Transport',
+    slug: 'heavy-transport', handle: 'industrial-heavy-transport',
+    template: 'standard', group: 'Industrial site',
+  },
+  heavylift: {
+    path: '/industrial/heavy-lift-and-installation', title: 'Heavy Lift & Installation',
+    slug: 'heavy-lift-and-installation', handle: 'industrial-heavy-lift-and-installation',
+    template: 'standard', group: 'Industrial site',
+  },
+  partnerships: {
+    path: '/industrial/partnerships', title: 'Partnerships',
+    slug: 'partnerships', handle: 'industrial-partnerships',
+    template: 'standard', group: 'Industrial site',
+  },
+  logistics: {
+    path: '/industrial/logistic-management', title: 'Logistic Management',
+    slug: 'logistic-management', handle: 'industrial-logistic-management',
+    template: 'standard', group: 'Industrial site',
+  },
+  marine: {
+    path: '/industrial/marine-transport', title: 'Marine Transport',
+    slug: 'marine-transport', handle: 'industrial-marine-transport',
+    template: 'standard', group: 'Industrial site',
+  },
+  discuss: {
+    path: '/industrial/discuss-your-project', title: 'Discuss Your Project',
+    slug: 'discuss-your-project', handle: 'industrial-discuss-your-project',
+    template: 'standard', group: 'Industrial site',
+  },
 };
 
 const args = process.argv.slice(2);
@@ -185,7 +278,9 @@ const run = async () => {
   page.slug = spec.slug;
   page.handle = spec.handle;
   page.path = spec.path;
-  page.pageType = 'content';
+  /* "content" for an ordinary page; an item template says so, because
+     that is what tells the editor it is drawn against a record. */
+  page.pageType = spec.pageType ?? 'content';
   page.template = spec.template;
   page.group = spec.group;
   page.sections = SECTIONS;

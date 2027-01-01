@@ -93,6 +93,8 @@ export interface Project extends ContentBase {
   division: Division;
   sector?: string;
   year?: number;
+  /** Where `year` will not do: "2025 to 2026", "Winter 2019". */
+  durationText?: string;
   location?: string;
   weightTons?: number;
   thumbnail?: FileRef;

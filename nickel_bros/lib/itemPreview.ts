@@ -113,7 +113,11 @@ export function linkedValues(
 
   if (record.kind === "project") {
     const p = record.raw as Project;
-    const details = [p.client, p.location, p.year ? String(p.year) : ""]
+    const details = [
+      p.client,
+      p.location,
+      p.durationText || (p.year ? String(p.year) : ""),
+    ]
       .filter(Boolean)
       .join(" | ");
 
@@ -128,13 +132,23 @@ export function linkedValues(
             p.thumbnail?.url?.split("/").pop() ??
             "",
         };
+      case "project_overview":
+        return {
+          heading: plain(localText(p.excerpt)),
+          body: plain(localText(p.body)),
+        };
       case "project_challenge":
         return {
           challenge: plain(localText(p.challenge)),
           solution: plain(localText(p.solution)),
         };
       case "project_stats":
-        return { stats: count(p.stats, "stat") };
+        /* The portfolio form writes the pairs as custom fields; the
+           stats array is the older shape, and a record may carry
+           either one. */
+        return {
+          stats: count(p.customFields, "figure") || count(p.stats, "stat"),
+        };
       case "project_gallery":
         return { photos: count(p.gallery, "photo") };
       default:

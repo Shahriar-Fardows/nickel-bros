@@ -2,8 +2,20 @@
 
 import React from "react";
 import Link from "next/link";
-import { ArrowRight, Check, ChevronDown, Download, Menu, X } from "lucide-react";
+import { usePathname } from "next/navigation";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  ChevronDown,
+  Download,
+  Menu,
+  SquareCheck,
+  TriangleAlert,
+  X,
+} from "lucide-react";
 import { api, ApiError, fileUrl } from "@/lib/api";
+import { CONTACT } from "@/lib/globals";
 import { crossing } from "./SideVeil";
 import HomeCard, { HOME_GRID } from "@/components/site/HomeCard";
 import { FileRef, House, Project, formatMoney } from "@/lib/types";
@@ -62,13 +74,23 @@ const link = (value: unknown): LinkValue =>
 const rows = (value: unknown): Record<string, unknown>[] =>
   Array.isArray(value) ? (value as Record<string, unknown>[]) : [];
 
-/** Where a button or a menu row points, empty when it points nowhere. */
-const hrefOf = (action: LinkValue): string =>
-  action.mode === "file"
-    ? action.file?.url
-      ? fileUrl(action.file.url)
-      : ""
-    : str(action.href);
+/**
+ * Where a button or a menu row points, empty when it points nowhere.
+ *
+ * /contact-us is the one address the whole site was drawn around and no
+ * page answers on yet, so every button stored against it is sent to the
+ * page that does hold a form. One line here, and in CONTACT, is the
+ * whole of the arrangement: when the contact page is built, both go.
+ */
+const hrefOf = (action: LinkValue): string => {
+  const href =
+    action.mode === "file"
+      ? action.file?.url
+        ? fileUrl(action.file.url)
+        : ""
+      : str(action.href);
+  return href === "/contact-us" ? CONTACT : href;
+};
 
 /**
  * A link on the site, and plain text inside the editor.
@@ -77,6 +99,45 @@ const hrefOf = (action: LinkValue): string =>
  * followed from there takes the editor off the page being edited —
  * so in the editor they are read rather than travelled.
  */
+/* A path with no trailing slash, so /residential/faq and
+   /residential/faq/ are the same address. */
+const trimPath = (value: string) =>
+  value.length > 1 ? value.replace(/\/+$/, "") : value;
+
+/**
+ * The page the reader is standing on.
+ *
+ * Empty in the editor: the address there is the dashboard's, and a
+ * header drawn on the canvas should not mark one of its own rows
+ * because of where the admin happens to be.
+ */
+function useHere(): string {
+  const path = usePathname();
+  const inEditor = useInEditor();
+  return inEditor ? "" : trimPath(path ?? "");
+}
+
+/** Whether a link points at that page. */
+const onThisPage = (href: unknown, here: string) => {
+  const target = trimPath(str(href));
+  return Boolean(here && target && target === here);
+};
+
+/**
+ * Whether a row of the navigation leads to that page.
+ *
+ * A row with pages under it counts when any of them is the one being
+ * read: standing on House Moving, the reader should see Our Services
+ * marked, not a header that looks the same everywhere.
+ */
+const rowIsHere = (item: Record<string, unknown>, here: string) =>
+  onThisPage(item.href, here) ||
+  rows(item.links).some((link) => onThisPage(link.href, here));
+
+/* Inline, because the class it would otherwise fight with sets the
+   same property and neither wins by being written later. */
+const hereMark = { color: AMBER } as const;
+
 function SiteLink({
   href,
   className,
@@ -180,32 +241,6 @@ const PILL_PAD = {
 } as const;
 const PILL_GAP = { 4: "@2xl/page:gap-4", 5: "@2xl/page:gap-5" } as const;
 
-/*
- * What floods a button when the pointer crosses it, per skin.
- *
- * The company's two colours trading places: amber is flooded by ink,
- * ink and the outlines are flooded by amber. Nothing new is brought
- * in, so a button under the pointer still reads as this company's.
- */
-const FLOOD = {
-  amber: { on: INK, ink: "#ffffff" },
-  /* The residential side's warm yellow is amber's sibling, so it is
-     flooded the same way. */
-  yellow: { on: INK, ink: "#ffffff" },
-  white: { on: INK, ink: "#ffffff" },
-  ink: { on: AMBER, ink: INK },
-  outline: { on: AMBER, ink: INK },
-  outlineSoft: { on: AMBER, ink: INK },
-  outlineDark: { on: INK, ink: "#ffffff" },
-} as const;
-
-/** The two numbers the flood reads, as a style object. */
-const flood = (tone: keyof typeof FLOOD) =>
-  ({
-    "--nb-flood": FLOOD[tone].on,
-    "--nb-flood-ink": FLOOD[tone].ink,
-  }) as React.CSSProperties;
-
 function Pill({
   label,
   action,
@@ -256,12 +291,11 @@ function Pill({
     <SiteLink
       href={action ? hrefOf(action) : ""}
       download={downloads || undefined}
-      /* 56 tall, 24 of side padding, 16 between label and mark, 16px
-         label — the drawing's numbers, once the page is wide enough to
-         hold them. */
-      data-flow
-      className={`nb-pill inline-flex items-center gap-2.5 rounded-full px-5 py-3 text-sm font-medium @2xl/page:h-14 @2xl/page:py-0 @2xl/page:text-base ${PILL_GAP[gap]} ${PILL_PAD[padX]} ${skin} ${className}`}
-      style={flood(tone)}
+      /* 52 tall on the phone, 56 at the measure; 24 of side padding, 16
+         between label and mark and a 16px label at both. The phone was
+         wearing the measure's shape at three quarters scale, which is
+         the one thing a drawing of a phone never asks for. */
+      className={`nb-pill inline-flex min-h-[52px] items-center gap-4 rounded-full px-6 py-3.5 text-base font-medium @2xl/page:h-14 @2xl/page:min-h-0 @2xl/page:py-0 ${PILL_GAP[gap]} ${PILL_PAD[padX]} ${skin} ${className}`}
     >
       <span>{label}</span>
       {downloads ? (
@@ -648,9 +682,7 @@ function ActionButton({
     <SiteLink
       href={hrefOf(action)}
       download={downloads || undefined}
-      data-flow
-      style={flood(tone)}
-      className={`inline-flex items-center gap-2 rounded-[5px] px-5 py-3 text-sm font-bold ${
+      className={`inline-flex min-h-[52px] items-center gap-4 rounded-[5px] px-6 py-3.5 text-base font-bold @2xl/page:min-h-0 @2xl/page:gap-2 @2xl/page:px-5 @2xl/page:py-3 @2xl/page:text-sm ${
         tone === "amber"
           ? "bg-[#ffaf00] text-slate-900"
           : tone === "outline"
@@ -761,21 +793,48 @@ function FeatureGrid({ data, activeItem = null }: SectionProps) {
   const solid = str(data.cardStyle) === "solid";
 
   /* The Residential pages' version: white ground, cream cards, each with
-     a round grey tile behind its icon. */
-  if (str(data.tone) === "light") {
+     a round grey tile behind its icon.
+
+     Ink is the same grid on the industrial side — charcoal ground, the
+     cards a wash of white over it, and the tile a filled amber square
+     rather than a grey disc. Same structure, same hairline, different
+     skin, so the two stay one component. */
+  const inkTone = str(data.tone) === "ink";
+  /* Logistic Management draws this grid as one of the page's bands: the
+     ground the other bands take rather than the near-black of the
+     Capabilities drawing, the rhythm every band heading has — 24 under
+     the tag, 20 under the heading — the sentence running the measure
+     rather than held to 695, and the tile titles in the body face the
+     drawing sets them in. */
+  const band = inkTone && str(data.variant) === "band";
+  if (str(data.tone) === "light" || inkTone) {
     return (
-      <section className="bg-white px-6 py-12 nb-measure @2xl/page:px-10 @7xl/page:py-[50px]">
-        <div className="flex flex-col gap-4">
+      <section
+        className={`px-4 py-10 nb-measure @2xl/page:px-10 @7xl/page:py-[50px] ${
+          inkTone ? (band ? "bg-[#171813]" : "bg-[#121212]") : "bg-white"
+        }`}
+      >
+        <div className={`flex flex-col ${band ? "gap-6" : "gap-4"}`}>
           {str(data.eyebrow) && (
-            <span className="t-tag font-bold text-black">
+            <span
+              className={`t-tag font-bold ${inkTone ? "text-[#ffaf00]" : "text-black"}`}
+            >
               {str(data.eyebrow)}
             </span>
           )}
-          <Display className="t-h2 whitespace-pre-line font-medium text-black">
+          <Display
+            className={`t-h2 whitespace-pre-line font-medium ${
+              inkTone ? "capitalize text-white" : "text-black"
+            }`}
+          >
             {str(data.heading) || "Untitled heading"}
           </Display>
           {str(data.subheading) && (
-            <p className="-mt-2 max-w-[695px] t-body text-black/60">
+            <p
+              className={`t-body ${
+                band ? "-mt-1" : "-mt-2 max-w-[695px]"
+              } ${inkTone ? "text-white/60" : "text-black/60"}`}
+            >
               {str(data.subheading)}
             </p>
           )}
@@ -804,14 +863,24 @@ function FeatureGrid({ data, activeItem = null }: SectionProps) {
               return (
                 <div
                   key={index}
-                  className={`flex flex-col gap-6 border border-[#92918c]/30 bg-[#faf7ee] ${str(data.tileSize) === "large" ? "p-[19px]" : "p-5"} ${itemOutline(index, activeItem)}`}
+                  className={`flex flex-col border border-[#92918c]/30 ${
+                    inkTone
+                      ? /* The drawings draw this hairline inside the
+                           tile's 24, where the browser draws it outside
+                           and every tile stands 2 taller than it should.
+                           Twenty-three and the line put it back. */
+                        `justify-center gap-8 bg-white/[0.05] ${band ? "p-[23px]" : "p-6"}`
+                      : `gap-6 bg-[#faf7ee] ${str(data.tileSize) === "large" ? "p-[19px]" : "p-5"}`
+                  } ${itemOutline(index, activeItem)}`}
                 >
                   <span
-                    className={`flex shrink-0 items-center justify-center rounded-full ${
-                      str(data.columns) === "three" &&
-                      str(data.tileSize) !== "large"
-                        ? "h-14 w-14 bg-[#252723]/[0.11]"
-                        : "h-16 w-16 bg-[#252723]/10"
+                    className={`flex shrink-0 items-center justify-center ${
+                      inkTone
+                        ? "h-14 w-14 bg-[#ffb81c]"
+                        : str(data.columns) === "three" &&
+                            str(data.tileSize) !== "large"
+                          ? "h-14 w-14 rounded-full bg-[#252723]/[0.11]"
+                          : "h-16 w-16 rounded-full bg-[#252723]/10"
                     }`}
                   >
                     {isUploadedIcon(icon) ? (
@@ -830,11 +899,23 @@ function FeatureGrid({ data, activeItem = null }: SectionProps) {
                     ) : null}
                   </span>
                   <div className="flex flex-col gap-2">
-                    <h3 className="text-2xl font-medium leading-[29px] tracking-[-1px] text-black">
+                    <h3
+                      className={`text-2xl font-medium leading-[29px] tracking-[-1px] ${
+                        band ? "font-body " : ""
+                      }${inkTone ? "capitalize text-white" : "text-black"}`}
+                    >
                       {str(item.title) || "Card title"}
                     </h3>
                     {str(item.body) && (
-                      <p className="t-body text-black/60">{str(item.body)}</p>
+                      <p
+                        className={
+                          inkTone
+                            ? "text-base leading-[22px] text-white/60"
+                            : "t-body text-black/60"
+                        }
+                      >
+                        {str(item.body)}
+                      </p>
                     )}
                   </div>
                 </div>
@@ -843,7 +924,13 @@ function FeatureGrid({ data, activeItem = null }: SectionProps) {
           </div>
         )}
         {str(data.note) && (
-          <p className="mt-6 t-body font-medium text-black">{str(data.note)}</p>
+          <p
+            className={`mt-6 t-body font-medium ${
+              inkTone ? "text-white/70" : "text-black"
+            }`}
+          >
+            {str(data.note)}
+          </p>
         )}
       </section>
     );
@@ -851,7 +938,7 @@ function FeatureGrid({ data, activeItem = null }: SectionProps) {
 
   return (
     <section
-      className="px-4 py-12 nb-measure @2xl/page:px-10 @2xl/page:py-16"
+      className="px-4 py-10 nb-measure @2xl/page:px-10 @2xl/page:py-16"
       style={{ background: INK }}
     >
       <Eyebrow>{str(data.eyebrow)}</Eyebrow>
@@ -895,6 +982,13 @@ const AUDIENCE_LOOK: Record<
     eyebrow: string;
     heading: string;
     body: string;
+    /* Whether the paragraph hangs apart from the heading, taking the
+       panel's own gap, rather than sitting inside the heading's group. */
+    apart?: boolean;
+    /* The height the photograph takes before the panel sits beside it
+       rather than over it. Most of these drawings give it 320; the
+       Partnerships one gives 260. */
+    photo?: string;
   }
 > = {
   cream: {
@@ -926,6 +1020,60 @@ const AUDIENCE_LOOK: Record<
     heading: "t-h2 text-white",
     body: "text-white/65",
   },
+  /* The Fagioli band on Partnerships. The page's own charcoal rather
+     than the shade up the slate panel takes, the heading at the same
+     56, and 56 between it and the paragraph. That drawing sets no
+     eyebrow over it, and the panel simply leaves the slot empty. */
+  onyx: {
+    min: "@7xl/page:min-h-[455px]",
+    /* The phone drawing gives this panel 32 of padding and 16 between
+       its two blocks, where the wide one gives 60 and 56. */
+    panel: "bg-[#171813] justify-center gap-4 !py-8 @7xl/page:gap-14 @7xl/page:!py-[3.75em]",
+    photo: "min-h-[260px] @2xl/page:min-h-[320px]",
+    eyebrow: "text-[#ffaf00]",
+    heading:
+      "capitalize text-[30px] leading-[34px] text-[#f5f6f7] @2xl/page:text-[40px] @2xl/page:leading-[1.14] @7xl/page:text-[3.5em] @7xl/page:leading-[1.1429]",
+    body: "text-[#f5f6f7]",
+    /* The paragraph hangs its own 56 off the heading. Held inside the
+       heading's group it took that group's 15, and the panel read as
+       one block of text where the drawing gives it two. */
+    apart: true,
+  },
+  /* The two panels of Heavy Lift and Installation. Slate is a shade up
+     from the charcoal the page sits on, so the words read as a plate
+     laid on it; the yellow one leads its paragraph wider, which is how
+     the same drawing sets the accessories. */
+  slate: {
+    min: "@7xl/page:min-h-[399px]",
+    panel: "bg-[#252723] justify-between gap-[3.125em]",
+    eyebrow: "text-[#ffaf00]",
+    heading:
+      "capitalize text-[40px] leading-[1.14] text-[#f5f6f7] @7xl/page:text-[3.5em] @7xl/page:leading-[1.1429]",
+    body: "text-[#f5f6f7]",
+    apart: true,
+  },
+  yellow: {
+    min: "@7xl/page:min-h-[460px]",
+    panel: "bg-[#ffb81c] justify-center gap-[1.5625em] @7xl/page:!p-[2.5em]",
+    eyebrow: "text-[#171813]",
+    /* The one heading on the site the drawings set in the body face
+       rather than the grotesque. It is not a style choice we can read
+       past: "Integrated Transport Services" measures 620 in Host
+       Grotesk and 655 in Inter against a 641 panel, so the face alone
+       decides whether the drawing's two lines are two or one. */
+    heading:
+      /* No capitalize here. Every drawing of this band writes its
+         heading out in full, small words and all — "One Point of
+         Contact", "Five Types of Coverage" — and the rule was quietly
+         turning each of those into "Of". The words are the client's;
+         they are set as they were written. */
+      "font-body text-[36px] leading-[1.2] tracking-[-1px] text-black @7xl/page:text-[3em] @7xl/page:leading-[1.2083] @7xl/page:tracking-[-0.0208em]",
+    /* 22, as both drawings set it. Held at 28 the panel on Heavy
+       Transport stood 30 past the 331 it is drawn to, which I had put
+       down to Figma clipping the paragraph's box. It was the leading. */
+    body: "text-[#121212] [&_p]:leading-7 @7xl/page:[&_p]:leading-[1.375]",
+    apart: true,
+  },
   amber: {
     min: "@7xl/page:min-h-[571px]",
     panel: "bg-[#ffaf00] justify-center gap-14",
@@ -953,7 +1101,7 @@ function TextImage({ data }: SectionProps) {
     return (
       <section className={`nb-measure-split grid @2xl/page:grid-cols-2 ${min}`}>
         <div
-          className={`flex flex-col px-4 py-12 nb-measure @2xl/page:px-10 @7xl/page:p-[60px] ${
+          className={`flex flex-col px-4 py-10 nb-measure @2xl/page:px-10 @7xl/page:p-[60px] ${
             charcoal
               ? "justify-start bg-[#171813]"
               : "justify-center bg-[#f4f1e9]"
@@ -1009,9 +1157,24 @@ function TextImage({ data }: SectionProps) {
 
   if (str(data.variant) === "audience") {
     const look = AUDIENCE_LOOK[panel] ?? AUDIENCE_LOOK.sage;
+    /* Each of these bands is drawn to its own height — 399 and 460 on
+       Heavy Lift and Installation, 447 and 361 on Heavy Transport — so
+       the page carries the number and the panel style only sets the
+       floor for one that does not.
+     *
+     * The number is read as a proportion rather than a height. Pinned
+     * as a height it was right at the 1440 the drawing is made at and
+     * wrong at every width past it: the half stayed 447 tall while it
+     * grew to 839 wide, and the photograph lost a quarter of its top
+     * and bottom at 1920. Held as a shape, the band grows with the
+     * page and the photograph stays whole. */
+    const tall =
+      typeof data.panelHeight === "number" && data.panelHeight > 0
+        ? data.panelHeight
+        : 0;
     /* Sage and White hang the paragraph apart from the heading; the rest
        keep it under the heading and put the button after both. */
-    const apart = panel === "sage" || panel === "white";
+    const apart = look.apart ?? (panel === "sage" || panel === "white");
     const body = str(data.body) ? (
       <div
         className={`t-body [&_p]:mb-[22px] [&_p:last-child]:mb-0 ${look.body}`}
@@ -1034,20 +1197,27 @@ function TextImage({ data }: SectionProps) {
     );
     return (
       <section
-        className={`nb-measure-split grid @2xl/page:grid-cols-2 ${look.min}`}
+        className={`nb-measure-split grid @2xl/page:grid-cols-2 ${
+          tall ? "nb-audience-tall" : look.min
+        }`}
+        style={
+          tall
+            ? ({ "--nb-audience-ar": `720 / ${tall}` } as React.CSSProperties)
+            : undefined
+        }
       >
         <div
-          className={`flex flex-col px-4 py-12 nb-measure @2xl/page:px-10 @7xl/page:p-[60px] ${look.panel} ${
-            first ? "@2xl/page:order-2" : ""
-          }`}
+          className={`flex flex-col px-4 py-10 nb-measure @2xl/page:px-10 @7xl/page:p-[3.75em] ${
+            tall ? "nb-band-panel" : ""
+          } ${look.panel} ${first ? "@2xl/page:order-2" : ""}`}
         >
           {apart ? (
             <>
-              <div className="flex flex-col gap-4">{head}</div>
+              <div className="flex flex-col gap-[1em]">{head}</div>
               {body}
             </>
           ) : (
-            <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-[1em]">
               {head}
               {body}
             </div>
@@ -1066,8 +1236,10 @@ function TextImage({ data }: SectionProps) {
         </div>
         <Photo
           image={image}
-          className={first ? "@2xl/page:order-1" : ""}
-          minHeight="min-h-[320px]"
+          className={`${tall ? "nb-audience-photo" : ""} ${
+            first ? "@2xl/page:order-1" : ""
+          }`}
+          minHeight={look.photo ?? "min-h-[320px]"}
         />
       </section>
     );
@@ -1083,7 +1255,7 @@ function TextImage({ data }: SectionProps) {
         }`}
       >
         <div
-          className={`flex flex-col justify-center px-4 py-12 nb-measure @2xl/page:px-10 @7xl/page:py-[60px] ${
+          className={`flex flex-col justify-center px-4 py-10 nb-measure @2xl/page:px-10 @7xl/page:py-[60px] ${
             cream ? "bg-[#f4f1e9] gap-[30px]" : "bg-[#171813] gap-14 @7xl/page:py-[50px]"
           } ${first ? "@2xl/page:order-2" : ""}`}
         >
@@ -1134,6 +1306,7 @@ function TextImage({ data }: SectionProps) {
      About page's is sage, with no eyebrow and a narrower paragraph. */
   const sage = str(data.tone) === "sage" || yellow;
   const story = yellow && str(data.variant) === "story";
+  const marks = rows(data.logos);
 
   return (
     <section
@@ -1153,11 +1326,11 @@ function TextImage({ data }: SectionProps) {
            top, which is the section margin everywhere else on the site —
            so the horizontal padding is the shared one and only the
            vertical is the panel's own. */
-        className={`flex flex-col justify-center px-4 py-12 nb-measure @2xl/page:px-10 @2xl/page:py-[66px] ${
+        className={`flex flex-col justify-center px-4 py-10 nb-measure @2xl/page:px-10 @2xl/page:py-[66px] ${
           yellow
             ? "gap-10 @7xl/page:py-[50px]"
             : sage
-              ? "gap-10 @7xl/page:py-[60px]"
+              ? `@7xl/page:py-[60px] ${marks.length > 0 ? "gap-14" : "gap-10"}`
               : "gap-4"
         } ${first ? "@2xl/page:order-2" : ""}`}
       >
@@ -1183,7 +1356,7 @@ function TextImage({ data }: SectionProps) {
             className={`whitespace-pre-line font-medium ${
               story
                 ? "text-[40px] leading-[1.1] text-black @7xl/page:text-[58px] @7xl/page:leading-[54px]"
-                : `t-h2 ${
+                : `${str(data.headingSize) === "panel" ? "t-h2-panel" : "t-h2"} ${
                     yellow
                       ? "max-w-[533px] text-black"
                       : sage
@@ -1211,6 +1384,27 @@ function TextImage({ data }: SectionProps) {
             />
           )}
         </div>
+
+        {/* The Credentials panel closes on a row of certification marks
+            rather than a button. They sit at their drawn heights so the
+            four keep the proportions their owners publish them in. */}
+        {marks.length > 0 && (
+          <div className="flex flex-wrap items-center gap-3 @7xl/page:min-h-[82px]">
+            {marks.map((mark, index) => {
+              const picture = ref(mark.image);
+              if (!picture?.url) return null;
+              return (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  key={index}
+                  src={fileUrl(picture.url)}
+                  alt={picture.alt || str(mark.name)}
+                  className="h-auto max-h-[52px] w-auto max-w-[140px] object-contain @7xl/page:max-h-[82px] @7xl/page:max-w-[170px]"
+                />
+              );
+            })}
+          </div>
+        )}
 
         {str(data.buttonLabel) && (
           <div>
@@ -1256,7 +1450,7 @@ function Photo({
 function RichTextBlock({ data }: SectionProps) {
   return (
     <section
-      className="px-4 py-12 nb-measure @2xl/page:px-10 @2xl/page:py-16"
+      className="px-4 py-10 nb-measure @2xl/page:px-10 @2xl/page:py-16"
       style={{ background: INK }}
     >
       {str(data.heading) && (
@@ -1276,6 +1470,107 @@ function RichTextBlock({ data }: SectionProps) {
 function ChecklistColumns({ data, activeItem = null }: SectionProps) {
   const columns = rows(data.columns);
   const image = ref(data.image);
+
+  /* The Resources drawings set this band out differently: the whole
+     thing sits inside the page margin on one dark ground, the intro
+     panel is a card rather than a full-bleed half, and each checklist
+     line gets a tile of its own instead of a bullet. */
+  if (str(data.skin) === "resource") {
+    return (
+      <section
+        className="flex flex-col gap-10 px-4 py-10 nb-measure @2xl/page:px-10 @2xl/page:py-[50px]"
+        style={{ background: "#121212" }}
+      >
+        <div className="grid items-stretch @3xl/page:grid-cols-2">
+          <div
+            className={`flex flex-col gap-4 px-6 py-10 @2xl/page:p-10 @7xl/page:px-10 @7xl/page:py-[60px] ${
+              imageFirst(data) ? "@3xl/page:order-2" : ""
+            }`}
+            style={{ background: "#ffb81c" }}
+          >
+            <span className="t-tag font-bold text-black">
+              {str(data.eyebrow)}
+            </span>
+            <Display className="t-h2-panel whitespace-pre-line font-medium capitalize text-black">
+              {str(data.heading) || "Untitled heading"}
+            </Display>
+            {str(data.body) && (
+              <div
+                className="max-w-[538px] t-body text-black/60 [&_a]:underline"
+                dangerouslySetInnerHTML={{ __html: str(data.body) }}
+              />
+            )}
+          </div>
+
+          <Photo
+            image={image}
+            minHeight="min-h-[240px]"
+            className={imageFirst(data) ? "@3xl/page:order-1" : ""}
+          />
+        </div>
+
+        {columns.length > 0 && (
+          <div className="grid gap-4 @md/page:grid-cols-2 @3xl/page:grid-cols-3">
+            {columns.map((column, index) => {
+              const items = rows(column.items);
+              const icon = column.icon as IconValue;
+              const Icon =
+                !isUploadedIcon(icon) && icon
+                  ? ICONS[String(icon)]
+                  : undefined;
+              return (
+                <div
+                  key={index}
+                  className={`flex flex-col gap-6 bg-white/[0.05] p-6 ${itemOutline(
+                    index,
+                    activeItem,
+                  )}`}
+                >
+                  <div className="flex items-center gap-3">
+                    <span
+                      className="flex h-14 w-14 shrink-0 items-center justify-center"
+                      style={{ background: "#ffb81c" }}
+                    >
+                      {isUploadedIcon(icon) ? (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={fileUrl(icon.url)}
+                          alt=""
+                          className="h-[38px] w-[38px] object-contain"
+                        />
+                      ) : Icon ? (
+                        <Icon className="h-[38px] w-[38px] text-[#252723] [&_*]:stroke-[1.5]" />
+                      ) : null}
+                    </span>
+                    <span className="font-site text-lg font-bold leading-[17.6px] text-white">
+                      {str(column.title) || "Column"}
+                    </span>
+                  </div>
+
+                  <ul className="flex flex-col gap-2">
+                    {items.map((item, i) => (
+                      <li
+                        key={i}
+                        className="flex items-center gap-2.5 bg-[#fffdf8]/[0.08] p-4 text-base font-medium capitalize leading-[1.5] text-white"
+                      >
+                        <Check
+                          className="h-[18px] w-[18px] shrink-0"
+                          strokeWidth={1.8}
+                          style={{ color: AMBER }}
+                          aria-hidden
+                        />
+                        <span>{str(item.text)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+    );
+  }
 
   return (
     <section style={{ background: INK }}>
@@ -1362,14 +1657,23 @@ function TagList({ data, activeItem = null }: SectionProps) {
           {str(data.heading) || "Untitled heading"}
         </Display>
 
-        <div className="grid gap-2 @2xl/page:grid-cols-2 @5xl/page:grid-cols-3">
+        {/* Five covers fit across the Health & Safety band; six on the
+            Capabilities page want three to a line. */}
+        <div
+          className={`grid gap-2 @2xl/page:grid-cols-2 ${
+            str(data.columns) === "row"
+              ? "@5xl/page:grid-cols-3 @7xl/page:grid-cols-5"
+              : "@5xl/page:grid-cols-3"
+          }`}
+        >
           {tags.map((tag, index) => (
             <span
               key={index}
-              className={`flex items-center gap-2.5 bg-[#fffdf8]/[0.08] p-4 text-base font-medium capitalize text-white ${itemOutline(
-                index,
-                activeItem,
-              )}`}
+              className={`flex items-center bg-[#fffdf8]/[0.08] font-medium text-white ${
+                str(data.columns) === "row"
+                  ? "gap-4 px-4 py-6 text-lg uppercase"
+                  : "gap-2.5 p-4 text-base capitalize"
+              } ${itemOutline(index, activeItem)}`}
             >
               <Check
                 className="h-[18px] w-[18px] shrink-0"
@@ -1460,7 +1764,7 @@ function LogoStrip({ data, activeItem = null }: SectionProps) {
       className={`nb-logo-even nb-logo-band px-4 nb-measure @2xl/page:px-10 ${
         above
           ? "py-8 text-center @2xl/page:py-10"
-          : `flex flex-wrap items-center gap-x-10 gap-y-5 py-8 @2xl/page:gap-x-[69px] ${
+          : `flex flex-wrap items-center gap-x-10 gap-y-2 pb-4 pt-6 @2xl/page:gap-x-[69px] @2xl/page:gap-y-5 @2xl/page:py-8 ${
               /* How tall this band stands is in the stylesheet, under
                  .nb-logo-roomy: the industrial drawing gives it 126,
                  and the other halves of the site have bands of their
@@ -1600,7 +1904,101 @@ type StudyCard = {
   challenge: string;
   solution: string;
   image: FileRef | null;
+  /* Where READ MORE goes. Empty draws the words without a link, which
+     is what the bands have always done. */
+  href: string;
+  /* Only the bands show these; the other two layouts have nowhere to
+     put them and read an empty list. */
+  figures: { value: string; label: string }[];
 };
+
+/**
+ * Three case studies side by side.
+ *
+ * The Resources pages close on the portfolio card rather than on a
+ * band: the photograph on top, the client above a one-line account of
+ * what the job asked of us, and READ MORE to the project itself. The
+ * run of further client names sits under them on one line.
+ */
+function StudyGrid({
+  data,
+  activeItem,
+  cards,
+  linkText,
+}: {
+  data: Record<string, unknown>;
+  activeItem: number | null;
+  cards: StudyCard[];
+  linkText: string;
+}) {
+  const eyebrow = str(data.eyebrow);
+  const heading = str(data.heading);
+
+  return (
+    <section
+      className="flex flex-col gap-10 px-4 py-10 nb-measure @2xl/page:px-10 @2xl/page:py-[50px]"
+      style={{ background: INK }}
+    >
+      {(eyebrow || heading) && (
+        <div className="flex flex-col gap-4">
+          {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
+          {heading && (
+            <Display className="t-h2 font-medium capitalize text-white">
+              {heading}
+            </Display>
+          )}
+        </div>
+      )}
+
+      {cards.length === 0 ? (
+        <p className="border border-dashed border-white/15 px-6 py-8 text-center text-xs font-medium text-white/40">
+          No projects linked yet.
+        </p>
+      ) : (
+        <div className="grid gap-4 @3xl/page:grid-cols-2 @6xl/page:grid-cols-3">
+          {cards.map((card, index) => (
+            <article
+              key={index}
+              className={`flex flex-col ${itemOutline(index, activeItem)}`}
+            >
+              <Photo image={card.image} minHeight="min-h-[260px] @6xl/page:min-h-[400px]" />
+              <div className="flex flex-1 flex-col gap-5 border-x border-b border-white/[0.06] bg-white/[0.05] px-4 py-6">
+                <h3 className="text-[28px] font-semibold leading-[31px] text-white">
+                  {card.title || "Untitled project"}
+                </h3>
+                <div className="flex flex-1 flex-col justify-between gap-10">
+                  {card.challenge && (
+                    <p className="border-t border-white/10 pt-4 text-lg leading-6 text-white/65">
+                      {card.challenge}
+                    </p>
+                  )}
+                  <SiteLink
+                    href={card.href}
+                    className="inline-flex items-center gap-2 text-base font-bold uppercase tracking-[3px] text-[#ffb81c] transition-opacity hover:opacity-80"
+                  >
+                    {linkText}
+                    <ArrowRight className="h-4 w-4" />
+                  </SiteLink>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+
+      {str(data.note) && (
+        <div className="flex flex-col gap-2 @3xl/page:flex-row @3xl/page:gap-10">
+          <span className="shrink-0 font-site text-2xl font-medium text-white @3xl/page:leading-[48px]">
+            {str(data.noteLabel) || "Also trusted with"}
+          </span>
+          <p className="t-body text-white/55 @3xl/page:leading-[48px]">
+            {str(data.note)}
+          </p>
+        </div>
+      )}
+    </section>
+  );
+}
 
 /**
  * Featured projects, one at a time.
@@ -1632,7 +2030,7 @@ function FeatureStudies({
       style={{ background: "#1c1e1a" }}
     >
       {(str(data.eyebrow) || str(data.heading) || str(data.buttonLabel)) && (
-        <div className="flex flex-col gap-6 px-6 nb-measure @2xl/page:px-10 @5xl/page:flex-row @5xl/page:items-end @5xl/page:justify-between">
+        <div className="flex flex-col gap-6 px-4 nb-measure @2xl/page:px-10 @5xl/page:flex-row @5xl/page:items-end @5xl/page:justify-between">
           <div className="flex flex-col gap-5 @5xl/page:max-w-[802px]">
             <span className="t-tag font-bold" style={{ color: AMBER }}>
               {str(data.eyebrow)}
@@ -1674,7 +2072,7 @@ function FeatureStudies({
           <div className="absolute inset-0 bg-gradient-to-b from-transparent to-black/[0.56]" />
 
           <div
-            className={`absolute inset-x-0 bottom-0 flex items-end justify-between gap-6 px-6 pb-6 nb-measure @2xl/page:px-10 @7xl/page:pb-16 ${itemOutline(
+            className={`absolute inset-x-0 bottom-0 flex items-end justify-between gap-6 px-4 pb-6 nb-measure @2xl/page:px-10 @7xl/page:pb-16 ${itemOutline(
               current,
               activeItem,
             )}`}
@@ -1728,6 +2126,161 @@ function FeatureStudies({
   );
 }
 
+/**
+ * The projects, one band to a project, the photograph changing sides.
+ *
+ * Each band is half photograph and half words: the project's name, who
+ * it was for and where, a paragraph on what happened, and three figures
+ * in a row of boxes. The side the photograph takes turns over band by
+ * band, so the eye crosses the page instead of running down one edge of
+ * it. A phone has no other side to put it on, so there the photograph
+ * goes above the words and every band reads the same way.
+ *
+ * The boxes share their walls. Each one carries its left and its two
+ * long sides and the last one closes the row, which is four hairlines
+ * rather than the six a plain border on each would draw.
+ */
+function StudyRows({
+  data,
+  activeItem,
+  cards,
+  side,
+  linkText,
+}: {
+  data: Record<string, unknown>;
+  activeItem: number | null;
+  cards: StudyCard[];
+  side: string;
+  linkText: string;
+}) {
+  const eyebrow = str(data.eyebrow);
+  const heading = str(data.heading);
+  const buttonLabel = str(data.buttonLabel);
+
+  return (
+    <section style={{ background: INK }}>
+      {(eyebrow || heading) && (
+        <div className="flex flex-col gap-4 px-4 py-10 nb-measure @2xl/page:px-10 @2xl/page:pb-12 @2xl/page:pt-[100px]">
+          {eyebrow && (
+            <span className="t-tag font-bold" style={{ color: AMBER }}>
+              {eyebrow}
+            </span>
+          )}
+          {heading && (
+            <Display className="t-h2 max-w-[928px] font-medium text-white">
+              {heading}
+            </Display>
+          )}
+        </div>
+      )}
+
+      {cards.length === 0 ? (
+        <p className="mx-4 mb-10 border border-dashed border-white/15 px-6 py-8 text-center text-xs font-medium text-white/40 @2xl/page:mx-10">
+          No projects linked yet.
+        </p>
+      ) : (
+        cards.map((card, index) => {
+          /* Alternating opens with the words, so the first band runs the
+             way the page does. */
+          const photoRight =
+            side === "alternate" ? index % 2 === 0 : side !== "left";
+
+          return (
+            <div
+              key={index}
+              className={[
+                "flex flex-col-reverse",
+                photoRight
+                  ? "@5xl/page:flex-row"
+                  : "@5xl/page:flex-row-reverse",
+                itemOutline(index, activeItem),
+              ].join(" ")}
+            >
+              <div className="w-full border-t border-white/30 bg-white/[0.05] px-4 py-10 @5xl/page:w-1/2 @5xl/page:px-10 @5xl/page:py-[60px]">
+                <div className="flex flex-col gap-6 @5xl/page:gap-[25px]">
+                  <div className="flex flex-col gap-3 @5xl/page:gap-5">
+                    <h3 className="font-site text-[32px] font-medium leading-[34px] tracking-[-0.5px] text-white @5xl/page:text-[52px] @5xl/page:leading-[54px] @5xl/page:tracking-[-1px]">
+                      {card.title || "Untitled project"}
+                    </h3>
+
+                    {card.eyebrow && (
+                      <p
+                        className="text-[12px] font-semibold uppercase leading-normal tracking-[2.2px] @5xl/page:text-[14px] @5xl/page:tracking-[3px]"
+                        style={{ color: AMBER }}
+                      >
+                        {card.eyebrow}
+                      </p>
+                    )}
+
+                    {card.challenge && (
+                      <p className="text-base leading-6 text-white/55">
+                        {card.challenge}
+                      </p>
+                    )}
+                  </div>
+
+                  {card.figures.length > 0 && (
+                    <div className="flex">
+                      {card.figures.map((figure, place) => (
+                        <div
+                          key={place}
+                          className={[
+                            "flex min-w-0 flex-1 flex-col gap-2 border-y-[0.5px] border-l-[0.5px] border-white/30 px-4 py-4 @5xl/page:px-6 @5xl/page:py-5",
+                            place === card.figures.length - 1
+                              ? "border-r-[0.5px]"
+                              : "",
+                          ].join(" ")}
+                        >
+                          <p className="font-site text-[28px] font-medium capitalize leading-none text-white @5xl/page:text-[40px]">
+                            {figure.value}
+                          </p>
+                          <p className="text-[11px] uppercase leading-normal text-white @5xl/page:text-[12px]">
+                            {figure.label}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <span
+                    className="inline-flex items-center gap-2 text-[14px] font-bold uppercase tracking-[2.2px] @5xl/page:text-base @5xl/page:tracking-[3px]"
+                    style={{ color: "#ffb81c" }}
+                  >
+                    {linkText}
+                    <ArrowRight className="h-4 w-4" />
+                  </span>
+                </div>
+              </div>
+
+              <div className="relative aspect-[720/599] w-full bg-white/[0.06] @5xl/page:w-1/2 @5xl/page:self-stretch">
+                {card.image?.url ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={fileUrl(card.image.url)}
+                    alt={card.image.alt ?? card.title}
+                    className="absolute inset-0 h-full w-full object-cover"
+                  />
+                ) : null}
+              </div>
+            </div>
+          );
+        })
+      )}
+
+      {buttonLabel && (
+        <div className="flex justify-center px-4 py-10 @2xl/page:px-10 @2xl/page:pb-[100px] @2xl/page:pt-[60px]">
+          <Pill
+            label={buttonLabel}
+            action={link(data.buttonAction)}
+            tone="outlineSoft"
+            padX={6}
+          />
+        </div>
+      )}
+    </section>
+  );
+}
+
 function CaseStudies({ data, activeItem = null }: SectionProps) {
   const { projects } = useProjects();
   const manual = str(data.cardSource) === "manual";
@@ -1735,34 +2288,111 @@ function CaseStudies({ data, activeItem = null }: SectionProps) {
   const side = str(data.imageSide) || "alternate";
   const allDark = str(data.cardColours) === "dark";
 
+  /* The height the drawing gives each of these bands — 560 on Marine
+     Transport, where Heavy Lift and Installation draws 516. The number
+     is read as a shape rather than a height, the same way the audience
+     bands read theirs: pinned as a height the photograph would lose its
+     top and bottom on every screen past the 1440 the drawing is made
+     at. At zero the rows keep the floor they have always had. */
+  const rowHeight =
+    typeof data.cardHeight === "number" && data.cardHeight > 0
+      ? data.cardHeight
+      : 0;
+
   const cards = manual
     ? rows(data.cards).map((card) => ({
-        eyebrow: str(card.label),
+        eyebrow: [str(card.label), str(card.year)].filter(Boolean).join(" · "),
+        label: str(card.label),
+        place: str(card.place),
+        year: str(card.year),
         title: str(card.title),
         challenge: str(card.summary),
-        solution: "",
+        solution: str(card.solution),
         image: ref(card.image),
+        href: hrefOf(link(card.action)),
+        figures: rows(card.figures).map((figure) => ({
+          value: str(figure.value),
+          label: str(figure.label),
+        })),
       }))
     : projectsByIds(projects, data.projects).map((project) => ({
         eyebrow: [project.client, project.year].filter(Boolean).join(" · "),
+        label: project.client ?? "",
+        place: "",
+        year: project.year ? String(project.year) : "",
         title: localText(project.title),
         challenge: localText(project.challenge) || localText(project.excerpt),
         solution: localText(project.solution),
         image: project.thumbnail ?? null,
+        href: project.slug ? `/industrial/portfolio/${project.slug}` : "",
+        figures: [],
       }));
+
+  if (str(data.layout) === "cards") {
+    return (
+      <StudyGrid
+        data={data}
+        activeItem={activeItem}
+        cards={cards}
+        linkText={linkText}
+      />
+    );
+  }
 
   if (str(data.layout) === "feature") {
     return <FeatureStudies data={data} activeItem={activeItem} cards={cards} />;
   }
 
+  if (str(data.layout) === "rows") {
+    return (
+      <StudyRows
+        data={data}
+        activeItem={activeItem}
+        cards={cards}
+        side={side}
+        linkText={linkText}
+      />
+    );
+  }
+
+  /*
+   * The two-column layout, as Heavy Lift and Installation draws it: a
+   * heading band with the way to the rest of the work at its right,
+   * then a run of bands, each half photograph and half story, told as
+   * the challenge and what was done about it. Alternating the side the
+   * photograph falls on keeps them from reading as identical tiles.
+   */
   return (
-    <section style={{ background: INK }}>
+    <section style={{ background: "#1c1e1a" }}>
       {(str(data.eyebrow) || str(data.heading)) && (
-        <div className="px-4 pb-2 pt-12 nb-measure @2xl/page:px-10 @2xl/page:pt-16">
-          <Eyebrow>{str(data.eyebrow)}</Eyebrow>
-          <Display className="mt-3 text-2xl font-extrabold text-white @2xl/page:text-3xl">
-            {str(data.heading) || "Untitled heading"}
-          </Display>
+        <div
+          className="flex flex-col gap-6 px-4 py-10 nb-measure @2xl/page:px-10 @7xl/page:flex-row @7xl/page:items-end @7xl/page:justify-between @7xl/page:gap-10 @7xl/page:py-[50px]"
+          style={{ background: "#171813" }}
+        >
+          <div className="flex flex-col gap-[19px]">
+            {str(data.eyebrow) && (
+              <span className="t-tag font-bold" style={{ color: AMBER }}>
+                {str(data.eyebrow)}
+              </span>
+            )}
+            <Display className="t-h2 whitespace-pre-line font-medium text-white">
+              {str(data.heading) || "Untitled heading"}
+            </Display>
+          </div>
+          {str(data.buttonLabel) && (
+            <div className="shrink-0">
+              <Pill
+                label={str(data.buttonLabel)}
+                action={link(data.buttonAction)}
+                tone="outlineSoft"
+                /* The same 24 and 20 the band at the foot of the page
+                   takes, which comes to the 214 the drawings give this
+                   button. At 32 it stood twelve wide. */
+                padX={6}
+                gap={5}
+              />
+            </div>
+          )}
         </div>
       )}
 
@@ -1773,73 +2403,111 @@ function CaseStudies({ data, activeItem = null }: SectionProps) {
             : "No projects linked yet. Pick them from Industrial Portfolio."}
         </p>
       ) : (
-        /*
-         * A project is a photo and a story, so each one takes two cells of a
-         * two-column grid. Alternating which cell the photo lands in is what
-         * keeps a run of them from reading as a list of identical tiles.
-         */
-        <div className="mt-6 grid @2xl/page:grid-cols-2">
+        <div>
           {cards.map((card, index) => {
             const photoFirst =
               side === "left" || (side === "alternate" && index % 2 === 0);
             const amber = !allDark && index % 2 === 1;
 
             return (
-              <React.Fragment key={index}>
+              <div
+                className="grid @2xl/page:grid-cols-2"
+                key={index}
+                style={
+                  rowHeight
+                    ? ({
+                        "--nb-audience-ar": `720 / ${rowHeight}`,
+                      } as React.CSSProperties)
+                    : undefined
+                }
+              >
                 <Photo
                   image={card.image}
-                  minHeight="min-h-[220px]"
-                  className={photoFirst ? "" : "@2xl/page:order-2"}
+                  minHeight="min-h-[260px]"
+                  className={`${
+                    rowHeight ? "nb-audience-photo" : "@7xl/page:aspect-[720/516]"
+                  } ${photoFirst ? "" : "@2xl/page:order-2"}`}
                 />
                 <div
-                  className={`flex flex-col justify-center gap-3 px-6 py-10 @2xl/page:px-9 ${
+                  className={`nb-band-panel flex flex-col justify-center gap-6 px-4 py-10 @2xl/page:px-10 @7xl/page:gap-[1.5625em] @7xl/page:px-[3.75em] ${
+                    /* Where the page gives the run a height of its own,
+                       the words are centred in it and the 60 is only a
+                       floor the drawing never reaches. Left at 60 it is
+                       the one thing that can push a band past the height
+                       it was drawn to, which is what the first of these
+                       three did. */
+                    rowHeight
+                      ? "@7xl/page:py-[1.25em]"
+                      : "@7xl/page:min-h-[516px] @7xl/page:py-[3.75em]"
+                  } ${
                     photoFirst ? "" : "@2xl/page:order-1"
                   } ${itemOutline(index, activeItem)}`}
-                  style={{ background: amber ? AMBER : "#15181d" }}
+                  style={{ background: amber ? AMBER : "#1c1e1a" }}
                 >
-                  {card.eyebrow && (
-                    <span
-                      className={`block text-[10px] font-bold uppercase tracking-[0.16em] ${
-                        amber ? "text-slate-900/55" : "text-white/45"
+                  <div className="flex flex-col gap-4 @7xl/page:gap-[1em]">
+                    {(card.label || card.year) && (
+                      <div
+                        className={`flex items-start justify-between gap-5 text-sm font-bold uppercase leading-none tracking-[3px] @7xl/page:text-[0.875em] @7xl/page:tracking-[0.1875em] ${
+                          amber ? "text-[#121212]" : "text-[#ffaf00]"
+                        }`}
+                      >
+                        <span className="flex flex-col gap-[5px] @7xl/page:gap-[0.3125em]">
+                          <span>{card.label}</span>
+                          {card.place && <span>{card.place}</span>}
+                        </span>
+                        {card.year && (
+                          /* On the wide screens this slot holds a year
+                             and never needs the room; Marine Transport
+                             puts a route in it — "Sidney, BC to Port
+                             McNeil, BC", 316 wide — and on a 390 phone
+                             an unshrinkable 316 pushed the page 58 off
+                             its own right edge. It may shrink there. */
+                          <span className="text-right @2xl/page:shrink-0">
+                            {card.year}
+                          </span>
+                        )}
+                      </div>
+                    )}
+
+                    <Display
+                      className={`font-site text-[32px] font-medium capitalize leading-[1.15] @7xl/page:text-[3em] @7xl/page:leading-[1.1458] ${
+                        amber ? "text-[#121212]" : "text-white"
                       }`}
                     >
-                      {card.eyebrow}
-                    </span>
+                      {card.title || "Untitled project"}
+                    </Display>
+                  </div>
+
+                  {(card.challenge || card.solution) && (
+                    <div className="flex flex-col gap-6 @7xl/page:gap-[1.5em]">
+                      {card.challenge && (
+                        <CardNote
+                          label="Challenge:"
+                          text={card.challenge}
+                          amber={amber}
+                        />
+                      )}
+                      {card.solution && (
+                        <CardNote
+                          label="Solution:"
+                          text={card.solution}
+                          amber={amber}
+                        />
+                      )}
+                    </div>
                   )}
 
-                  <Display
-                    className={`text-xl font-extrabold @2xl/page:text-2xl ${
-                      amber ? "text-slate-900" : "text-white"
-                    }`}
-                  >
-                    {card.title || "Untitled project"}
-                  </Display>
-
-                  {card.challenge && (
-                    <CardNote
-                      label="Challenge:"
-                      text={card.challenge}
-                      amber={amber}
-                    />
-                  )}
-                  {card.solution && (
-                    <CardNote
-                      label="Solution:"
-                      text={card.solution}
-                      amber={amber}
-                    />
-                  )}
-
-                  <span
-                    className={`mt-1 inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider ${
-                      amber ? "text-slate-900" : "text-[#ffaf00]"
+                  <SiteLink
+                    href={card.href}
+                    className={`inline-flex items-center gap-2 text-base font-bold uppercase tracking-[3px] @7xl/page:text-[1em] @7xl/page:tracking-[0.1875em] ${"transition-opacity hover:opacity-70 "}${
+                      amber ? "text-[#121212]" : "text-[#ffaf00]"
                     }`}
                   >
                     {linkText}
-                    <ArrowRight className="h-3 w-3" />
-                  </span>
+                    <ArrowRight className="h-4 w-4" />
+                  </SiteLink>
                 </div>
-              </React.Fragment>
+              </div>
             );
           })}
         </div>
@@ -1858,15 +2526,21 @@ function CardNote({
   text: string;
   amber: boolean;
 }) {
+  /* The drawing stacks these: the word in twenty, greyed back, over the
+     sentence in sixteen. */
   return (
-    <p
-      className={`text-xs leading-relaxed ${
-        amber ? "text-slate-900/75" : "text-white/55"
-      }`}
-    >
-      <span className="font-bold">{label} </span>
-      {text}
-    </p>
+    <div className="flex flex-col gap-2">
+      <span
+        className={`text-xl font-semibold leading-7 @7xl/page:text-[1.25em] @7xl/page:leading-[1.4] ${
+          amber ? "text-[#121212]/40" : "text-white/40"
+        }`}
+      >
+        {label}
+      </span>
+      <p className={`t-body ${amber ? "text-[#121212]" : "text-white"}`}>
+        {text}
+      </p>
+    </div>
   );
 }
 
@@ -1885,15 +2559,21 @@ function SplitCta({ data }: SectionProps) {
   /* The Residential pages close on a yellow panel beside a photograph: the
      eyebrow, the heading, a short line and one black button. */
   if (str(data.tone) === "yellow") {
+    /* The Resources drawings set the same panel out more widely: 16
+       between the three lines and 60 down to the button, where the
+       Residential ones use 8, 10 and 30. */
+    const roomy = str(data.spacing) === "roomy";
     return (
       <section className="nb-measure-split grid @2xl/page:grid-cols-2 @7xl/page:min-h-[450px]">
         <div
-          className={`flex flex-col justify-center gap-[30px] bg-[#ffb81c] px-4 py-12 nb-measure @2xl/page:px-10 @7xl/page:py-[60px] ${
-            imageFirst(data) ? "@2xl/page:order-2" : ""
-          }`}
+          className={`flex flex-col justify-center bg-[#ffb81c] px-4 py-10 nb-measure @2xl/page:px-10 @7xl/page:py-[60px] ${
+            roomy ? "gap-[60px]" : "gap-[30px]"
+          } ${imageFirst(data) ? "@2xl/page:order-2" : ""}`}
         >
-          <div className="flex flex-col gap-2.5">
-            <div className="flex flex-col gap-2 text-black">
+          <div className={`flex flex-col ${roomy ? "gap-4" : "gap-2.5"}`}>
+            <div
+              className={`flex flex-col text-black ${roomy ? "gap-4" : "gap-2"}`}
+            >
               {str(data.eyebrow) && (
                 <span className="t-tag font-bold">{str(data.eyebrow)}</span>
               )}
@@ -1902,7 +2582,11 @@ function SplitCta({ data }: SectionProps) {
               </Display>
             </div>
             {str(data.body) && (
-              <p className="max-w-[576px] pt-3 t-body text-black/60">
+              <p
+                className={`max-w-[576px] t-body text-black/60 ${
+                  roomy ? "" : "pt-3"
+                }`}
+              >
                 {str(data.body)}
               </p>
             )}
@@ -1950,7 +2634,7 @@ function SplitCta({ data }: SectionProps) {
       style={dark ? { background: "#1c1e1a" } : undefined}
     >
       <div
-        className={`flex flex-col gap-8 px-4 py-12 nb-measure @2xl/page:px-10 @2xl/page:py-14 @7xl/page:p-[60px] ${
+        className={`flex flex-col gap-8 px-4 py-10 nb-measure @2xl/page:px-10 @2xl/page:py-14 @7xl/page:p-[60px] ${
           spread
             ? `justify-between @7xl/page:gap-[60px] ${
                 dark ? "@7xl/page:py-[50px]" : "@7xl/page:min-h-[531px]"
@@ -2087,41 +2771,55 @@ function ResidentialHeader({ data, activeItem = null }: SectionProps) {
    * residential page said you were on the industrial side — and the
    * universal home page, which is on neither, said it too.
    */
+  const here = useHere();
   const onSide = str(data.side);
-  const here = onSide === "residential" ? 1 : 0;
+  const side = onSide === "residential" ? 1 : 0;
   const lit = onSide === "residential" || onSide === "industrial";
   const [pressed, setPressed] = React.useState<{
     half: number;
     from: number;
   } | null>(null);
-  const took = Boolean(pressed && pressed.from === here);
-  const marked = took && pressed ? pressed.half : here;
+  const took = Boolean(pressed && pressed.from === side);
+  const marked = took && pressed ? pressed.half : side;
   const { hold: holdSide, box: sideBox } = useKnob(marked);
 
   const text = "text-base font-normal capitalize text-white";
   const chevron = <ChevronDown className="h-[18px] w-[18px]" aria-hidden />;
 
   /* A row of either nav: a link, or a link with its pages under it. */
-  const navRow = (item: Record<string, unknown>, className: string) =>
-    rows(item.links).length > 0 ? (
-      <NavRow item={item} className={className} chevron={chevron} />
-    ) : (
-      <SiteLink href={str(item.href)} className={className}>
+  const navRow = (item: Record<string, unknown>, className: string) => {
+    if (rows(item.links).length > 0) {
+      return <NavRow item={item} className={className} chevron={chevron} />;
+    }
+    const on = onThisPage(item.href, here);
+    return (
+      <SiteLink
+        href={str(item.href)}
+        className={className}
+        style={on ? hereMark : undefined}
+        aria-current={on ? "page" : undefined}
+      >
         {str(item.label) || "Menu item"}
         {str(item.kind) === "dropdown" && chevron}
       </SiteLink>
     );
+  };
 
   return (
     <header className="nb-res-header relative z-20 bg-[#0f1115]">
-      <div className="nb-measure px-6 @2xl/page:px-10">
+      {/* 16 on the phone and 40 from the tablet up, which is what every
+          section on every page pads to. This row used to pad 24 on the
+          phone, so the mark stood eight pixels inside the words beneath
+          it on all twelve residential pages. */}
+      <div className="nb-measure px-4 @2xl/page:px-10">
         <div className="relative">
           <div className="flex items-center justify-between py-3 @5xl/page:contents">
-          <SiteLink
-            href="/residential"
-            className="contents"
-            aria-label="Nickel Bros home"
-          >
+          {/* The mark goes to the front of the whole company, not to
+              the front of the half you happen to be standing in. The
+              industrial header has always done this; the residential
+              one was sending the mark back to its own side, so there
+              was no way out of residential except the switch. */}
+          <SiteLink href="/" className="contents" aria-label="Nickel Bros home">
           {logo?.url ? (
             /* eslint-disable-next-line @next/next/no-img-element */
             <img
@@ -2144,7 +2842,9 @@ function ResidentialHeader({ data, activeItem = null }: SectionProps) {
               e.stopPropagation();
               setOpen((was) => !was);
             }}
-            className="inline-flex h-10 w-10 cursor-pointer items-center justify-center text-white @5xl/page:hidden"
+            /* A 24 icon in a 40 box leaves 8 a side; pull it out by that
+               much so the icon lands on the content edge. */
+            className="-mr-2 inline-flex h-10 w-10 cursor-pointer items-center justify-center text-white @5xl/page:hidden"
           >
             {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
           </button>
@@ -2186,7 +2886,7 @@ function ResidentialHeader({ data, activeItem = null }: SectionProps) {
                       href={str(data.switchIndustrialHref)}
                       className="relative flex items-center px-5 text-base font-medium capitalize text-[#171813]"
                       onClick={() => {
-                        setPressed({ half: 0, from: here });
+                        setPressed({ half: 0, from: side });
                         crossing(str(data.switchIndustrialHref), window.location.pathname);
                       }}
                     >
@@ -2197,7 +2897,7 @@ function ResidentialHeader({ data, activeItem = null }: SectionProps) {
                       href={str(data.switchResidentialHref)}
                       className="relative flex items-center px-5 text-base font-medium capitalize text-[#171813]"
                       onClick={() => {
-                        setPressed({ half: 1, from: here });
+                        setPressed({ half: 1, from: side });
                         crossing(str(data.switchResidentialHref), window.location.pathname);
                       }}
                     >
@@ -2266,12 +2966,20 @@ function DrawerItem({
 }) {
   const links = rows(item.links);
   const folds = str(item.kind) !== "link" && links.length > 0;
-  const [open, setOpen] = React.useState(Boolean(folds && startOpen));
+  const here = useHere();
+  const standing = rowIsHere(item, here);
+  /* A folder holding the page being read opens itself, so the row
+     that is marked is not hidden behind a closed arrow. */
+  const [open, setOpen] = React.useState(
+    Boolean(folds && (startOpen || standing))
+  );
   const label = str(item.label) || "Menu item";
 
   if (!folds) {
     return (
       <span
+        style={standing ? hereMark : undefined}
+        aria-current={standing ? "page" : undefined}
         className={`flex items-center justify-between border-b border-white/15 py-4 text-[18px] font-medium text-white ${className}`}
       >
         {label}
@@ -2285,6 +2993,7 @@ function DrawerItem({
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((was) => !was)}
+        style={standing ? hereMark : undefined}
         className="flex w-full cursor-pointer items-center justify-between py-4 text-left text-[18px] font-medium text-white"
       >
         {label}
@@ -2298,15 +3007,22 @@ function DrawerItem({
 
       <Collapse open={open}>
         <div className="flex flex-col pb-2">
-          {links.map((entry, index) => (
-            <span
-              key={index}
-              className="flex items-center justify-between py-3 pl-4 text-[18px] text-white/70"
-            >
-              {str(entry.label) || "Link"}
-              <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
-            </span>
-          ))}
+          {links.map((entry, index) => {
+            const on = onThisPage(entry.href, here);
+            return (
+              <span
+                key={index}
+                style={on ? hereMark : undefined}
+                aria-current={on ? "page" : undefined}
+                className={`flex items-center justify-between py-3 pl-4 text-[18px] ${
+                  on ? "font-medium" : "text-white/70"
+                }`}
+              >
+                {str(entry.label) || "Link"}
+                <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
+              </span>
+            );
+          })}
         </div>
       </Collapse>
     </div>
@@ -2332,10 +3048,17 @@ function NavRow({
   const label = str(item.label) || "Menu item";
   const under = rows(item.links);
   const href = str(item.href) || str(under[0]?.href);
+  const here = useHere();
+  const standing = rowIsHere(item, here);
 
   if (under.length === 0) {
     return (
-      <SiteLink href={href} className={className}>
+      <SiteLink
+        href={href}
+        className={className}
+        style={standing ? hereMark : undefined}
+        aria-current={standing ? "page" : undefined}
+      >
         {label}
       </SiteLink>
     );
@@ -2343,7 +3066,12 @@ function NavRow({
 
   return (
     <span className="group relative inline-flex">
-      <SiteLink href={href} className={className}>
+      <SiteLink
+        href={href}
+        className={className}
+        style={standing ? hereMark : undefined}
+        aria-current={standing ? "page" : undefined}
+      >
         {label}
         {chevron}
       </SiteLink>
@@ -2351,15 +3079,22 @@ function NavRow({
       <span
         className="invisible absolute left-0 top-full z-50 min-w-[232px] translate-y-1 flex-col border border-black/10 bg-white py-2 opacity-0 shadow-[0_18px_40px_rgba(15,17,21,0.18)] transition-[opacity,transform] duration-150 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 motion-reduce:transition-none"
       >
-        {under.map((row, index) => (
-          <SiteLink
-            key={index}
-            href={str(row.href)}
-            className="block whitespace-nowrap px-5 py-2.5 text-[15px] text-[#171813] hover:bg-[#f5f3ee]"
-          >
-            {str(row.label) || "Page"}
-          </SiteLink>
-        ))}
+        {under.map((row, index) => {
+          const on = onThisPage(row.href, here);
+          return (
+            <SiteLink
+              key={index}
+              href={str(row.href)}
+              style={on ? hereMark : undefined}
+              aria-current={on ? "page" : undefined}
+              className={`block whitespace-nowrap px-5 py-2.5 text-[15px] hover:bg-[#f5f3ee] ${
+                on ? "bg-[#f5f3ee] font-semibold" : "text-[#171813]"
+              }`}
+            >
+              {str(row.label) || "Page"}
+            </SiteLink>
+          );
+        })}
       </span>
     </span>
   );
@@ -2543,7 +3278,16 @@ function OneRowHeader({ data, activeItem = null }: SectionProps) {
          band above itself. */
       data-rows={topLinks.length > 0 ? "two" : "one"}
     >
-      <div className="nb-head-r1 flex h-[51px] items-center gap-x-7 px-4 nb-measure @2xl/page:px-10 @7xl/page:h-[70px] @7xl/page:gap-x-7">
+      {/*
+        Twelve between the parts on the phone, twenty-eight once there
+        is room. At twenty-eight the mark, the switch and the menu need
+        377 of a 375-wide screen, so the menu was pushed two pixels off
+        the edge and its bars landed seven inside where they belong.
+        The switch is pushed right by its own auto margin, so the
+        smaller figure is only ever the distance between the switch and
+        the menu; everywhere wider nothing moves at all.
+      */}
+      <div className="nb-head-r1 flex h-[51px] items-center gap-x-3 px-4 nb-measure @2xl/page:gap-x-7 @2xl/page:px-10 @7xl/page:h-[70px] @7xl/page:gap-x-7">
         {/*
          * The logo carries its own white banner, so it sits straight on
          * the dark header. Only the typed fallback needs a box drawn
@@ -2617,14 +3361,9 @@ function OneRowHeader({ data, activeItem = null }: SectionProps) {
             the business you are reading — not a menu item. */}
         <span className="ml-auto inline-flex @7xl/page:ml-0">{sideSwitch}</span>
 
-        {str(data.ctaLabel) && (
-          <span className="nb-head-cta hidden shrink-0 @7xl/page:inline-flex">
-            <ActionButton
-              label={str(data.ctaLabel)}
-              action={link(data.ctaAction)}
-            />
-          </span>
-        )}
+        {/* No button in this row. The drawings put it at the right of
+            the navigation row, never beside the side switch, and a
+            header with only this row carries none at all. */}
 
         {/* The way in, on a page too narrow for the row. Three rules
             rather than an icon from a set: at this size it is three
@@ -2637,7 +3376,12 @@ function OneRowHeader({ data, activeItem = null }: SectionProps) {
             e.stopPropagation();
             setOpen((was) => !was);
           }}
-          className="-mr-1.5 inline-flex h-10 w-10 shrink-0 cursor-pointer flex-col items-center justify-center gap-[5px] @7xl/page:hidden"
+          /* The bars are 18 wide in a 40 box, so 11 of padding sits on
+             each side of them. Pulling the box out by exactly that much
+             puts the bars themselves on the line the logo and every
+             section below start from; the tap target keeps its full 40
+             and simply reaches into the margin, where nothing else is. */
+          className="-mr-[11px] inline-flex h-10 w-10 shrink-0 cursor-pointer flex-col items-center justify-center gap-[5px] @7xl/page:hidden"
         >
           <span
             className={`block h-[1.5px] w-[18px] bg-[var(--nb-head-ink)] transition-transform duration-300 ${
@@ -2662,13 +3406,17 @@ function OneRowHeader({ data, activeItem = null }: SectionProps) {
           rather than writing over a photograph. */}
       <div className="nb-head-row2 hidden h-[87px] items-center border-t border-[var(--nb-head-line)] px-4 nb-measure @2xl/page:px-10">
         <nav className="flex items-center gap-x-7">{menuLinks}</nav>
+        {/* The plate the drawings put at the right of the second row:
+            the same pill the Residential header carries, so the two
+            halves of the business ask their question the same way. */}
         {str(data.ctaLabel) && (
-          <span className="ml-auto shrink-0">
-            <ActionButton
-              label={str(data.ctaLabel)}
-              action={link(data.ctaAction)}
-            />
-          </span>
+          <SiteLink
+            href={hrefOf(link(data.ctaAction))}
+            className="ml-auto inline-flex h-14 shrink-0 items-center gap-4 rounded-full bg-[#ffaf00] px-8 text-base font-medium capitalize text-[#121212] transition-opacity hover:opacity-85"
+          >
+            {str(data.ctaLabel)}
+            <span aria-hidden>→</span>
+          </SiteLink>
         )}
       </div>
 
@@ -2855,7 +3603,7 @@ function SiteFooter({ data, activeItem = null }: SectionProps) {
   return (
     <footer
       ref={root}
-      className="px-4 py-12 nb-measure @2xl/page:px-10 @2xl/page:py-14"
+      className="px-4 py-10 nb-measure @2xl/page:px-10 @2xl/page:py-14"
       style={{ background: "#0a0c0f" }}
     >
       <div className="flex flex-wrap items-start justify-between gap-10 border-b border-white/10 pb-10 @2xl/page:gap-6 @2xl/page:pb-8">
@@ -3022,6 +3770,104 @@ function BulletList({ data, activeItem = null }: SectionProps) {
 function ImageBullets({ data, activeItem = null }: SectionProps) {
   const first = imageFirst(data);
 
+  /* The Partnerships drawing runs four of these as full bands of the
+     page, turn and turn about between the charcoal and the amber, each
+     a fixed height with its words centred in it. Nothing of the block
+     it is drawn from survives but the shape: photograph on one side,
+     heading, a sentence and a set of points on the other. */
+  if (str(data.variant) === "band") {
+    const amber = str(data.tone) === "amber";
+    const height =
+      typeof data.bandHeight === "number" && data.bandHeight > 0
+        ? data.bandHeight
+        : 500;
+    const bullets = rows(data.bullets);
+
+    return (
+      <section
+        className="nb-measure-split grid @2xl/page:grid-cols-2"
+        style={
+          {
+            background: amber ? "#ffaf00" : "#171813",
+            "--nb-audience-ar": `720 / ${height}`,
+          } as React.CSSProperties
+        }
+      >
+        <Photo
+          image={ref(data.image)}
+          minHeight="min-h-[260px]"
+          /* Second on a phone, whichever side the drawing gives it
+             once there is room for two columns. Every one of these
+             bands is drawn with the words first and the photograph
+             under them. */
+          className={`nb-audience-photo order-2 ${
+            first ? "@2xl/page:order-1" : "@2xl/page:order-2"
+          }`}
+        />
+
+        <div
+          className={`order-1 flex flex-col justify-center gap-4 px-4 py-8 nb-measure @2xl/page:px-10 @7xl/page:gap-[25px] @7xl/page:px-[60px] @7xl/page:py-5 ${
+            first ? "@2xl/page:order-2" : "@2xl/page:order-1"
+          } ${amber ? "" : "border-white/[0.08] @2xl/page:border-b @2xl/page:border-l @2xl/page:border-r"}`}
+        >
+          <Display
+            className={`capitalize font-medium text-[30px] leading-[34px] @2xl/page:text-[40px] @2xl/page:leading-[46px] @7xl/page:text-[48px] @7xl/page:leading-[55px] ${
+              amber ? "text-black" : "text-white"
+            }`}
+          >
+            {str(data.heading) || "Untitled heading"}
+          </Display>
+
+          <div className="flex flex-col gap-4">
+            {str(data.body) && (
+              /* The sentence under the heading is set in the body face
+                 at the size the drawing gives it, not at the body size
+                 this block uses elsewhere. */
+              <div
+                className={`font-body t-h3 font-medium tracking-[-0.7px] @7xl/page:tracking-[-1px] ${
+                  amber ? "text-black" : "text-white"
+                }`}
+                dangerouslySetInnerHTML={{ __html: str(data.body) }}
+              />
+            )}
+
+            {bullets.length > 0 && (
+              <ul className="flex flex-col gap-3 @7xl/page:gap-4">
+                {bullets.map((bullet, index) => (
+                  <li
+                    key={index}
+                    /* The dot sits level with the first line of the
+                       point on a phone and in the middle of it once
+                       the band is two columns, which is how the two
+                       drawings set it. */
+                    className={`flex items-start gap-3 @7xl/page:items-center @7xl/page:gap-4 @7xl/page:py-2 ${itemOutline(
+                      index,
+                      activeItem,
+                    )}`}
+                  >
+                    <span className="flex h-6 w-2 shrink-0 items-center justify-center @7xl/page:h-2">
+                      <span
+                        className="h-2 w-2 rounded-full"
+                        style={{ background: amber ? "#000000" : AMBER }}
+                      />
+                    </span>
+                    <span
+                      className={`min-w-0 flex-1 t-body @7xl/page:leading-[22px] ${
+                        amber ? "text-black" : "text-white"
+                      }`}
+                    >
+                      {str(bullet.text)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="nb-measure-split grid @2xl/page:grid-cols-2" style={{ background: INK }}>
       <Photo
@@ -3031,7 +3877,7 @@ function ImageBullets({ data, activeItem = null }: SectionProps) {
       />
 
       <div
-        className={`flex flex-col justify-center gap-4 px-4 py-12 nb-measure @2xl/page:px-10 @2xl/page:py-14 ${
+        className={`flex flex-col justify-center gap-4 px-4 py-10 nb-measure @2xl/page:px-10 @2xl/page:py-14 ${
           first ? "" : "@2xl/page:order-1"
         }`}
       >
@@ -3088,7 +3934,7 @@ function StatsBand({ data, activeItem = null }: SectionProps) {
 
   return (
     <section
-      className="px-4 py-12 nb-measure @2xl/page:px-10 @2xl/page:py-14"
+      className="px-4 py-10 nb-measure @2xl/page:px-10 @2xl/page:py-14"
       style={{ background: INK }}
     >
       <div className="flex flex-wrap items-end justify-between gap-5">
@@ -3257,7 +4103,7 @@ function CtaBanner({ data }: SectionProps) {
   if (dark) {
     return (
       <section
-        className="flex flex-wrap items-end justify-between gap-x-10 gap-y-8 px-6 py-12 nb-measure @2xl/page:px-10 @2xl/page:py-16 @7xl/page:py-20"
+        className="flex flex-wrap items-end justify-between gap-x-10 gap-y-8 px-4 py-10 nb-measure @2xl/page:px-10 @2xl/page:py-16 @7xl/page:py-20"
         style={{ background: "#171813" }}
       >
         <div className="flex flex-col gap-5">
@@ -3304,12 +4150,32 @@ function CtaBanner({ data }: SectionProps) {
     const amber = str(data.background) === "amber_large";
     return (
       <section
-        className="flex flex-wrap items-end justify-between gap-x-10 gap-y-8 px-6 py-12 nb-measure @2xl/page:px-10 @7xl/page:py-[50px]"
+        /* The button sits level with the foot of the words, which is
+           where every drawing of this bar puts it — until one carries a
+           sentence under the heading as well, and then the drawing
+           centres it on the block instead. */
+        className={`flex flex-wrap justify-between gap-x-10 gap-y-6 px-4 py-10 nb-measure @2xl/page:gap-y-8 @2xl/page:px-10 @7xl/page:py-[50px] ${
+          str(data.subtext) ? "items-center" : "items-end"
+        }`}
         style={{ background: amber ? AMBER : "#ffb81c" }}
       >
+        {/* The whole line on the phone, so the button drops below it.
+            Sharing the row with the button left the heading a column
+            about one word wide, and a 36px heading broken into five
+            lines is not a heading. */}
         <div
-          className={`flex min-w-0 flex-1 flex-col ${amber ? "gap-4" : "gap-5"}`}
+          className={`flex min-w-0 flex-1 basis-full flex-col gap-4 @2xl/page:basis-0 ${amber ? "" : "@2xl/page:gap-5"}`}
         >
+          {/* The six residential bands that draw this shape carry no
+              tag, so this line appears only where one has been
+              written — the industrial portfolio, so far. */}
+          {str(data.eyebrow) && (
+            <span
+              className={`t-tag font-bold ${amber ? "text-[#252723]" : "text-[#171813]"}`}
+            >
+              {str(data.eyebrow)}
+            </span>
+          )}
           <Display
             className={`t-h2 font-medium ${amber ? "text-[#252723]" : "text-[#171813]"}`}
           >
@@ -3341,7 +4207,7 @@ function CtaBanner({ data }: SectionProps) {
   if (str(data.secondButtonTone) === "white") {
     return (
       <section
-        className="flex flex-wrap items-end justify-between gap-x-10 gap-y-8 px-6 py-12 nb-measure @2xl/page:px-10 @2xl/page:py-16"
+        className="flex flex-wrap items-end justify-between gap-x-10 gap-y-8 px-4 py-10 nb-measure @2xl/page:px-10 @2xl/page:py-16"
         style={{ background: AMBER }}
       >
         <div className="flex flex-col gap-5">
@@ -3430,7 +4296,7 @@ function MapCoverage({ data, activeItem = null }: SectionProps) {
 
     return (
       <section
-        className={`flex flex-col gap-8 px-6 nb-measure @2xl/page:px-10 @7xl/page:gap-[33px] ${
+        className={`flex flex-col gap-8 px-4 nb-measure @2xl/page:px-10 @7xl/page:gap-[33px] ${
           dark ? "py-12 @7xl/page:py-[50px]" : "py-12 @7xl/page:py-[60px]"
         }`}
         style={{ background: dark ? "#252723" : "#f4f1e9" }}
@@ -3555,7 +4421,7 @@ function MapCoverage({ data, activeItem = null }: SectionProps) {
 
   return (
     <section className="nb-measure-split grid @2xl/page:grid-cols-2">
-      <div className="flex flex-col justify-center gap-5 bg-[#e9edf1] px-4 py-12 nb-measure @2xl/page:px-10 @2xl/page:py-14">
+      <div className="flex flex-col justify-center gap-5 bg-[#e9edf1] px-4 py-10 nb-measure @2xl/page:px-10 @2xl/page:py-14">
         <div>
           <span className="block text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">
             {str(data.eyebrow)}
@@ -3753,76 +4619,238 @@ function FeaturedHomes({ data, activeItem = null }: SectionProps) {
 }
 
 /** The portfolio grid: one card per project, filtered by industry. */
+/**
+ * One project, as the portfolio draws it: a photograph with the words
+ * sitting in a tinted box beneath, boxed on three sides so the picture
+ * carries the top edge itself.
+ */
+function ProjectCard({
+  project,
+  showSolution,
+  linkText,
+}: {
+  project: Project;
+  showSolution: boolean;
+  linkText: string;
+}) {
+  const photo = project.thumbnail?.url || project.heroImage?.url || "";
+  const title = localText(project.title);
+
+  /* Client, place and when, in that order, and nothing where one of
+     them is missing — a line that starts with a separator reads as a
+     mistake rather than as an absence. */
+  const meta = [
+    project.client,
+    project.location,
+    project.durationText || (project.year ? String(project.year) : ""),
+  ]
+    .filter(Boolean)
+    .join(" | ");
+
+  const solution = plainText(
+    localText(project.solution) || localText(project.excerpt),
+  );
+
+  /* Every card has carried a Read More since the portfolio was
+     built, and until now it went nowhere. The project page is where
+     it goes, and the whole card carries the link, so the photograph
+     and the title are as clickable as the words that say so. */
+  return (
+    <SiteLink
+      href={project.slug ? "/industrial/portfolio/" + project.slug : ""}
+      className="group flex flex-col"
+    >
+      {/* The photograph is a shade squarer on the phone — 358 by 240
+          rather than 660 by 400 — because a card that narrow with the
+          wide crop leaves the words looking stranded. */}
+      <div className="relative aspect-[358/240] w-full shrink-0 bg-white/[0.06] @5xl/page:aspect-[660/400]">
+        {photo && (
+          <img
+            src={photo}
+            alt={project.thumbnail?.alt || title}
+            className="absolute inset-0 h-full w-full object-cover"
+            loading="lazy"
+          />
+        )}
+      </div>
+
+      <div className="flex flex-1 flex-col gap-4 border border-white/[0.06] bg-white/[0.05] px-4 pb-2 pt-4 @5xl/page:gap-5 @5xl/page:border-t-0 @5xl/page:px-4 @5xl/page:pb-6 @5xl/page:pt-6">
+        <div className="flex flex-col gap-2">
+          {meta && (
+            <span className="block text-[12px] font-medium uppercase leading-[18px] tracking-[2.25px] text-white/50 @5xl/page:leading-normal @5xl/page:tracking-[3px]">
+              {meta}
+            </span>
+          )}
+          <h3 className="font-body text-[22px] font-bold leading-[28px] text-white @5xl/page:text-[28px] @5xl/page:font-semibold @5xl/page:leading-[31px]">
+            {title}
+          </h3>
+        </div>
+
+        <div className="flex flex-1 flex-col justify-between gap-4 @5xl/page:gap-6">
+          {showSolution && solution && (
+            <div className="flex flex-col gap-2 border-t border-white/10 pt-4">
+              <span
+                className="text-[12px] font-medium uppercase leading-[18px] tracking-[2.25px] @5xl/page:leading-normal @5xl/page:tracking-[3px]"
+                style={{ color: AMBER }}
+              >
+                Solution
+              </span>
+              <p className="text-base leading-6 text-white/65 @5xl/page:text-[18px]">
+                {solution}
+              </p>
+            </div>
+          )}
+
+          {linkText && (
+            /* 44 tall on the phone, which is the drawing's own figure
+               and the smallest thing a thumb reliably hits. */
+            <span
+              className="inline-flex min-h-[44px] items-center gap-2 text-[14px] font-bold uppercase leading-5 tracking-[2.6px] @5xl/page:min-h-0 @5xl/page:text-base @5xl/page:tracking-[3px]"
+              style={{ color: "#ffb81c" }}
+            >
+              {linkText}
+              <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
+            </span>
+          )}
+        </div>
+      </div>
+    </SiteLink>
+  );
+}
+
 function ProjectGrid({ data }: SectionProps) {
+  /*
+   * The page hands the list over already read. Only the editor, which
+   * has no page behind it, goes and asks — and it has to, because the
+   * portfolio changes while you are looking at the preview.
+   */
+  const served = Array.isArray(data.items) ? (data.items as Project[]) : null;
+  const { projects: fetched } = useProjects(served === null);
+  const all = served ?? fetched;
+
+  const [sector, setSector] = React.useState("");
+
   const columns =
     str(data.layout) === "list"
       ? "grid-cols-1"
       : str(data.layout) === "three"
-        ? "@2xl/page:grid-cols-3"
-        : "@md/page:grid-cols-2";
-  const perPage = str(data.perPage);
-  const cards = perPage === "all" ? 6 : Number(perPage) || 6;
+        ? "@3xl/page:grid-cols-2 @6xl/page:grid-cols-3"
+        : "@3xl/page:grid-cols-2";
+
+  const chosen = React.useMemo(() => {
+    const which = str(data.which);
+    let list =
+      which === "picked"
+        ? projectsByIds(all, data.projects)
+        : which === "featured"
+          ? all.filter((p) => p.isFeatured || p.isFlagship)
+          : all.slice();
+
+    const sort = str(data.sort);
+    if (sort === "order") list.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+    else if (sort === "oldest") list.reverse();
+    else if (sort === "az")
+      list.sort((a, b) =>
+        localText(a.title).localeCompare(localText(b.title)),
+      );
+    else if (sort === "weight")
+      list.sort((a, b) => (b.weightTons ?? 0) - (a.weightTons ?? 0));
+
+    if (sector) list = list.filter((p) => p.sector === sector);
+
+    const perPage = str(data.perPage);
+    const limit = perPage && perPage !== "all" ? Number(perPage) : 0;
+    return limit > 0 ? list.slice(0, limit) : list;
+  }, [all, data.which, data.projects, data.sort, data.perPage, sector]);
+
+  /* The sectors the portfolio actually uses, in the order it uses them.
+     A fixed list would go stale the first time somebody adds a project
+     in an industry nobody thought of. */
+  const sectors = React.useMemo(() => {
+    const seen: string[] = [];
+    all.forEach((p) => {
+      const name = (p.sector ?? "").trim();
+      if (name && !seen.includes(name)) seen.push(name);
+    });
+    return seen.sort((one, two) => one.localeCompare(two));
+  }, [all]);
+
+  const showFilter = data.showIndustry !== false && sectors.length > 1;
 
   return (
-    <section className="px-4 py-10 nb-measure @2xl/page:px-10" style={{ background: INK }}>
-      {data.showIndustry !== false && (
-        <div className="mb-5 flex flex-wrap items-center gap-2">
-          <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/40">
-            {str(data.filterLabel) || "FILTER BY"}
-          </span>
-          {[
-            data.showAll !== false ? "All Projects" : null,
-            "Mining & Forestry",
-            "Energy",
-            "Marine",
-            "Infrastructure",
-          ]
-            .filter(Boolean)
-            .map((name, i) => (
-              <span
-                key={name as string}
-                className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
-                  i === 0
-                    ? "bg-[#ffaf00] text-slate-900"
-                    : "border border-white/15 text-white/60"
-                }`}
-              >
-                {name}
-              </span>
-            ))}
+    <section
+      className="flex flex-col gap-6 px-4 py-10 nb-measure @2xl/page:gap-10 @2xl/page:px-10 @2xl/page:py-[50px]"
+      style={{ background: INK }}
+    >
+      {(str(data.eyebrow) || str(data.heading)) && (
+        <div className="flex flex-col gap-4">
+          {str(data.eyebrow) && <Eyebrow>{str(data.eyebrow)}</Eyebrow>}
+          {str(data.heading) && (
+            <Display className="t-h2 whitespace-pre-line font-medium capitalize text-white">
+              {str(data.heading)}
+            </Display>
+          )}
         </div>
       )}
 
-      <div className={`grid gap-4 ${columns}`}>
-        {Array.from({ length: Math.min(cards, 6) }).map((_, i) => (
-          <article key={i} className="overflow-hidden rounded-sm bg-[#161a22]">
-            <span className="block aspect-16/10 w-full bg-white/10" />
-            <div className="space-y-2 p-4">
-              <span className="block text-[9px] font-bold uppercase tracking-[0.16em] text-white/35">
-                Client | Location | Year
-              </span>
-              <Display className="text-lg font-extrabold text-white">
-                Project name
-              </Display>
-              {data.showSolution !== false && (
-                <>
-                  <span className="block text-[9px] font-bold uppercase tracking-[0.16em] text-[#ffaf00]">
-                    Solution
-                  </span>
-                  <p className="text-[11px] leading-relaxed text-white/55">
-                    The one-line summary written on the project in Industrial
-                    Portfolio.
-                  </p>
-                </>
-              )}
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#ffaf00]">
-                {str(data.linkText) || "READ MORE"}
-                <ArrowRight className="h-3 w-3" />
-              </span>
-            </div>
-          </article>
-        ))}
-      </div>
+      {showFilter && (
+        /* On the phone the label sits over a full-width control, which
+           is the only way a sixteen-pixel label and a pill both fit
+           and stay thumb-sized. From the tablet up they share a line
+           at the right, as the wide drawing has them. */
+        <div className="flex flex-col items-stretch gap-2 @2xl/page:flex-row @2xl/page:items-center @2xl/page:justify-end @2xl/page:gap-6">
+          <span className="text-base leading-6 text-white @2xl/page:leading-[22px]">
+            {str(data.filterLabel) || "FILTER BY SECTOR"}
+          </span>
+
+          <div className="relative">
+            <select
+              value={sector}
+              onChange={(event) => setSector(event.target.value)}
+              aria-label={str(data.filterLabel) || "Filter by sector"}
+              className="h-12 w-full cursor-pointer appearance-none rounded-full border border-black/30 bg-white pl-5 pr-12 text-base font-medium capitalize text-[#171813] @2xl/page:w-[180px] @2xl/page:pl-6"
+            >
+              {data.showAll !== false && <option value="">All Projects</option>}
+              {sectors.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-5 top-1/2 h-5 w-5 -translate-y-1/2 text-[#171813] @2xl/page:right-6" />
+          </div>
+        </div>
+      )}
+
+      {chosen.length === 0 ? (
+        <p className="py-10 text-center text-base text-white/55">
+          {str(data.emptyMessage) || "No projects in this industry yet."}
+        </p>
+      ) : (
+        <div className={`grid gap-4 @2xl/page:gap-10 ${columns}`}>
+          {chosen.map((project) => (
+            <ProjectCard
+              key={project._id}
+              project={project}
+              showSolution={data.showSolution !== false}
+              linkText={str(data.linkText) || "Read More"}
+            />
+          ))}
+        </div>
+      )}
+
+      {/* The drawings close the band with a run of other client names
+          set against a label, rather than with another three cards. */}
+      {str(data.note) && (
+        <div className="flex flex-col gap-2 @3xl/page:flex-row @3xl/page:gap-10">
+          <span className="shrink-0 font-site text-2xl font-medium text-white @3xl/page:leading-[48px]">
+            {str(data.noteLabel) || "Also trusted with"}
+          </span>
+          <p className="t-body text-white/55 @3xl/page:leading-[48px]">
+            {str(data.note)}
+          </p>
+        </div>
+      )}
     </section>
   );
 }
@@ -4251,8 +5279,12 @@ function ContactForm({ data, activeItem = null }: SectionProps) {
      no box, no fill, just the rule and what is written above it. */
   const lineClass = (long: boolean, wide = false) =>
     amber
-      ? `mt-1.5 flex items-center justify-between gap-2 border-b border-black/25 pl-1 pr-4 t-body ${
-          cream ? (wide && !long ? "py-4" : "py-[15px]") : "py-3.5"
+      ? `mt-1 flex items-center justify-between gap-2 border-b border-black/50 pl-1 pr-4 t-body @2xl/page:mt-1.5 @2xl/page:border-black/25 ${
+          cream
+            ? wide && !long
+              ? "py-3 @2xl/page:py-4"
+              : "py-3 @2xl/page:py-[15px]"
+            : "py-3 @2xl/page:py-3.5"
         } ${long ? (cream ? "!pb-[74px]" : "pb-10") : ""}`
       : `mt-1.5 flex items-center justify-between gap-2 border-b pb-1.5 text-[11px] ${
           dark ? "border-white/20" : "border-slate-200"
@@ -4355,7 +5387,7 @@ function ContactForm({ data, activeItem = null }: SectionProps) {
           <form
             onSubmit={send}
             noValidate={inEditor}
-            className={`grid grid-cols-2 ${
+            className={`grid grid-cols-1 @2xl/page:grid-cols-2 ${
               amber
                 ? cream
                   ? "gap-x-5 gap-y-[30px] self-start"
@@ -4374,7 +5406,9 @@ function ContactForm({ data, activeItem = null }: SectionProps) {
                 <label
                   key={index}
                   className={`block ${
-                    str(field.width) === "full" ? "col-span-2" : "col-span-1"
+                    str(field.width) === "full"
+                      ? "@2xl/page:col-span-2"
+                      : "@2xl/page:col-span-1"
                   } ${cream && long ? "mt-2.5" : ""} ${itemOutline(index, activeItem)}`}
                 >
                   <span
@@ -4502,7 +5536,7 @@ function ContactForm({ data, activeItem = null }: SectionProps) {
 
             {error && (
               <p
-                className={`col-span-2 t-body ${
+                className={`@2xl/page:col-span-2 t-body ${
                   amber ? "text-[#8c1d18]" : "text-rose-500"
                 }`}
                 role="alert"
@@ -4512,14 +5546,14 @@ function ContactForm({ data, activeItem = null }: SectionProps) {
             )}
 
             <span
-              className={`col-span-2 ${
+              className={`@2xl/page:col-span-2 ${
                 cream ? "-mt-2.5 flex justify-end" : amber ? "pt-2" : ""
               }`}
             >
               <button
                 type="submit"
                 disabled={sending || inEditor}
-                className={`rounded-full disabled:opacity-70 ${
+                className={`w-full rounded-full disabled:opacity-70 @2xl/page:w-auto ${
                   inEditor ? "pointer-events-none" : ""
                 }`}
               >
@@ -4532,7 +5566,9 @@ function ContactForm({ data, activeItem = null }: SectionProps) {
                     }
                     tone="ink"
                     padX={8}
-                    className={cream ? "!bg-[#171813]" : ""}
+                    className={`w-full justify-center @2xl/page:w-auto ${
+                      cream ? "!bg-[#171813]" : ""
+                    }`}
                   />
                 ) : (
                   <span
@@ -4583,6 +5619,10 @@ const fieldHint = (type: string, field: Record<string, unknown>) => {
  * A different colour from section selection (amber) and from the open row
  * (blue), because it answers a different question: not "what am I editing"
  * but "what can I not edit here".
+ *
+ * It is an editing mark, so it is drawn only where there is editing. On
+ * the site itself these sections are the project's own page and the
+ * outline would be a dashed violet box around every line of it.
  */
 function Linked({
   children,
@@ -4591,33 +5631,45 @@ function Linked({
   children: React.ReactNode;
   className?: string;
 }) {
+  const inEditor = useInEditor();
+
   return (
     <span
-      className={`block rounded-[3px] outline-1 outline-dashed outline-offset-2 outline-violet-400/70 ${className}`}
+      className={`block rounded-[3px] ${
+        inEditor
+          ? "outline-1 outline-dashed outline-offset-2 outline-violet-400/70"
+          : ""
+      } ${className}`}
     >
       {children}
     </span>
   );
 }
 
+/** The line under a project's name: who it was for, where, and when. */
+function projectLine(project: Project | null) {
+  if (!project) return "";
+  return [
+    project.client,
+    project.location,
+    project.durationText || (project.year ? String(project.year) : ""),
+  ]
+    .filter(Boolean)
+    .join(" | ");
+}
+
 function ProjectHero({ data, record }: SectionProps) {
   const project = record?.kind === "project" ? (record.raw as Project) : null;
-  const overlay = typeof data.overlay === "number" ? data.overlay : 45;
+  /* How much of the photograph is taken away. The drawing dims it by
+     thirty, which is what a title written across the sky needs. */
+  const overlay = typeof data.overlay === "number" ? data.overlay : 30;
   const cover = project?.heroImage ?? project?.thumbnail ?? null;
-  const details = project
-    ? [
-        project.client,
-        project.location,
-        project.year ? String(project.year) : "",
-      ]
-        .filter(Boolean)
-        .join(" | ")
-    : "";
+  const details = projectLine(project);
 
   return (
     <section
-      className="relative isolate overflow-hidden"
-      style={{ background: INK }}
+      className="relative isolate flex min-h-[560px] flex-col justify-end overflow-hidden @7xl/page:min-h-[600px]"
+      style={{ background: "#171813" }}
     >
       {cover?.url ? (
         /* eslint-disable-next-line @next/next/no-img-element */
@@ -4625,33 +5677,97 @@ function ProjectHero({ data, record }: SectionProps) {
           src={fileUrl(cover.url)}
           alt=""
           className="absolute inset-0 -z-10 h-full w-full object-cover"
+          style={{ opacity: 1 - overlay / 100 }}
         />
       ) : null}
-      <div
-        className="absolute inset-0 -z-10 bg-black"
-        style={{ opacity: overlay / 100 }}
-      />
 
-      <div className="space-y-3 px-4 py-16 nb-measure @2xl/page:px-10 @2xl/page:py-24">
+      {/*
+        Dark at the foot, nothing at the top. On a desk the drawing
+        stops the gradient at 42 per cent, a little under where the
+        words begin, so the sky stays a sky and the type still has
+        ground. The phone drawing carries it almost the whole way up
+        and leans on it less hard, because there the words reach much
+        further into the picture.
+      */}
+      <div className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,#1c1e1aad_0%,#1c1e1a8f_82%,#1c1e1a00_100%)] @7xl/page:bg-[linear-gradient(to_top,#1c1e1acc_0%,#1c1e1a00_42.218%)]" />
+
+      <div className="flex flex-col gap-6 px-4 pb-10 nb-measure @2xl/page:px-10 @7xl/page:max-w-[860px] @7xl/page:gap-4">
         {data.showSector !== false && (
           <Linked className="w-fit">
-            <span className="block px-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[#ffaf00]">
+            <span className="block text-[12px] font-bold uppercase leading-[18px] tracking-[2.25px] text-[#ffaf00] @7xl/page:text-[11px] @7xl/page:leading-[16.5px] @7xl/page:tracking-[2.42px]">
               {project?.sector || "Sector"}
             </span>
           </Linked>
         )}
 
-        <Linked className="w-fit">
-          <Display className="px-1 text-4xl font-extrabold text-white @2xl/page:text-5xl">
+        <Linked>
+          {/* 38 on the phone and 68 on a desk, both straight from the
+              drawings. The shared scale would give 36 here, and a
+              title is the one place where two pixels show. */}
+          <Display className="font-medium capitalize text-white text-[38px] leading-[38px] @2xl/page:text-[52px] @2xl/page:leading-[54px] @7xl/page:pb-[9px] @7xl/page:text-[68px] @7xl/page:leading-[70.56px]">
             {project ? localText(project.title) : "Project title"}
           </Display>
         </Linked>
 
         {data.showDetails !== false && (
-          <Linked className="w-fit">
-            <span className="block px-1 text-[11px] font-semibold text-white/65">
-              {details || "Client | Location | Years"}
+          <div className="border-t border-white/30 pt-6">
+            <Linked className="@7xl/page:max-w-[384px]">
+              <span className="block text-base leading-6 text-white/75 @7xl/page:leading-[22px]">
+                {details || "Client | Location | Years"}
+              </span>
+            </Linked>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function ProjectOverview({ data, record }: SectionProps) {
+  const project = record?.kind === "project" ? (record.raw as Project) : null;
+
+  /* The short line the admin writes under the title, read here as the
+     headline it is, and the long description under it. */
+  const headline = plainText(localText(project?.excerpt));
+  const body = plainText(localText(project?.body));
+
+  /* A project that carries neither is a project nobody has written an
+     overview for, and a band of placeholder type is worse than no
+     band. The editor still draws it, because a section you cannot see
+     is a section you cannot select. */
+  const inEditor = useInEditor();
+  if (!inEditor && !headline && !body) return null;
+
+  return (
+    <section
+      className="flex flex-col gap-8 px-4 py-10 nb-measure @2xl/page:px-10 @7xl/page:py-[50px]"
+      style={{ background: "#1e1e1e" }}
+    >
+      {/* 784 and 576 of a 1360 measure, which add up exactly: the
+          drawing leaves nothing between them, and the headline needs
+          every pixel of its column to break where it is drawn to. */}
+      <div className="flex flex-col items-start gap-4 @5xl/page:flex-row @5xl/page:items-center @5xl/page:justify-between @5xl/page:gap-10 @7xl/page:gap-0">
+        <div className="flex min-w-0 flex-1 flex-col gap-4">
+          {str(data.eyebrow) && (
+            <span className="t-tag font-bold text-[#ffaf00]">
+              {str(data.eyebrow)}
             </span>
+          )}
+
+          {(headline || inEditor) && (
+            <Linked>
+              <Display className="font-medium capitalize text-white text-[30px] leading-[34px] @2xl/page:text-[44px] @2xl/page:leading-[56px] @7xl/page:text-[56px] @7xl/page:leading-[70.56px]">
+                {headline || "A line about what the job was"}
+              </Display>
+            </Linked>
+          )}
+        </div>
+
+        {(body || inEditor) && (
+          <Linked className="w-full shrink-0 @5xl/page:w-[576px]">
+            <p className="text-base leading-6 text-white/80 @7xl/page:text-[18px] @7xl/page:leading-[28px]">
+              {body || "Written on the project, in Industrial Portfolio."}
+            </p>
           </Linked>
         )}
       </div>
@@ -4659,124 +5775,276 @@ function ProjectHero({ data, record }: SectionProps) {
   );
 }
 
+/**
+ * The figures under a project: three assemblies, 2,200 tons each.
+ *
+ * Read from the project's own custom fields, which is the pair of boxes
+ * the Industrial Portfolio form offers, and from `stats` for the
+ * records that carry them instead. One row, two hosts: the challenge
+ * section draws it under its pair of cards, as the drawing has it, and
+ * the stats section draws it alone for a template that wants only this.
+ */
+function FigureRow({
+  project,
+  ground,
+}: {
+  project: Project | null;
+  /* What the cells are filled with. The hairlines are the gaps of the
+     grid showing through, so each cell has to paint the band's own
+     colour back over itself. */
+  ground: string;
+}) {
+  const written =
+    project?.customFields?.filter((row) => row.label || row.value) ?? [];
+
+  const figures = written.length
+    ? written.map((row) => ({ value: row.value, label: row.label }))
+    : (project?.stats ?? []).map((row) => ({
+        value: row.value,
+        label: localText(row.label),
+      }));
+
+  if (!figures.length) return null;
+
+  return (
+    <Linked>
+      {/* The rules are the grid's own gaps, with the colour behind
+          showing through. Borders on the cells would double up wherever
+          two of them met, which is every line on the phone, where the
+          figures fall into two rows. */}
+      <span className="grid grid-cols-2 gap-px border-[0.5px] border-white/30 bg-white/30 @3xl/page:grid-cols-4">
+        {figures.slice(0, 4).map((figure, i) => (
+          <span
+            key={i}
+            className="flex flex-col gap-1 py-4 pl-4 pr-3 @7xl/page:min-h-[124px] @7xl/page:justify-center @7xl/page:gap-2 @7xl/page:px-6 @7xl/page:py-5"
+            style={{ background: ground }}
+          >
+            <span className="text-[22px] font-medium leading-8 tracking-[-0.7px] text-white @7xl/page:text-[40px] @7xl/page:leading-[48px] @7xl/page:tracking-[-1px]">
+              {figure.value}
+            </span>
+            <span className="text-[14px] uppercase leading-5 text-white">
+              {figure.label}
+            </span>
+          </span>
+        ))}
+      </span>
+    </Linked>
+  );
+}
+
 function ProjectChallenge({ data, record }: SectionProps) {
   const project = record?.kind === "project" ? (record.raw as Project) : null;
+  const inEditor = useInEditor();
 
-  const card = (label: string, body: string, tone: "ink" | "amber") => (
-    <div
-      className="space-y-3 p-6 @2xl/page:p-8"
-      style={{ background: tone === "amber" ? AMBER : "#161a22" }}
-    >
-      <Display
-        className={`text-2xl font-extrabold ${
-          tone === "amber" ? "text-slate-900" : "text-white"
-        }`}
+  const challenge = plainText(localText(project?.challenge));
+  const solution = plainText(localText(project?.solution));
+  const figures = data.showFigures !== false;
+  const anyFigure =
+    figures &&
+    ((project?.customFields?.length ?? 0) > 0 ||
+      (project?.stats?.length ?? 0) > 0);
+
+  /* Half the portfolio was written before this page existed and
+     carries no challenge or solution. An empty amber card with
+     instructions in it is for the admin, not for a visitor. */
+  if (!inEditor && !challenge && !solution && !anyFigure) return null;
+
+  const card = (
+    label: string,
+    body: string,
+    tone: "ink" | "amber",
+    Glyph: typeof TriangleAlert,
+  ) => {
+    const amber = tone === "amber";
+    return (
+      <div
+        className="flex flex-1 flex-col gap-4 px-4 py-6 @2xl/page:px-10 @7xl/page:gap-6 @7xl/page:py-[50px]"
+        style={{ background: amber ? "#ffb81c" : "#ffffff0d" }}
       >
-        {label}
-      </Display>
-      <Linked>
-        <p
-          className={`px-1 text-[13px] leading-relaxed ${
-            tone === "amber" ? "text-slate-900/75" : "text-white/60"
-          }`}
+        {/* A square, not a circle: the chip is the one hard shape on a
+            band of soft type, and it is what tells the two cards apart
+            before either heading is read. */}
+        <span
+          className="flex h-14 w-14 shrink-0 items-center justify-center"
+          style={{ background: amber ? "#000000" : "#ffb81c" }}
         >
-          {body || "Written on the project, in Industrial Portfolio."}
-        </p>
-      </Linked>
-    </div>
-  );
+          <Glyph
+            className="h-[38px] w-[38px]"
+            strokeWidth={1.5}
+            style={{ color: amber ? "#ffb81c" : "#000000" }}
+          />
+        </span>
+
+        <div className="flex flex-col gap-2 @7xl/page:gap-3">
+          <h3
+            className={`font-body text-[22px] font-medium leading-8 tracking-[-0.7px] @7xl/page:text-[40px] @7xl/page:leading-[48px] @7xl/page:tracking-[-1px] ${
+              amber ? "text-black" : "text-white"
+            }`}
+          >
+            {label}
+          </h3>
+          <Linked>
+            <p
+              className={`text-base leading-6 @7xl/page:leading-[22px] ${
+                amber ? "text-black" : "text-white"
+              }`}
+            >
+              {body || "Written on the project, in Industrial Portfolio."}
+            </p>
+          </Linked>
+        </div>
+      </div>
+    );
+  };
 
   return (
     <section
-      className="grid gap-px @md/page:grid-cols-2"
-      style={{ background: INK }}
+      className="flex flex-col gap-4 px-4 py-10 nb-measure @2xl/page:px-10 @7xl/page:gap-[25px] @7xl/page:py-[50px]"
+      style={{ background: "#121212" }}
     >
-      {card(
-        str(data.challengeLabel) || "The Challenge",
-        plainText(localText(project?.challenge)),
-        "ink",
+      {(challenge || solution || inEditor) && (
+        <div className="flex flex-col gap-4 @3xl/page:flex-row @3xl/page:items-stretch">
+          {(challenge || inEditor) &&
+            card(
+              str(data.challengeLabel) || "The Challenge",
+              challenge,
+              "ink",
+              TriangleAlert,
+            )}
+          {(solution || inEditor) &&
+            card(
+              str(data.solutionLabel) || "The Solution",
+              solution,
+              "amber",
+              SquareCheck,
+            )}
+        </div>
       )}
-      {card(
-        str(data.solutionLabel) || "The Solution",
-        plainText(localText(project?.solution)),
-        "amber",
-      )}
+
+      {figures && <FigureRow project={project} ground="#121212" />}
     </section>
   );
 }
 
 function ProjectStats({ data, record }: SectionProps) {
   const project = record?.kind === "project" ? (record.raw as Project) : null;
-  const stats = project?.stats?.length
-    ? project.stats
-    : [
-        { value: "—", label: { en: "Stat" } },
-        { value: "—", label: { en: "Stat" } },
-        { value: "—", label: { en: "Stat" } },
-      ];
-  const amber = str(data.background) === "amber";
+  const inEditor = useInEditor();
+
+  if (
+    !inEditor &&
+    !project?.customFields?.length &&
+    !project?.stats?.length
+  ) {
+    return null;
+  }
+
+  const ground = str(data.background) === "amber" ? AMBER : "#121212";
 
   return (
-    <Linked>
-      <section
-        className="grid grid-cols-2 gap-px @2xl/page:grid-cols-4"
-        style={{ background: amber ? "#e8950c" : "#23272f" }}
-      >
-        {stats.map((stat, i) => (
-          <div
-            key={i}
-            className="px-5 py-6"
-            style={{ background: amber ? AMBER : INK }}
-          >
-            <Display
-              className={`text-2xl font-extrabold ${
-                amber ? "text-slate-900" : "text-white"
-              }`}
-            >
-              {stat.value}
-            </Display>
-            <span
-              className={`mt-1 block text-[9px] font-bold uppercase tracking-[0.16em] ${
-                amber ? "text-slate-900/55" : "text-white/40"
-              }`}
-            >
-              {localText(stat.label)}
-            </span>
-          </div>
-        ))}
-      </section>
-    </Linked>
+    <section
+      className="px-4 py-10 nb-measure @2xl/page:px-10 @7xl/page:py-[50px]"
+      style={{ background: ground }}
+    >
+      <FigureRow project={project} ground={ground} />
+    </section>
   );
 }
 
 function ProjectGallery({ data, record }: SectionProps) {
   const project = record?.kind === "project" ? (record.raw as Project) : null;
   const photos = project?.gallery ?? [];
-  const cols =
-    str(data.columns) === "three"
-      ? "@md/page:grid-cols-3"
-      : "@md/page:grid-cols-2";
+  const three = str(data.columns) === "three";
+  const rail = React.useRef<HTMLDivElement | null>(null);
+  const [scrollable, setScrollable] = React.useState(false);
+
+  React.useEffect(() => {
+    const strip = rail.current;
+    if (!strip) return;
+    const measure = () =>
+      setScrollable(strip.scrollWidth - strip.clientWidth > 4);
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(strip);
+    return () => watch.disconnect();
+  }, [photos.length, three]);
+
+  /* A view at a time, measured rather than assumed: the rail is two
+     photographs wide on a desk and one on a phone, and a fixed number
+     of pixels would be wrong on both. */
+  const slide = (direction: 1 | -1) => {
+    const strip = rail.current;
+    if (!strip) return;
+    strip.scrollBy({ left: direction * strip.clientWidth, behavior: "smooth" });
+  };
+
+  const inEditor = useInEditor();
+  const shown = photos.length ? photos : [null, null];
+
+  /* Two grey rectangles are not a gallery. The editor keeps them,
+     because they are where the photographs will land. */
+  if (!inEditor && !photos.length) return null;
 
   return (
-    <section className="px-1 py-1" style={{ background: INK }}>
-      <Linked>
-        <span className={`grid gap-1 ${cols}`}>
-          {(photos.length ? photos.slice(0, 6) : [null, null]).map(
-            (photo, i) => (
-              <span key={i} className="block aspect-4/3 w-full bg-white/10">
-                {photo?.url ? (
-                  /* eslint-disable-next-line @next/next/no-img-element */
-                  <img
-                    src={fileUrl(photo.url)}
-                    alt={photo.alt ?? ""}
-                    className="h-full w-full object-cover"
-                  />
-                ) : null}
-              </span>
-            ),
-          )}
-        </span>
-      </Linked>
+    <section
+      /* No padding above: the photographs begin where the band
+         before them ends, on the phone drawing as on the desk one. */
+      className="flex flex-col gap-4 pb-10 @7xl/page:gap-[43px] @7xl/page:pb-[50px]"
+      style={{ background: "#121212" }}
+    >
+      {/*
+        Edge to edge, which is the drawing: the photographs are the
+        widest thing on the page and the only part of it that is not
+        held inside the measure.
+      */}
+      <div
+        ref={rail}
+        className="nb-rail flex snap-x snap-mandatory gap-2 overflow-x-auto @2xl/page:gap-6"
+      >
+        {shown.map((photo, i) => (
+          <span
+            key={i}
+            /* 340 of a 390 screen, so the next photograph shows at the
+               edge and the strip reads as something to push. Two or
+               three of them fill the width from the tablet up. */
+            className={`block aspect-[340/240] shrink-0 snap-start bg-white/10 @3xl/page:aspect-[708/480] ${
+              three
+                ? "w-[87%] @3xl/page:w-[calc((100%-3rem)/3)]"
+                : "w-[87%] @3xl/page:w-[calc((100%-1.5rem)/2)]"
+            }`}
+          >
+            {photo?.url ? (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={fileUrl(photo.url)}
+                alt={photo.alt ?? ""}
+                className="h-full w-full object-cover"
+                loading="lazy"
+              />
+            ) : null}
+          </span>
+        ))}
+      </div>
+
+      {data.showArrows !== false && scrollable && (
+        <div className="flex items-center gap-2.5 px-4 @2xl/page:gap-[10px] @2xl/page:px-10">
+          {([-1, 1] as const).map((direction) => (
+            <button
+              key={direction}
+              type="button"
+              onClick={() => slide(direction)}
+              aria-label={direction === -1 ? "Previous photos" : "Next photos"}
+              className="inline-flex h-14 w-14 cursor-pointer items-center justify-center rounded-full transition-opacity hover:opacity-85"
+              style={{ background: AMBER }}
+            >
+              {direction === -1 ? (
+                <ArrowLeft className="h-6 w-6 text-black" />
+              ) : (
+                <ArrowRight className="h-6 w-6 text-black" />
+              )}
+            </button>
+          ))}
+        </div>
+      )}
     </section>
   );
 }
@@ -5071,15 +6339,62 @@ function HeroGateway({ data, activeItem = null }: SectionProps) {
     str(data.size) === "service_short" ||
     str(data.size) === "project" ||
     str(data.size) === "tall" ||
-    str(data.size) === "resource"
+    str(data.size) === "resource" ||
+    str(data.size) === "statement" ||
+    str(data.size) === "statement_wide"
   ) {
     const short = str(data.size) === "service_short";
     const tall = str(data.size) === "tall";
     const resource = str(data.size) === "resource";
+    /* The Resources drawings open at 600 with the fine eyebrow the
+       project pages use, the sentence held to 415 under the rule, and
+       the block sitting 60 off the foot rather than 40. */
+    /* The two service openings — Heavy Lift and Installation, Heavy
+       Transport — draw the same block as the Resources pages over a
+       wider column: the heading runs to 1112 rather than 880, so a
+       line the page itself broke is not broken a second time, and the
+       sentence under the rule to 528 rather than 445. */
+    const wide = str(data.size) === "statement_wide";
+    /* The width the drawing gives that sentence, when the page sets one
+       of its own; otherwise the preset's. */
+    const leadWidth =
+      typeof data.leadWidth === "number" && data.leadWidth > 0
+        ? data.leadWidth
+        : 0;
+    /* And the width of the block the whole opening sits in, where the
+       page sets one. The service drawings give it 1112 and Partnerships
+       1015, which is where that page puts the rule under the heading
+       and the button at the end of the line below it. */
+    const blockWidth =
+      typeof data.blockWidth === "number" && data.blockWidth > 0
+        ? data.blockWidth
+        : 0;
+    const statement = str(data.size) === "statement" || wide;
     const project = str(data.size) === "project" || tall || resource;
+    /* The height each of these is drawn to, against the 1440 the
+       drawings are made at. Below that width it stays a floor, as it
+       has always been; at and above it the number is read as a shape,
+       so the opening grows with the page and the photograph keeps its
+       top and bottom. Pinned at 600, a 1920 screen showed three
+       quarters of it and a 2560 one barely half. */
+    const drawn = short
+      ? 500
+      : tall || resource
+        ? 700
+        : str(data.size) === "project"
+          ? 659
+          : 600;
     return (
       <section
-        className={`relative isolate flex min-h-[420px] flex-col justify-end overflow-hidden @2xl/page:min-h-[520px] ${
+        className={`nb-hero-shape relative isolate flex min-h-[420px] flex-col justify-end overflow-hidden @2xl/page:min-h-[520px] ${
+          /* The phone drawing for the Our Work heroes stands at 560,
+             not the 420 every other hero of this family takes. It is
+             a photograph you are meant to see, and at 420 the words
+             sat almost on the horizon. */
+          str(data.size) === "project" || statement
+            ? "@max-2xl/page:min-h-[560px] "
+            : ""
+        }${
           short
             ? "@7xl/page:min-h-[500px]"
             : tall || resource
@@ -5088,7 +6403,12 @@ function HeroGateway({ data, activeItem = null }: SectionProps) {
               ? "@7xl/page:min-h-[659px]"
               : "@7xl/page:min-h-[600px]"
         }`}
-        style={{ background: "#171813" }}
+        style={
+          {
+            background: "#171813",
+            "--nb-hero-r": String(drawn / 1440),
+          } as React.CSSProperties
+        }
         data-nb="hero"
       >
         {image?.url ? (
@@ -5102,23 +6422,70 @@ function HeroGateway({ data, activeItem = null }: SectionProps) {
         ) : null}
         <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#1c1e1a]/80 to-[#1c1e1a]/15 to-[42%]" />
 
-        <div className="px-6 pb-8 pt-28 nb-measure @2xl/page:px-10 @7xl/page:pb-10">
+        {/* 16 at the edge of the phone, like every other section; the
+            40 arrives with the measure. This hero was the one shell the
+            sweep missed, and it stood a sixteenth of the screen further
+            in than the band below it. */}
+        <div
+          className={`px-4 pb-8 pt-28 nb-measure @2xl/page:px-10 ${
+            wide
+              ? "@7xl/page:pb-10"
+              : statement
+                ? "@7xl/page:pb-[60px]"
+                : "@7xl/page:pb-10"
+          }`}
+        >
           <div
-            className={`flex flex-col ${
+            style={
+              blockWidth
+                ? ({ "--nb-hero-block": `${blockWidth}px` } as React.CSSProperties)
+                : undefined
+            }
+            className={`flex flex-col ${blockWidth ? "nb-hero-block " : ""}${
               tall
                 ? "w-full max-w-[1003px] gap-3"
                 : resource
                   ? "w-full max-w-[761px] gap-3"
                   : project
-                  ? "w-full max-w-[779px] gap-3"
-                  : "max-w-[860px] gap-[23px]"
+                    ? "w-full max-w-[779px] gap-3"
+                    : wide
+                      ? "w-full max-w-[1112px] gap-[23px]"
+                      : statement
+                        ? "w-full max-w-[880px] gap-4"
+                      : "max-w-[860px] gap-[23px]"
             }`}
           >
+            {/* The line over the heading. Every other hero on the site
+                draws it; this one never did, because until now no page
+                that used it had one to draw. */}
+            {str(data.eyebrow) && (
+              <span
+                className={
+                  statement
+                    ? "block text-[12px] font-bold uppercase leading-[18px] tracking-[2.25px] @7xl/page:text-[11px] @7xl/page:leading-[16.5px] @7xl/page:tracking-[2.42px]"
+                    : "t-tag font-bold"
+                }
+                style={{ color: AMBER }}
+              >
+                {str(data.eyebrow)}
+              </span>
+            )}
             <Display
               data-nb="hero-heading"
               className={`t-h2 block whitespace-pre-line text-white ${
-                tall ? "max-w-[1003px] font-bold" : "max-w-[815px] font-medium"
-              }`}
+                tall
+                  ? "max-w-[1003px] font-bold"
+                  : wide
+                    ? "max-w-[1112px] font-medium"
+                    : statement
+                      /* The Resources drawings hug this to the heading, so
+                         the cap only stops a long one running the width of
+                         the page. 880 clears the longest of them: at 815
+                         "Frequently Asked Questions", which measures 865,
+                         broke after the first word. */
+                      ? "max-w-[880px] font-medium"
+                    : "max-w-[815px] font-medium"
+              } ${statement ? "capitalize @7xl/page:pb-[9px]" : ""}`}
             >
               {str(data.heading) || "Untitled heading"}
             </Display>
@@ -5145,10 +6512,56 @@ function HeroGateway({ data, activeItem = null }: SectionProps) {
                   <div className="flex flex-wrap gap-3">{buttons}</div>
                 )}
               </div>
+            ) : (wide || statement) && lead && links.length > 0 ? (
+              /* The Partnerships opening puts a button at the end of
+                 the line the sentence is on, which until now only a
+                 project page did. Twenty-five over the rule and the
+                 two centred on each other is what that drawing gives
+                 them, and it is what the project row already does. */
+              <div className="flex flex-wrap items-center justify-between gap-x-10 gap-y-6 border-t border-white/30 pt-6 @7xl/page:pt-[25px]">
+                <p
+                  style={
+                    leadWidth
+                      ? ({
+                          "--nb-hero-lead": `${leadWidth}px`,
+                        } as React.CSSProperties)
+                      : undefined
+                  }
+                  className={`t-body text-white/75 @7xl/page:leading-[22px] ${
+                    leadWidth ? "nb-hero-lead" : "@7xl/page:max-w-[528px]"
+                  }`}
+                >
+                  {lead}
+                </p>
+                <div className="flex flex-wrap gap-3">{buttons}</div>
+              </div>
             ) : (
               <>
                 {lead && (
-                  <p className="border-t border-white/30 pt-6 t-body text-white">
+                  <p
+                    style={
+                      leadWidth
+                        ? ({
+                            "--nb-hero-lead": `${leadWidth}px`,
+                          } as React.CSSProperties)
+                        : undefined
+                    }
+                    className={`border-t border-white/30 t-body ${
+                      leadWidth ? "nb-hero-lead " : ""
+                    }${
+                      wide
+                        ? `pt-6 text-white/75 ${
+                            leadWidth ? "" : "@7xl/page:max-w-[528px] "
+                          }@7xl/page:pt-[25px] @7xl/page:leading-[22px]`
+                        : statement
+                          ? /* 445, the width of the sentence's own box in
+                               the drawings, not the column it sits in. */
+                            `pt-6 text-white/75 ${
+                              leadWidth ? "" : "@7xl/page:max-w-[445px] "
+                            }@7xl/page:leading-[22px]`
+                          : "pt-6 text-white"
+                    }`}
+                  >
                     {lead}
                   </p>
                 )}
@@ -5861,11 +7274,49 @@ function PhotoRow({ data, activeItem = null }: SectionProps) {
   );
 }
 
+/**
+ * An answer with the references the drawings set inside it.
+ *
+ * Written as `[Health & Safety](/industrial/health-and-safety)` in the
+ * answer itself, because that is where the sentence puts it — a separate
+ * "link" field beside the answer would land the words at the end of the
+ * paragraph rather than inside the sentence they belong to. Anything
+ * that is not a reference comes through as it was typed.
+ */
+function withRefs(text: string): React.ReactNode {
+  if (!text.includes("](")) return text;
+
+  const parts: React.ReactNode[] = [];
+  const pattern = /\[([^\]]+)\]\(([^)\s]+)\)/g;
+  let at = 0;
+  let found: RegExpExecArray | null;
+
+  while ((found = pattern.exec(text))) {
+    if (found.index > at) parts.push(text.slice(at, found.index));
+    parts.push(
+      <SiteLink
+        key={found.index}
+        href={found[2]}
+        className="font-medium text-[#ffaf00] underline underline-offset-4"
+      >
+        {found[1]}
+      </SiteLink>,
+    );
+    at = found.index + found[0].length;
+  }
+  if (at < text.length) parts.push(text.slice(at));
+  return parts;
+}
+
 function FaqAccordion({ data, activeItem = null }: SectionProps) {
   const light = !str(data.background) || isLight(data.background);
   const questions = rows(data.questions);
   const res = str(data.layout) === "residential";
-  const sides = data.showSides !== false && !res;
+  /* The Resources pages give the heading a wider column than the front
+     page does, because the question that titles them is a sentence
+     rather than three words. */
+  const wide = str(data.layout) === "resource";
+  const sides = data.showSides !== false && !res && !wide;
 
   const [side, setSide] = React.useState(DEFAULT_SIDE);
 
@@ -5896,10 +7347,12 @@ function FaqAccordion({ data, activeItem = null }: SectionProps) {
 
   return (
     <section
-      className={`grid gap-8 px-4 py-12 nb-measure @2xl/page:px-10 @2xl/page:py-[50px] ${
+      className={`grid gap-8 px-4 py-10 nb-measure @2xl/page:px-10 @2xl/page:py-[50px] ${
         res
           ? "@2xl/page:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] @2xl/page:gap-10 @7xl/page:grid-cols-[541px_minmax(0,1fr)]"
-          : "@2xl/page:grid-cols-[minmax(0,1fr)_minmax(0,1.8fr)] @2xl/page:gap-14 @7xl/page:grid-cols-[minmax(0,477fr)_minmax(0,883fr)] @7xl/page:gap-0"
+          : wide
+            ? "@2xl/page:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] @2xl/page:gap-10 @7xl/page:grid-cols-[minmax(0,597fr)_minmax(0,763fr)] @7xl/page:gap-0"
+            : "@2xl/page:grid-cols-[minmax(0,1fr)_minmax(0,1.8fr)] @2xl/page:gap-14 @7xl/page:grid-cols-[minmax(0,477fr)_minmax(0,883fr)] @7xl/page:gap-0"
       }`}
       style={{
         background: res ? "#ffffff" : light ? lightGround(data.background) : INK,
@@ -5912,7 +7365,7 @@ function FaqAccordion({ data, activeItem = null }: SectionProps) {
           {str(data.eyebrow)}
         </span>
         <Display
-          className={`mt-4 t-h2 font-medium ${res ? "" : "max-w-[11ch]"} ${ink}`}
+          className={`mt-4 t-h2 font-medium ${res || wide ? "max-w-[597px]" : "max-w-[11ch]"} ${ink}`}
         >
           {str(data.heading) || "Untitled heading"}
         </Display>
@@ -5991,10 +7444,10 @@ function FaqAccordion({ data, activeItem = null }: SectionProps) {
                 <Collapse open={isOpen}>
                   <p
                     className={`t-body pb-7 ${
-                      res ? "max-w-[672px]" : "max-w-[68ch]"
+                      res ? "max-w-[672px]" : wide ? "max-w-[723px]" : "max-w-[68ch]"
                     } ${muted}`}
                   >
-                    {answer}
+                    {withRefs(answer)}
                   </p>
                 </Collapse>
               )}
@@ -6002,7 +7455,7 @@ function FaqAccordion({ data, activeItem = null }: SectionProps) {
           );
         })}
 
-        {!res && (
+        {!res && str(data.buttonLabel) && (
           <div className={`border-t pt-8 ${rule}`}>
             <Pill
               label={str(data.buttonLabel)}
@@ -6162,7 +7615,7 @@ function RichText({ data, activeItem = null }: SectionProps) {
 
   return (
     <section
-      className="nb-measure px-4 py-12 @2xl/page:px-10 @2xl/page:py-16"
+      className="nb-measure px-4 py-10 @2xl/page:px-10 @2xl/page:py-16"
       style={{ background: light ? lightGround(data.background) : INK }}
     >
       {heading && (
@@ -6349,7 +7802,7 @@ function HomesFinder({ data, activeItem = null }: SectionProps) {
     "inline-flex h-12 items-center gap-2 rounded-full border border-[#121212]/50 px-6 text-sm font-medium @2xl/page:h-14 @2xl/page:text-base";
 
   return (
-    <section className="bg-white px-6 py-12 nb-measure @2xl/page:px-10 @7xl/page:py-20">
+    <section className="bg-white px-4 py-10 nb-measure @2xl/page:px-10 @7xl/page:py-20">
       <div className="flex flex-col gap-10 @7xl/page:gap-[45px]">
         <div className="flex flex-col gap-4">
           <span className="t-tag font-bold text-[#171813]">
@@ -6501,11 +7954,11 @@ function ServiceCards({ data, activeItem = null }: SectionProps) {
 
   return (
     <section
-      className={`px-6 pb-12 nb-measure @2xl/page:px-10 ${
+      className={`px-4 pb-10 nb-measure @2xl/page:px-6 @2xl/page:pb-12 @5xl/page:px-10 ${
         dark ? "" : "bg-white"
       } ${
         headed
-          ? `pt-12 ${
+          ? `pt-10 @2xl/page:pt-12 ${
               dark || steps
                 ? "@7xl/page:py-[50px]"
                 : "@7xl/page:py-[60px]"
@@ -6599,7 +8052,7 @@ function ServiceCards({ data, activeItem = null }: SectionProps) {
                     dark ? "bg-white/[0.06]" : "bg-slate-900/10"
                   } ${
                     four
-                      ? "aspect-[328/293]"
+                      ? "aspect-[358/240] @2xl/page:aspect-[328/293]"
                       : `h-[240px] @2xl/page:h-[280px] ${
                           steps
                             ? "@7xl/page:h-[400px]"
@@ -6622,7 +8075,7 @@ function ServiceCards({ data, activeItem = null }: SectionProps) {
                 <div
                   className={`flex grow flex-col ${
                     dark
-                      ? "gap-5 border-b border-l border-r border-white/[0.06] bg-white/[0.04] px-4 py-6"
+                      ? "gap-2 border-b border-l border-r border-white/[0.06] bg-white/[0.04] px-4 pb-2 pt-4 @2xl/page:gap-5 @2xl/page:pb-6 @2xl/page:pt-6"
                       : steps
                         ? "gap-6 bg-[#faf7ee] p-6 @7xl/page:h-[184px] @7xl/page:grow-0"
                         : "gap-6 p-6"
@@ -6632,7 +8085,7 @@ function ServiceCards({ data, activeItem = null }: SectionProps) {
                     <h3
                       className={`font-medium ${
                         dark
-                          ? "text-2xl font-semibold leading-[31px] text-white"
+                          ? "text-lg font-bold leading-[26px] text-white @2xl/page:text-2xl @2xl/page:font-semibold @2xl/page:leading-[31px]"
                           : steps
                             ? "border-b border-black/[0.12] pb-4 text-2xl font-semibold leading-7 text-[#171714]"
                             : story
@@ -6702,8 +8155,15 @@ function Cover({
 /** An eyebrow, a big heading and a line under it, on a plain band. */
 function SectionHeading({ data }: SectionProps) {
   const bg = str(data.background);
-  const dark = bg === "ink";
+  const dark = bg === "ink" || bg === "charcoal";
   const tight = str(data.bottomSpace) === "tight";
+  /* The service band: fifty above and below rather than a hundred, the
+     line under the heading running the whole measure instead of
+     stopping at 821, and twenty-four under the eyebrow against twenty
+     under the heading. That is how Heavy Lift and Installation sets
+     the three bands it repeats. */
+  const band = str(data.variant) === "band";
+  const headingTags = rows(data.tags);
 
   /* A page title: centred on white with a rule under it. */
   if (str(data.align) === "center") {
@@ -6725,18 +8185,28 @@ function SectionHeading({ data }: SectionProps) {
 
   return (
     <section
-      className={`px-6 pt-12 nb-measure @2xl/page:px-10 ${
-        dark
-          ? "pb-6 @7xl/page:pb-6 @7xl/page:pt-[100px]"
-          : tight
-            ? "pb-8 @7xl/page:pb-12 @7xl/page:pt-16"
-            : "pb-8 @7xl/page:pb-10 @7xl/page:pt-[80px]"
+      className={`px-4 pt-10 nb-measure @2xl/page:px-10 @2xl/page:pt-12 ${
+        band
+          ? "pb-10 @7xl/page:pb-[50px] @7xl/page:pt-[50px]"
+          : dark
+            ? "pb-6 @7xl/page:pb-6 @7xl/page:pt-[100px]"
+            : tight
+              ? "pb-8 @7xl/page:pb-12 @7xl/page:pt-16"
+              : "pb-8 @7xl/page:pb-10 @7xl/page:pt-[80px]"
       }`}
       style={{
-        background: dark ? "#1c1e1a" : bg === "white" ? "#ffffff" : "#f4f1e9",
+        background:
+          bg === "charcoal"
+            ? "#171813"
+            : dark
+              ? "#1c1e1a"
+              : bg === "white"
+                ? "#ffffff"
+                : "#f4f1e9",
       }}
     >
-      <div className="flex flex-col gap-4">
+      <div className={`flex flex-col ${band ? "gap-5" : "gap-4"}`}>
+        <div className={band ? "flex flex-col gap-6" : "contents"}>
         {dark ? (
           <span className="t-tag font-bold" style={{ color: AMBER }}>
             {str(data.eyebrow)}
@@ -6753,11 +8223,39 @@ function SectionHeading({ data }: SectionProps) {
         >
           {str(data.heading) || "Untitled heading"}
         </Display>
+        </div>
+        {headingTags.length > 0 && (
+          /* The row of categories under a band heading, as the
+             Partnerships drawing sets it: pills at 56 with a half-white
+             hairline, 16 between them, and 40 under the heading — the
+             20 this band already leaves, and 20 more. */
+          <div className="mt-1 flex flex-wrap gap-2 @2xl/page:gap-4 @7xl/page:mt-5">
+            {headingTags.map((tag, index) => {
+              const label = str(tag.label);
+              const href = hrefOf(link(tag.href));
+              const shape =
+                "inline-flex h-14 items-center rounded-full border border-white/50 px-6 text-base font-medium capitalize leading-[1.5] text-white transition-colors hover:border-white hover:bg-white/10";
+              return href ? (
+                <SiteLink key={index} href={href} className={shape}>
+                  {label}
+                </SiteLink>
+              ) : (
+                <span key={index} className={shape}>
+                  {label}
+                </span>
+              );
+            })}
+          </div>
+        )}
         {str(data.subheading) && (
           <p
-            className={`max-w-[821px] text-xl leading-[30px] ${
-              dark ? "text-white/70" : "text-black/70"
-            }`}
+            className={
+              band
+                ? "t-body text-white/75"
+                : `max-w-[821px] text-xl leading-[30px] ${
+                    dark ? "text-white/70" : "text-black/70"
+                  }`
+            }
           >
             {str(data.subheading)}
           </p>
@@ -6774,7 +8272,7 @@ function ImpactPanel({ data, activeItem = null }: SectionProps) {
 
   return (
     <section
-      className="flex flex-col gap-10 px-6 py-12 nb-measure @2xl/page:px-10 @7xl/page:py-[100px]"
+      className="flex flex-col gap-10 px-4 py-10 nb-measure @2xl/page:px-10 @7xl/page:py-[100px]"
       style={{ background: "#1c1e1a" }}
     >
       <div className="flex flex-col gap-5">
@@ -6827,7 +8325,7 @@ function ImageCards({ data, activeItem = null }: SectionProps) {
 
   return (
     <section
-      className="flex flex-col gap-10 px-6 py-12 nb-measure @2xl/page:px-10 @7xl/page:py-[100px]"
+      className="flex flex-col gap-10 px-4 py-10 nb-measure @2xl/page:px-10 @7xl/page:py-[100px]"
       style={{ background: "#f4f1e9" }}
     >
       <div className="flex flex-col gap-4">
@@ -6876,7 +8374,7 @@ function CredentialsPanel({ data, activeItem = null }: SectionProps) {
 
   return (
     <section
-      className="flex flex-col gap-10 px-6 py-12 nb-measure @2xl/page:px-10 @7xl/page:py-[100px]"
+      className="flex flex-col gap-10 px-4 py-10 nb-measure @2xl/page:px-10 @7xl/page:py-[100px]"
       style={{ background: "#121212" }}
     >
       <div className="flex flex-col gap-4">
@@ -7107,7 +8605,7 @@ function ProjectSpotlight({ data, activeItem = null }: SectionProps) {
 
   return (
     <section
-      className="px-6 py-12 nb-measure @2xl/page:px-10 @7xl/page:py-[50px]"
+      className="px-4 py-10 nb-measure @2xl/page:px-10 @7xl/page:py-[50px]"
       style={{ background: "#f4f1e9" }}
     >
       <div className="flex flex-col gap-6">
@@ -7264,7 +8762,7 @@ function StorySplit({ data, activeItem = null }: SectionProps) {
   return (
     <section className="nb-measure-split grid @2xl/page:grid-cols-2 @7xl/page:h-[527px]">
       <div
-        className={`flex flex-col justify-center px-4 py-12 nb-measure @2xl/page:px-10 @7xl/page:p-[60px] ${
+        className={`flex flex-col justify-center px-4 py-10 nb-measure @2xl/page:px-10 @7xl/page:p-[60px] ${
           tone === "cream" ? "gap-[30px]" : "gap-14"
         } ${first ? "@2xl/page:order-2" : ""}`}
         style={{ background: ground }}
@@ -7387,7 +8885,7 @@ function StorySplit({ data, activeItem = null }: SectionProps) {
 /** A full-width photograph under a dark wash with a centred call to action. */
 function PhotoCta({ data }: SectionProps) {
   return (
-    <section className="relative isolate flex min-h-[420px] items-center justify-center overflow-hidden bg-[#171813] px-6 py-16 @7xl/page:h-[587px]">
+    <section className="relative isolate flex min-h-[420px] items-center justify-center overflow-hidden bg-[#171813] px-4 py-10 @2xl/page:px-6 @2xl/page:py-16 @7xl/page:h-[587px]">
       <Cover image={ref(data.image)} />
       <div className="absolute inset-0 bg-black/[0.56]" />
       <div className="relative flex w-full max-w-[822px] flex-col items-center gap-10 text-center text-white">
@@ -7420,6 +8918,11 @@ const phoneDigits = (value: string) =>
 function ContactPanel({ data, activeItem = null }: SectionProps) {
   const lines = rows(data.lines);
   const photo = <Cover image={ref(data.image)} />;
+  /* The Industrial drawing sets this panel on black: the rows stack
+     flush against each other, the first one on yellow and the last on a
+     wash of it, and the rules between them are white rather than black.
+     The Residential drawing puts the same rows on yellow, spaced. */
+  const ink = str(data.tone) === "ink";
 
   return (
     <section
@@ -7427,11 +8930,21 @@ function ContactPanel({ data, activeItem = null }: SectionProps) {
         imageFirst(data) ? "@5xl/page:flex-row-reverse" : ""
       }`}
     >
-      <div className="flex flex-1 flex-col justify-center gap-10 bg-[#ffaf00] px-4 py-10 @2xl/page:p-10 @7xl/page:p-[60px]">
-        <Display className="t-h2 font-medium text-[#171813]">
+      <div
+        /* Half the page each on black, which is how that drawing cuts
+           it; left to itself the text side takes the wider share. */
+        className={`flex flex-1 flex-col justify-center px-4 py-10 @2xl/page:p-10 ${
+          ink
+            ? "gap-6 bg-[#121212] @5xl/page:basis-1/2 @7xl/page:px-10 @7xl/page:py-[60px]"
+            : "gap-10 bg-[#ffaf00] @7xl/page:p-[60px]"
+        }`}
+      >
+        <Display
+          className={`t-h2 font-medium ${ink ? "text-white" : "text-[#171813]"}`}
+        >
           {str(data.heading) || "Untitled heading"}
         </Display>
-        <ul className="flex flex-col gap-4">
+        <ul className={`flex flex-col ${ink ? "" : "gap-4"}`}>
           {lines.map((line, index) => {
             const email = str(line.kind) === "email";
             const value = str(line.value);
@@ -7440,7 +8953,15 @@ function ContactPanel({ data, activeItem = null }: SectionProps) {
             return (
               <li
                 key={index}
-                className={`border-b border-black/20 pb-5 ${itemOutline(index, activeItem)}`}
+                className={`${
+                  ink
+                    ? big
+                      ? "bg-[#ffb81c] px-5 py-4 @7xl/page:h-[94px]"
+                      : email
+                        ? "bg-[#ffaf00]/[0.14] px-5 py-4"
+                        : "border-b border-white/[0.08] px-5 py-5"
+                    : "border-b border-black/20 pb-5"
+                } ${itemOutline(index, activeItem)}`}
               >
                 <SiteLink
                   href={
@@ -7450,21 +8971,51 @@ function ContactPanel({ data, activeItem = null }: SectionProps) {
                         : `tel:${phoneDigits(value)}`
                       : ""
                   }
-                  className="flex items-center justify-between gap-4"
+                  className={`flex items-center gap-4 ${
+                    ink && email ? "justify-start" : "justify-between"
+                  }`}
                 >
-                  <span className="flex min-w-0 flex-col gap-1">
-                    <span className="t-body text-[#171813]/70">{str(line.label)}</span>
+                  {/* On black the email row leads with its icon; every
+                      other row keeps it at the far right. */}
+                  {ink && email && icon?.url && (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={fileUrl(icon.url)}
+                      alt=""
+                      className="h-6 w-6 shrink-0"
+                    />
+                  )}
+                  <span
+                    className={`flex min-w-0 flex-col ${ink && !big ? "gap-1" : "gap-1"}`}
+                  >
+                    <span
+                      className={`t-body ${
+                        ink
+                          ? big
+                            ? "text-[#121212]"
+                            : "text-white/70"
+                          : "text-[#171813]/70"
+                      }`}
+                    >
+                      {str(line.label)}
+                    </span>
                     <span
                       className={
                         big
-                          ? "font-site text-2xl font-medium text-[#121212] @7xl/page:text-[32px] @7xl/page:leading-[56px]"
-                          : "break-words text-xl font-semibold leading-7 text-[#171813]"
+                          ? `font-site text-2xl font-medium @7xl/page:text-[32px] @7xl/page:leading-[56px] ${
+                              ink ? "text-[#121212]" : "text-[#121212]"
+                            }`
+                          : `break-words font-site text-xl leading-6 ${
+                              ink
+                                ? "font-medium text-white"
+                                : "font-semibold leading-7 text-[#171813]"
+                            }`
                       }
                     >
                       {value}
                     </span>
                   </span>
-                  {icon?.url && (
+                  {!(ink && email) && icon?.url && (
                     /* eslint-disable-next-line @next/next/no-img-element */
                     <img
                       src={fileUrl(icon.url)}
@@ -7478,7 +9029,13 @@ function ContactPanel({ data, activeItem = null }: SectionProps) {
           })}
         </ul>
       </div>
-      <div className="relative min-h-[320px] flex-1 overflow-hidden bg-[#ffaf00] @7xl/page:min-h-[706px]">
+      <div
+        className={`relative min-h-[320px] flex-1 overflow-hidden ${
+          ink
+            ? "bg-[#121212] @5xl/page:basis-1/2 @7xl/page:min-h-[664px]"
+            : "bg-[#ffaf00] @7xl/page:min-h-[706px]"
+        }`}
+      >
         {photo}
       </div>
     </section>
@@ -7634,7 +9191,7 @@ function LegacyGrid({ data, activeItem = null }: SectionProps) {
   ].filter((f) => f.label && options(f.field).length > 0);
 
   return (
-    <section className="bg-white px-4 py-12 nb-measure @2xl/page:px-10 @7xl/page:py-[60px]">
+    <section className="bg-white px-4 py-10 nb-measure @2xl/page:px-10 @7xl/page:py-[60px]">
       <div className="flex flex-col gap-10">
         <div className="flex flex-col gap-4 @5xl/page:flex-row @5xl/page:items-center @5xl/page:justify-between">
           <div className="flex flex-col gap-4">
@@ -7757,7 +9314,7 @@ function IntroCards({ data, activeItem = null }: SectionProps) {
   const cards = rows(data.cards);
 
   return (
-    <section className="bg-white px-6 py-12 nb-measure @2xl/page:px-10 @7xl/page:py-[50px]">
+    <section className="bg-white px-4 py-10 nb-measure @2xl/page:px-10 @7xl/page:py-[50px]">
       <div className="grid gap-8 @5xl/page:grid-cols-[457px_minmax(0,1fr)] @7xl/page:gap-10">
         <div className="flex flex-col gap-2">
           {str(data.eyebrow) && (
@@ -7904,6 +9461,7 @@ const RENDERERS: Record<string, React.ComponentType<SectionProps>> = {
   featured_homes: FeaturedHomes,
   project_grid: ProjectGrid,
   project_hero: ProjectHero,
+  project_overview: ProjectOverview,
   project_challenge: ProjectChallenge,
   project_stats: ProjectStats,
   project_gallery: ProjectGallery,

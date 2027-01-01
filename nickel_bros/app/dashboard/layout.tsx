@@ -61,7 +61,10 @@ export default function DashboardLayout({
    * one, and the section tree would be fighting the sidebar for the same
    * job. It still lives under /dashboard so it keeps the auth guard above.
    */
-  if (/^\/dashboard\/website-pages\/[^/]+$/.test(pathname)) {
+  /* An id, not any segment: the section library lives beside the editor
+     and is an ordinary screen, which the looser pattern left bare — no
+     sidebar and nothing between the cards and the window. */
+  if (/^\/dashboard\/website-pages\/[0-9a-f]{24}$/.test(pathname)) {
     return <>{children}</>;
   }
 

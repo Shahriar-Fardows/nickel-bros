@@ -2,7 +2,14 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 
 import SitePage from "@/components/site/SitePage";
-import { fetchPages, loadGlobals, normalise, surfaceOf } from "@/lib/siteLoad";
+import type { PageSectionData } from "@/lib/sections";
+import {
+  fetchPages,
+  fetchProjects,
+  loadGlobals,
+  normalise,
+  surfaceOf,
+} from "@/lib/siteLoad";
 
 /**
  * The public website.
@@ -48,6 +55,31 @@ async function load(path: string) {
   return { page: page ?? null, globals };
 }
 
+/**
+ * Hand the project grid its projects before the page is drawn.
+ *
+ * The grid lists what is in the Industrial Portfolio, and the browser
+ * is the wrong place to go and find that out: the visitor would be
+ * shown an empty page while the request is in flight, and a search
+ * engine would be shown one for good. Only a page that actually holds
+ * a grid pays for the read.
+ */
+async function withProjects(
+  sections: PageSectionData[]
+): Promise<PageSectionData[]> {
+  if (!sections.some((section) => section.type === "project_grid")) {
+    return sections;
+  }
+
+  const projects = await fetchProjects();
+
+  return sections.map((section) =>
+    section.type === "project_grid"
+      ? { ...section, data: { ...section.data, items: projects } }
+      : section
+  );
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -77,6 +109,8 @@ export default async function Page({
   const { page, globals } = await load(path);
   if (!page) notFound();
 
+  const sections = await withProjects(normalise(page));
+
   /*
    * Which side of the business this page belongs to.
    *
@@ -99,7 +133,7 @@ export default async function Page({
 
   return (
     <SitePage
-      sections={normalise(page)}
+      sections={sections}
       header={header}
       footer={globals.footer}
       /* The stored surface, not the side worked out above: that one

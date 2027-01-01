@@ -715,15 +715,8 @@ export default function ListingsBoard({
             type="button"
             aria-expanded={panel}
             onClick={() => setPanel((was) => !was)}
-            data-flow
             className={`inline-flex h-[52px] shrink-0 cursor-pointer items-center justify-center gap-2.5 rounded-full px-6 text-base font-medium text-white @5xl/page:h-[55px] @5xl/page:justify-start @5xl/page:text-[17px] ${PAIR}`}
-            style={
-              {
-                background: INK,
-                "--nb-flood": AMBER,
-                "--nb-flood-ink": INK,
-              } as React.CSSProperties
-            }
+            style={{ background: INK }}
           >
             More Filters
             <ChevronDown
@@ -738,15 +731,8 @@ export default function ListingsBoard({
         <button
           type="button"
           onClick={search}
-          data-flow
           className="inline-flex h-[52px] w-full shrink-0 cursor-pointer items-center justify-center gap-2.5 rounded-full px-7 text-base font-medium text-slate-900 @5xl/page:h-[55px] @5xl/page:w-auto @5xl/page:text-[17px]"
-          style={
-            {
-              ...amber,
-              "--nb-flood": INK,
-              "--nb-flood-ink": "#ffffff",
-            } as React.CSSProperties
-          }
+          style={amber}
         >
           Search
           <ArrowRight className="h-5 w-5" aria-hidden />

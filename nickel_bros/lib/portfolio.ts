@@ -44,11 +44,18 @@ export function refreshProjects() {
   return load();
 }
 
-export function useProjects() {
+/**
+ * `enabled` is how a caller says it already has the list. The public
+ * site reads the portfolio on the server and hands it to the section,
+ * and asking for it a second time from the browser would be a request
+ * whose answer is already on the page.
+ */
+export function useProjects(enabled = true) {
   const [projects, setProjects] = useState<Project[]>(cache ?? []);
-  const [loading, setLoading] = useState(cache === null);
+  const [loading, setLoading] = useState(enabled && cache === null);
 
   useEffect(() => {
+    if (!enabled) return;
     let live = true;
     listeners.add(setProjects);
     load()
@@ -62,7 +69,7 @@ export function useProjects() {
       live = false;
       listeners.delete(setProjects);
     };
-  }, []);
+  }, [enabled]);
 
   return { projects, loading };
 }

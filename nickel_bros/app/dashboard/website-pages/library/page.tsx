@@ -1,16 +1,15 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Search } from "lucide-react";
-import SectionRenderer from "@/components/site/SectionRenderer";
+import { SectionMini, liveData } from "@/components/editor/SectionMini";
 import { useCollection } from "@/lib/useCollection";
 import { GLOBALS, GlobalKind, defaultGlobal } from "@/lib/globals";
 import {
   FieldDef,
   SECTION_LIBRARY,
   SectionDef,
-  sampleSection,
   sectionDef,
 } from "@/lib/sections";
 import { SitePage, text as localText } from "@/lib/types";
@@ -28,11 +27,8 @@ import { SitePage, text as localText } from "@/lib/types";
  * be wrong within a month.
  */
 
-/** Width the tiles render at before being scaled down to fit. */
-const STAGE = 1200;
-
-/** Height of a tile. Taller sections are cropped, shorter ones centred. */
-const TILE = 150;
+/** Height of a tile. The whole section is fitted inside it. */
+const TILE = 168;
 
 type Tag = { label: string; className: string };
 
@@ -267,7 +263,12 @@ function SectionCard({ item }: { item: Item }) {
 
   return (
     <article className="flex flex-col overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-2xs">
-      <Mini type={def.type} live={item.data} />
+      <SectionMini
+        type={def.type}
+        live={item.data}
+        height={TILE}
+        className="border-b border-slate-200/80"
+      />
 
       <div className="flex flex-1 flex-col gap-2.5 p-4">
         <div className="flex items-start justify-between gap-3">
@@ -356,98 +357,6 @@ function UsedOnPages({ pages }: { pages: SitePage[] }) {
 function globalTitle(kind: GlobalKind): string {
   if (kind.sectionType === "footer") return "Footer";
   return `${kind.surfaceLabel.replace(" Web Pages", "")} header`;
-}
-
-/**
- * The section itself, rendered at full width and scaled down to the tile.
- *
- * Scaled rather than restyled: the sections are built on container queries,
- * so a narrow tile would lay them out as a phone does and the tile would
- * show a layout the desktop site never uses.
- */
-function Mini({
-  type,
-  live,
-}: {
-  type: string;
-  /** Content from a page that already uses this section, if one does. */
-  live?: Record<string, unknown>;
-}) {
-  const box = useRef<HTMLDivElement>(null);
-  const stage = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(0.26);
-  const [stageHeight, setStageHeight] = useState(0);
-  const section = useMemo(() => {
-    const base = sampleSection(type, 0);
-    return live ? { ...base, data: live } : base;
-  }, [type, live]);
-
-  useEffect(() => {
-    const outer = box.current;
-    const inner = stage.current;
-    if (!outer || !inner) return;
-
-    const observer = new ResizeObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.target === outer) setScale(entry.contentRect.width / STAGE);
-        /* The stage is transformed, so contentRect still reports the
-           layout height the section would take at full width. */
-        else setStageHeight(entry.contentRect.height);
-      });
-    });
-    observer.observe(outer);
-    observer.observe(inner);
-    return () => observer.disconnect();
-  }, []);
-
-  /* Tiles stay one height so the grid keeps its rhythm, but a section
-     shorter than the tile — a header strip, a closing band — sits in the
-     middle of it rather than against the top with black underneath. */
-  const drawn = stageHeight * scale;
-  const top = drawn && drawn < TILE ? Math.round((TILE - drawn) / 2) : 0;
-
-  return (
-    <div
-      ref={box}
-      aria-hidden
-      style={{ height: TILE }}
-      className="relative overflow-hidden border-b border-slate-200/80 bg-[#0f1115]"
-    >
-      <div
-        ref={stage}
-        className="@container/page pointer-events-none absolute left-0 origin-top-left"
-        style={{ top, width: STAGE, transform: `scale(${scale})` }}
-      >
-        <SectionRenderer section={section} />
-      </div>
-    </div>
-  );
-}
-
-/**
- * The content to draw a tile with.
- *
- * The site's own words beat the library's placeholder text: "We Move Your
- * Heavy Equipment Into Place" is recognisable where "A heading for this
- * block" is not. A section still holding its template copy is passed over
- * in favour of one somebody has written, and a type nobody uses yet falls
- * back to the sample.
- */
-function liveData(
-  type: string,
-  pages: SitePage[]
-): Record<string, unknown> | undefined {
-  const found: Record<string, unknown>[] = [];
-
-  pages.forEach((page) => {
-    (page.sections ?? []).forEach((section) => {
-      if (section.type !== type || !section.data) return;
-      if (section.sample) found.push(section.data);
-      else found.unshift(section.data);
-    });
-  });
-
-  return found[0];
 }
 
 /**
